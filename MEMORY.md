@@ -37,8 +37,12 @@ after every change (state, learnings, next steps). Project overview:
 * **Not verified:** CAN, GPS, SD, LTC6813, PG10, PA0 / PG14 buttons on the
   board, frame rate; a real SIM recording decoded by FK1_Telemetry.
 * **Git:** branch `main`, remote `origin` = private GitHub repo
-  `EnekoJL/Testing_FK1` (initial commit 2026-11-27). Commit / push only when
-  the user says so.
+  `EnekoJL/Testing_FK1`. Commits 2026-11-27: `da6a5a5` initial, `87e5877`
+  blue button PA0, `23869d2` SIM mode + CAN on SD + FK1_Telemetry (all
+  pushed). Commit / push only when the user says so.
+* **Board right now (end of 2026-11-27):** flashed with the **SIM image**
+  (`FEATURE_SIM_DATA_ENABLE 1`), while the code in git has 0. Reflash a
+  normal build before anything real (bike, CAN, BMS).
 
 ## 2. Rules from the user
 
@@ -125,25 +129,47 @@ Next steps (in order):
 
 1. ~~Flash the board~~ ✅ 2026-11-27 (section 3). Optional: flash the CubeIDE
    Debug build to see the `AMS_LOG` info lines.
-2. **Bench test, one subsystem at a time**:
+2. **NEXT (2026-11-28): first SD recording, SIM mode.** The user records a
+   few minutes (hold a button 1 s → REC red; again 1 s to stop before power
+   off), reads the microSD in a PC card reader (no USB mode, see 8) and gives
+   the path of the `20260101_*.bin`. Then: `python3 main.py -i <bin>` in
+   `tools/FK1_Telemetry`; check the summary (`sim_data = 1`, no lost records,
+   ~260 CAN frames/s, GPS 10 Hz, ADC / BMS 4 Hz) and plot a few channels
+   (speed, rpm, pack V, cell min / max). If records are lost at ~6 KB/s:
+   lower the CAN load (`LOG_CAN_FRAMES_ENABLE`, or decimate per ID) or raise
+   `LOG_NUM_BLOCKS` (16 KB pool now). Afterwards reflash with SIM 0.
+3. **Bench test, one subsystem at a time** (normal build, SIM 0):
    * screen and 60 fps (scope on `RENDER_TIME` PA6 / `FRAME_RATE` PA1);
    * blue button PA0 and Aux button PG14: short press changes page, 1 s hold
      starts / stops REC;
    * SD: record (SIM mode is enough), then `tools/FK1_Telemetry` → CSV;
      check `logger_stats.csv` / summary for lost records at ~6 KB/s;
-   * GPS: fix, time and position on the SYSTEM page;
+   * GPS: simulator `AMS_GitHub/tools/NMEA_GPS_simulator_uart` through a
+     3.3 V USB-UART adapter: adapter TX → **PC7** (USART6 RX), GND, 115200,
+     `$GPRMC` on (PC6/PC7 are not on the Arduino header: extension
+     connector, see the board schematic); fix, time and position on SYSTEM;
    * CAN2 500k with the Sevcon and the IVT-S: POWERTRAIN page live, no lost
      frames;
    * BMS: 28 cells and 5 NTCs plausible, PEC errors 0, PG10 goes HIGH after the
      first good read and LOW when a balance lead or NTC is disconnected
      (8 s / 20 s).
-3. **NTC wiring on the bike**: heat each NTC and check which tile moves
+4. **NTC wiring on the bike**: heat each NTC and check which tile moves
    (an open NTC opens PG10 after 20 s).
-4. **Decide the OV limit**: 4.30 V (2025) vs cell max 4.25 V (D.3.5.5): which
+5. **Decide the OV limit**: 4.30 V (2025) vs cell max 4.25 V (D.3.5.5): which
    cell is in the 2025 pack?
-5. **Circuit data** from the user → fill [`docs/circuit/FK1.md`](docs/circuit/FK1.md)
-   and `docs/circuit/img/`.
-6. Later: balancing (D.3.5.6), SOC, power sign (IVT-S as mounted).
-7. Before any CubeMX regeneration: install X-CUBE-TOUCHGFX 4.27.0 (section 3).
+6. **Circuit data** from the user → fill [`docs/circuit/FK1.md`](docs/circuit/FK1.md)
+   and `docs/circuit/img/`; then put the real lap length / start point in
+   `AMS_sim_lap.h` (`SIM_LAP_LENGTH_M`, `SIM_TRACK_LAT/LON_UDEG` are placeholders).
+7. Later: balancing (D.3.5.6), SOC, power sign (IVT-S as mounted; the GUI and
+   the simulation use negative = discharging, so POWER shows negative kW).
+8. Later, if wanted: **USB recovery (SD as a USB drive on CN13, device mode,
+   not host)**. Not ported because it needs exactly 48 MHz on CK48: now
+   PLLQ = 8 gives 45 MHz (fine for SDIO, not for USB), and AMS takes 48 MHz
+   from PLLSAI, which here drives the display (LTDC 60 MHz from PLLSAI
+   VCO 360 / R 3). A plan: PLLSAIN 384, P = 8 → 48 MHz, display at 64 or
+   48 MHz → test the screen; SDIO clock changes too. Until then: card reader.
+9. Later: a web viewer for the FK1 CSVs (AMS Telemetry Studio reads only its
+   own CSV names; FK1_Telemetry writes gps / adc / bms / inverter / ivt).
+10. Before any CubeMX regeneration: install X-CUBE-TOUCHGFX 4.27.0 (section 3).
 
 See also "Pending decisions" in [`README.md`](README.md).
