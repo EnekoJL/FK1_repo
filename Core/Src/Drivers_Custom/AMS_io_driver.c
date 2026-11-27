@@ -4,7 +4,7 @@
  */
 #include "Drivers_Custom/AMS_io_driver.h"
 #include "Algorithms/AMS_debounce.h"
-#include "main.h"   /* HAL_GPIO_*, CubeMX user labels (Aux_Button_Pin, BMS_OK_Pin, ...) */
+#include "main.h"   /* HAL_GPIO_*, CubeMX user labels (USER_BUTTON_Pin, Aux_Button_Pin, BMS_OK_Pin, ...) */
 #include "FreeRTOS.h"
 #include "task.h"
 #include <stddef.h>
@@ -29,6 +29,8 @@ typedef struct {
 /* THE pin tables. Port/pin come ONLY from CubeMX user labels (main.h), so
  * renaming or deleting a label in CubeMX breaks the build here, on purpose. */
 static const AMS_IO_InputCfg_t IO_INPUT_TABLE[IO_IN_COUNT] = {
+    /* B1 has an external pull-down on the Discovery board, hence NOPULL */
+    [IO_IN_BTN_USER] = { USER_BUTTON_GPIO_Port, USER_BUTTON_Pin, true, GPIO_NOPULL, 30U },
     /* Button to GND, internal pull-up: pressed = LOW */
     [IO_IN_BTN_AUX]  = { Aux_Button_GPIO_Port, Aux_Button_Pin, false, GPIO_PULLUP, 30U },
 };

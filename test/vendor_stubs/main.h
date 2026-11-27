@@ -98,6 +98,9 @@ extern GPIO_TypeDef stub_GPIOA, stub_GPIOD, stub_GPIOG, stub_GPIOK;
 #define GPIOA (&stub_GPIOA)
 #define Boton_Azul_Pin        GPIO_PIN_0
 #define Boton_Azul_GPIO_Port  GPIOA
+/* Testing_FK1's CubeMX label for the same pin (PA0, blue B1) */
+#define USER_BUTTON_Pin        GPIO_PIN_0
+#define USER_BUTTON_GPIO_Port  GPIOA
 
 /* LED user labels (AMS_io_driver.c's table) */
 #define GPIOD (&stub_GPIOD)

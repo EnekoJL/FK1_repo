@@ -36,11 +36,13 @@
 #include <stdbool.h>
 
 /** Discrete inputs. One row each in IO_INPUT_TABLE.
- *  Testing_FK1: only the Aux button (no user button / contactor inputs). */
+ *  Testing_FK1: the two buttons (no contactor inputs). Both do the same:
+ *  short = next dashboard page, held 1 s = SD recording on/off. */
 typedef enum {
-    IO_IN_BTN_AUX = 0,    /**< PG14 auxiliary button (Aux_Button), active LOW, internal pull-up.
-                           *   Consumer: AMS_Algorithms_Task (short = next dashboard page,
-                           *   long = SD recording on/off). */
+    IO_IN_BTN_USER = 0,   /**< PA0 blue user button B1 (USER_BUTTON), active HIGH.
+                           *   Consumer: AMS_Algorithms_Task. */
+    IO_IN_BTN_AUX,        /**< PG14 auxiliary button (Aux_Button), active LOW, internal pull-up.
+                           *   Consumer: AMS_Algorithms_Task. */
     IO_IN_COUNT
 } AMS_IO_Input_t;
 

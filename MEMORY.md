@@ -8,14 +8,18 @@ after every change (state, learnings, next steps). Project overview:
 
 * **What:** one STM32F469I-DISCO image for the test ride at Circuito FK1 =
   dashboard of `Test_Lunes` + AMS_GitHub firmware subset (CAN, GPS, SD
-  logger, Broker, BMS, 12 V ADC, Aux button) + 2025 BMS config
+  logger, Broker, BMS, 12 V ADC, blue PA0 + Aux PG14 buttons) + 2025 BMS config
   (ProgramaAlcañiz_2025: SPI2 pins, 5 NTCs, BMS_OK PG10). Location
   `C:\TouchGFXProjects\Testing_FK1` (symlink `~/workdir/Testing_FK1` in WSL).
 * **Verified:** gcc/Makefile ARM build and STM32CubeIDE headless Debug build
   (0 errors, 0 warnings); simulator (0 warnings) + screenshots of the 4 pages;
-  351 Ceedling tests pass; memory budget RAM 40.4 %, flash 16.7 %, heap 62 %.
-* **Not verified:** nothing has run on the board yet (CAN, GPS, SD, LTC6813,
-  PG10, Aux button, frame rate).
+  356 Ceedling tests pass; memory budget RAM 40.4 %, flash 16.7 %, heap 62 %.
+* **On the board (2026-11-27):** flashed (STM32CubeProgrammer CLI, see
+  section 3), boots, dashboard shows. VCP: only the two BMS PEC warnings (no
+  BMS board on the bench). Blue button PA0 added the same day (it was dropped
+  when the IO table was trimmed): short = next page, 1 s = REC, same as PG14.
+* **Not verified:** CAN, GPS, SD, LTC6813, PG10, PA0 / PG14 buttons on the
+  board, frame rate.
 * **Git:** branch `main`, remote `origin` = private GitHub repo
   `EnekoJL/Testing_FK1` (initial commit 2026-11-27). Commit / push only when
   the user says so.
@@ -31,7 +35,8 @@ after every change (state, learnings, next steps). Project overview:
   algorithms / tasks / Broker), no dynamic memory, fixed point.
 * Dashboard: display only (B.10.2.1); stale → `---` (D.7.2.4); 60 fps target.
 * Keep it simple. Do not add AMS extras (LiveLink, pump, LEDs, USB recovery)
-  until asked. Touch is not needed: the Aux button (PG14) drives the pages.
+  until asked. Touch is not needed: the blue button (PA0) or the Aux button (PG14) drives
+  the pages (both do the same).
 
 ## 3. How to work here
 
@@ -50,6 +55,13 @@ after every change (state, learnings, next steps). Project overview:
   -application org.eclipse.cdt.managedbuilder.core.headlessbuild -data <tmp ws>
   -import C:\TouchGFXProjects\Testing_FK1\STM32CubeIDE -build Testing_FK1/Debug`
   (use a temporary workspace, delete it after).
+* **Flash from WSL** (board on the ST-Link USB): `cd "/mnt/c/Program Files/STMicroelectronics/STM32Cube/STM32CubeProgrammer/bin" && ./STM32_Programmer_CLI.exe -c port=SWD -d 'C:\TouchGFXProjects\Testing_FK1\TouchGFX\build\bin\target.hex' -el ExternalLoader/N25Q128A_STM32469I-DISCO.stldr -hardRst`
+  (the loader file is `...STM32469I-DISCO`, no "F"). `-l stlink` lists the probe.
+* **Console from WSL:** the VCP is **COM5**; WSL cannot open it, read it with
+  PowerShell `System.IO.Ports.SerialPort` (115200). Start the capture before
+  flashing to get the boot lines. The gcc/Makefile build has **no `DEBUG`**,
+  so only `AMS_LOG_ERROR` lines appear (no `[BOOT]` banner); the CubeIDE
+  Debug build prints everything.
 * **Tests:** `ceedling test:all` in the root (WSL; Ceedling in
   `~/.local/share/gem/ruby/*/bin`).
 * **Memory budget:** `python3 -I ~/workdir/AMS_GitHub/tools/memory_budget/memory_budget.py heap --root <this>`
@@ -73,17 +85,24 @@ after every change (state, learnings, next steps). Project overview:
    changes: use the macro.
 5. The 2025 code had `temp_gpios = {0,1,5,6,7}`: aux 5 is Vref2 (fixed to 8).
 6. The GUI must never wait on a Broker mutex: `b_Broker_TryGet_AllData()`.
+7. Trimming an AMS table dropped a feature the user still wanted (PA0 blue
+   button). Before removing a row / feature from a copied AMS file, list it
+   to the user. `diff` against `~/workdir/AMS_GitHub` shows what was changed
+   (2026-11-27: 57 files identical, 24 adapted, 4 new, 34 not copied).
+8. Adding an input row changes the HAL read order in `vd_IO_Init` /
+   `vd_IO_Process`: the CMock tests in `test_AMS_io_driver.c` expect the reads
+   in table order.
 
 ## 5. Next steps / open decisions
 
 Next steps (in order):
 
-1. **Flash the board**: CubeIDE with the QSPI external loader
-   `N25Q128A_STM32F469I-DISCO`, or TouchGFX Designer *Run Target*. Check the
-   `AMS_LOG` boot lines on the ST-Link VCP (USART3, 115200).
+1. ~~Flash the board~~ ✅ 2026-11-27 (section 3). Optional: flash the CubeIDE
+   Debug build to see the `AMS_LOG` info lines.
 2. **Bench test, one subsystem at a time**:
    * screen and 60 fps (scope on `RENDER_TIME` PA6 / `FRAME_RATE` PA1);
-   * Aux button PG14: short press changes page, 1 s hold starts / stops REC;
+   * blue button PA0 and Aux button PG14: short press changes page, 1 s hold
+     starts / stops REC;
    * SD: record, then decode the file with the AMS decoder;
    * GPS: fix, time and position on the SYSTEM page;
    * CAN2 500k with the Sevcon and the IVT-S: POWERTRAIN page live, no lost

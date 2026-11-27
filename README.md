@@ -5,10 +5,10 @@ the test ride at **Circuito FK1** (Villaverde de Medina, Valladolid). One
 image with:
 
 * the **TouchGFX dashboard** of `Test_Lunes` (renamed), now fed by the real
-  firmware — 4 pages, Aux button navigation, REC indicator
+  firmware — 4 pages, button navigation (blue PA0 or Aux PG14), REC indicator
   ([`TouchGFX/docs/README.md`](TouchGFX/docs/README.md));
 * from **AMS_GitHub**: CAN2 reception (Sevcon inverter + IVT-S), GPS, SD binary
-  logger, Data Broker, BMS task (LTC6813), 12 V ADC, Aux button handling;
+  logger, Data Broker, BMS task (LTC6813), 12 V ADC, button handling (PA0 + PG14);
 * the **2025 BMS configuration** of **ProgramaAlcañiz_2025** (the board that is
   on the bike): same SPI2 pins, 5 NTCs, safety output **BMS_OK on PG10**.
 
@@ -24,9 +24,10 @@ copies here.
 |---|---|
 | Builds | ARM image with `gcc/Makefile` and with **STM32CubeIDE (headless, Debug)**: 0 errors, 0 warnings. Simulator: 0 warnings |
 | Memory | RAM 40.4 %, internal flash 16.7 %, QSPI 49 KB (≤ 80 % budget); FreeRTOS heap estimate 30.5 / 48 KB (62 %) |
-| Host tests | 351 Ceedling tests (27 files from AMS + 1 new), all pass |
+| Host tests | 356 Ceedling tests (27 files from AMS + 1 new), all pass |
 | Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`) |
-| **Not verified** | **Anything on the board**: CAN bus, GPS, SD card, LTC6813 / NTC readings, BMS_OK on PG10, Aux button, frame rate. To be tested by the team |
+| **On the board (2026-11-27)** | Flashed with STM32CubeProgrammer: boots, dashboard shows. Console: only the BMS PEC warnings (no BMS board on the bench) |
+| **Not verified** | CAN bus, GPS, SD card, LTC6813 / NTC readings, BMS_OK on PG10, blue / Aux buttons, frame rate. To be tested by the team |
 
 ## Where each part comes from
 
@@ -48,9 +49,9 @@ Changes made to the AMS copies:
 | `AMS_bms_safety_algorithms.h` | Fault-flag thresholds = 2025 limits (2.70 / 4.30 V) |
 | `AMS_bms_calc.c` | Missing NTC roles stored as the sentinel, not 0 °C |
 | `AMS_log_format.h`, `AMS_log_payloads.c` | BMS record keeps 10 NTC slots (5 real + 5 sentinel): same 80-byte layout, the AMS log decoder still works |
-| `AMS_io_driver.c/.h` | Tables trimmed: input Aux button PG14; outputs BMS_OK PG10, CHARGE_OK PG11 |
-| `AMS_Algorithms_Task.c` | No LED / pump. Aux button: short = next page (`AMS_UiEvents`), hold 1 s = SD recording on / off |
-| `AMS_UiEvents.c/.h` (**new**) | Aux button events and REC request for the GUI |
+| `AMS_io_driver.c/.h` | Tables trimmed: inputs blue user button PA0 (AMS row, CubeMX label `USER_BUTTON`) and Aux button PG14; outputs BMS_OK PG10, CHARGE_OK PG11 |
+| `AMS_Algorithms_Task.c` | No LED / pump. Blue (PA0) and Aux (PG14) buttons do the same, each with its own press classifier: short = next page (`AMS_UiEvents`), hold 1 s = SD recording on / off |
+| `AMS_UiEvents.c/.h` (**new**) | Button events and REC request for the GUI |
 | `AMS_Logger_Task.c/.h` | No LED manager; getters for write errors / dropped records |
 | `AMS_ADC_Task.c`, `AMS_adc_driver.c/.h`, `AMS_DataTypes.h` | ADC1 only: 12 V (PB1), MCU temperature, VREFINT |
 | `AMS_Console.c/.h` | No LiveLink: lines go straight to USART3 |
@@ -70,6 +71,7 @@ PLLSAI, which the display uses), COBS / link framing.
 | SD card | PC8–PC12, PD2, card detect PG2 | SDIO 4-bit, 7.5 MHz, DMA2 Stream3 / 6, FatFs |
 | BMS (2 × LTC6813) | PD3 SCK, PB14 MISO, PB15 MOSI, CS PH6 | SPI2, mode 3, 703 kbit/s (same as 2025) |
 | **BMS_OK** / CHARGE_OK | **PG10** / PG11 | GPIO out, push-pull, LOW at reset |
+| Blue user button B1 | PA0 | GPIO in, no pull (external pull-down on the board), active HIGH |
 | Aux button | PG14 | GPIO in, pull-up, active LOW |
 | 12 V battery | PB1 (ADC1_IN9) | ADC1 + TIM2 at 40 Hz, DMA2 Stream0 |
 | Console (`AMS_LOG`) | PB10 / PB11 | USART3 = ST-LINK virtual COM port, 115200 |
@@ -82,7 +84,7 @@ Clocks: 180 MHz; only change vs Test_Lunes: PLLQ = 8 → SDIO 45 MHz (as AMS).
 
 | Task | Stack | Body (`main.c` USER CODE) | Does |
 |---|---|---|---|
-| `defaultTask` | 256 × 4 | `AMS_Algorithms_Task` (10 ms) | Battery stats, telemetry, Aux button, REC toggle |
+| `defaultTask` | 256 × 4 | `AMS_Algorithms_Task` (10 ms) | Battery stats, telemetry, buttons, REC toggle |
 | `TouchGFXTask` | 4096 × 4 | TouchGFX | Dashboard; reads the firmware at 20 Hz (never blocks) |
 | `Task_ADC` | 256 × 4 | `AMS_ADC_Task` | 12 V, MCU temperature |
 | `Task_SD_Card` | 512 × 4 | `AMS_Logger_Task` | SD binary log (`YYYYMMDD_HHMMSS.bin`) |
@@ -108,7 +110,9 @@ made **fail-safe** (MotoStudent D.4.7.5 / D.4.7.7 / D.4.7.8, D.3.5.4):
 The dashboard shows it: **BMS chip red** and **BMS OK (PG10): OPEN** on the
 BATTERY page.
 
-## Aux button and SD recording
+## Buttons and SD recording
+
+The blue user button (PA0) and the Aux button (PG14) do the same thing.
 
 * **Short press** (< 1 s) → next dashboard page.
 * **Hold 1 s** → start / stop recording. REC chip **red** = recording;

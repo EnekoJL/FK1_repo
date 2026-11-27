@@ -3,7 +3,7 @@
  * @brief   Rider-input events from the firmware to the TouchGFX dashboard
  *          (Testing_FK1, new module).
  *
- *          Written by AMS_Algorithms_Task (Aux button PG14), read by the GUI
+ *          Written by AMS_Algorithms_Task (blue PA0 / Aux PG14 buttons), read by the GUI
  *          task (gui/model/Model.cpp). Display-only data: nothing here can
  *          command the vehicle (MotoStudent B.10.2.1).
  *
@@ -21,7 +21,7 @@ extern "C" {
 #include <stdint.h>
 #include <stdbool.h>
 
-/** @brief One short press of the Aux button: dashboard goes one page forward. */
+/** @brief One short press of PA0 or PG14: dashboard goes one page forward. */
 void vd_UiEvents_PostNextPage(void);
 
 /** @brief Short presses since boot (wraps). Compare with the last value seen. */

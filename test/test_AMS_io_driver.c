@@ -3,8 +3,9 @@
  * @brief   Unit tests for Drivers_Custom/AMS_io_driver.c — HAL mocked via
  *          CMock on test/vendor_stubs/main.h, real debounce linked in.
  *
- *          Testing_FK1 tables (trimmed copy of AMS_GitHub): one input, the
- *          Aux button PG14 (active LOW, pull-up, 30 ms), and two outputs,
+ *          Testing_FK1 tables (trimmed copy of AMS_GitHub): two inputs, the
+ *          blue user button PA0 (active HIGH, no pull, 30 ms) and the Aux
+ *          button PG14 (active LOW, pull-up, 30 ms), and two outputs,
  *          BMS_OK PG10 / CHARGE_OK PG11 (active HIGH, LOW = safe).
  *          GPIOx point at the stub_GPIOx structs below (see the stub main.h).
  *          Every HAL expectation ignores the port argument and checks pin +
@@ -31,6 +32,13 @@ static void prv_expect_write(uint16_t ui16_pin, GPIO_PinState e_level)
     HAL_GPIO_WritePin_IgnoreArg_GPIOx();
 }
 
+/* PA0 user button: active HIGH (external pull-down), so released = RESET */
+static void prv_expect_user(GPIO_PinState e_level)
+{
+    HAL_GPIO_ReadPin_ExpectAndReturn(NULL, USER_BUTTON_Pin, e_level);
+    HAL_GPIO_ReadPin_IgnoreArg_GPIOx();
+}
+
 /* PG14 aux button: active LOW (pull-up), so released = SET */
 static void prv_expect_aux(GPIO_PinState e_level)
 {
@@ -38,19 +46,33 @@ static void prv_expect_aux(GPIO_PinState e_level)
     HAL_GPIO_ReadPin_IgnoreArg_GPIOx();
 }
 
-/* vd_IO_Init: both safety outputs LOW, then the aux button is read once */
-static void prv_init_with_aux(GPIO_PinState e_aux)
+/* vd_IO_Init: both safety outputs LOW, then each button is read once
+ * (table order: PA0, then PG14) */
+static void prv_init_with_buttons(GPIO_PinState e_user, GPIO_PinState e_aux)
 {
     prv_expect_write(BMS_OK_Pin, GPIO_PIN_RESET);
     prv_expect_write(CHARGE_OK_Pin, GPIO_PIN_RESET);
+    prv_expect_user(e_user);
     prv_expect_aux(e_aux);
     vd_IO_Init();
 }
 
-static void prv_process(GPIO_PinState e_aux, uint32_t ui32_now_ms)
+static void prv_process_both(GPIO_PinState e_user, GPIO_PinState e_aux, uint32_t ui32_now_ms)
 {
+    prv_expect_user(e_user);
     prv_expect_aux(e_aux);
     vd_IO_Process(ui32_now_ms);
+}
+
+/* Aux tests: PA0 stays released */
+static void prv_init_with_aux(GPIO_PinState e_aux)
+{
+    prv_init_with_buttons(GPIO_PIN_RESET, e_aux);
+}
+
+static void prv_process(GPIO_PinState e_aux, uint32_t ui32_now_ms)
+{
+    prv_process_both(GPIO_PIN_RESET, e_aux, ui32_now_ms);
 }
 
 /* =========================================================================
@@ -149,6 +171,47 @@ void test_Take_deactivated_without_release_is_false(void)
     TEST_ASSERT_FALSE(b_IO_TakeDeactivated(IO_IN_BTN_AUX));
 }
 
+/* =========================================================================
+ * Input: PA0 blue user button, active HIGH, 30 ms debounce
+ * ========================================================================= */
+
+void test_User_press_held_30ms_gives_exactly_one_activation_then_release(void)
+{
+    prv_init_with_buttons(GPIO_PIN_RESET, GPIO_PIN_SET);
+    prv_process_both(GPIO_PIN_RESET, GPIO_PIN_SET, 0U);
+
+    prv_process_both(GPIO_PIN_SET, GPIO_PIN_SET, 10U);         /* pressed */
+    TEST_ASSERT_FALSE(b_IO_TakeActivated(IO_IN_BTN_USER));    /* not stable yet */
+    prv_process_both(GPIO_PIN_SET, GPIO_PIN_SET, 45U);         /* stable > 30 ms */
+    TEST_ASSERT_TRUE(b_IO_TakeActivated(IO_IN_BTN_USER));
+    TEST_ASSERT_FALSE(b_IO_TakeActivated(IO_IN_BTN_USER));    /* taken once */
+    TEST_ASSERT_TRUE(b_IO_IsActive(IO_IN_BTN_USER));
+    TEST_ASSERT_FALSE(b_IO_IsActive(IO_IN_BTN_AUX));          /* the other button is untouched */
+
+    prv_process_both(GPIO_PIN_RESET, GPIO_PIN_SET, 60U);       /* released */
+    prv_process_both(GPIO_PIN_RESET, GPIO_PIN_SET, 95U);
+    TEST_ASSERT_TRUE(b_IO_TakeDeactivated(IO_IN_BTN_USER));
+    TEST_ASSERT_FALSE(b_IO_IsActive(IO_IN_BTN_USER));
+}
+
+void test_User_button_held_at_boot_is_not_a_press(void)
+{
+    prv_init_with_buttons(GPIO_PIN_SET, GPIO_PIN_SET);
+    prv_process_both(GPIO_PIN_SET, GPIO_PIN_SET, 0U);
+    prv_process_both(GPIO_PIN_SET, GPIO_PIN_SET, 100U);
+    TEST_ASSERT_FALSE(b_IO_TakeActivated(IO_IN_BTN_USER));
+    TEST_ASSERT_TRUE(b_IO_IsActive(IO_IN_BTN_USER));
+}
+
+void test_Both_buttons_pressed_together_give_one_event_each(void)
+{
+    prv_init_with_buttons(GPIO_PIN_RESET, GPIO_PIN_SET);
+    prv_process_both(GPIO_PIN_SET, GPIO_PIN_RESET, 100U);
+    prv_process_both(GPIO_PIN_SET, GPIO_PIN_RESET, 140U);
+    TEST_ASSERT_TRUE(b_IO_TakeActivated(IO_IN_BTN_USER));
+    TEST_ASSERT_TRUE(b_IO_TakeActivated(IO_IN_BTN_AUX));
+}
+
 /* No expectation set: any HAL call fails the test (:fail_on_unexpected_calls) */
 void test_Out_of_range_input_touches_no_pin(void)
 {
@@ -165,7 +228,8 @@ void test_Out_of_range_input_touches_no_pin(void)
 #define MODER_OUTPUT(pin_idx)  (1UL << (2U * (pin_idx)))   /* bits 01 */
 #define PUPDR_PULLUP(pin_idx)  (1UL << (2U * (pin_idx)))   /* bits 01 */
 
-/* Registers as MX_GPIO_Init leaves them: PG10 / PG11 output, PG14 input + pull-up */
+/* Registers as MX_GPIO_Init leaves them: PG10 / PG11 output, PG14 input + pull-up,
+ * PA0 input, no pull (all zero) */
 static void prv_ports_as_cubemx(void)
 {
     stub_GPIOA = (GPIO_TypeDef){ 0 };
@@ -200,6 +264,20 @@ void test_VerifyConfig_fails_when_aux_button_is_output_mode(void)
 {
     prv_ports_as_cubemx();
     stub_GPIOG.MODER |= MODER_OUTPUT(14U);
+    TEST_ASSERT_FALSE(b_IO_VerifyConfig());
+}
+
+void test_VerifyConfig_fails_when_user_button_is_output_mode(void)
+{
+    prv_ports_as_cubemx();
+    stub_GPIOA.MODER |= MODER_OUTPUT(0U);
+    TEST_ASSERT_FALSE(b_IO_VerifyConfig());
+}
+
+void test_VerifyConfig_fails_when_user_button_has_a_pull_up(void)
+{
+    prv_ports_as_cubemx();
+    stub_GPIOA.PUPDR |= PUPDR_PULLUP(0U);   /* table says NOPULL (external pull-down on B1) */
     TEST_ASSERT_FALSE(b_IO_VerifyConfig());
 }
 

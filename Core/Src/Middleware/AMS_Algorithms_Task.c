@@ -37,11 +37,13 @@
  *
  *          Sections, in loop order: 1 Current, 2 Charge/SOC, 4 Thermal (one
  *          step: they fold the same BMS snapshot into the same stats struct),
- *          3 Telemetry, 5 Aux button (PG14), 6 Record toggle. The loop is a
+ *          3 Telemetry, 5 Buttons (PA0 + PG14), 6 Record toggle. The loop is a
  *          list of prv_ steps.
  *
  *          Testing_FK1 (adapted copy of AMS_GitHub): no LED manager, no
- *          coolant pump. The only rider input is the Aux button (PG14):
+ *          coolant pump. Two rider inputs that do the same thing: the blue
+ *          user button (PA0) and the Aux button (PG14), each with its own
+ *          press classifier:
  *            SHORT press  -> next dashboard page (AMS_UiEvents),
  *            LONG  press  -> SD recording on / off (AMS_record_control).
  *          The thermal fold sees the 5 pack NTCs of the 2025 BMS.
@@ -185,25 +187,33 @@ static void prv_update_telemetry(AMS_TelemetryAccumulator_t *p_acc)
 }
 
 /* -----------------------------------------------------------------------
- * Section 5: AUX BUTTON (PG14) — sample/debounce the inputs (AMS_io_driver,
- * this task is its single caller) and classify the press: SHORT = next
- * dashboard page (posted here), LONG = returned for the record toggle.
+ * Section 5: BUTTONS (PA0 blue + PG14 Aux) — sample/debounce the inputs
+ * (AMS_io_driver, this task is its single caller) and classify each button's
+ * press on its own: SHORT on either = next dashboard page (posted here),
+ * LONG on either = returned for the record toggle.
  * ----------------------------------------------------------------------- */
-static bool prv_update_aux_button(AMS_ButtonPress_t *p_aux_btn)
+typedef struct {
+    AMS_ButtonPress_t user;   /**< PA0 blue user button */
+    AMS_ButtonPress_t aux;    /**< PG14 Aux button */
+} prv_Buttons_t;
+
+static bool prv_update_buttons(prv_Buttons_t *p_btns)
 {
     const uint32_t ui32_now_ms = osKernelGetTickCount();
     vd_IO_Process(ui32_now_ms);
 
-    const AMS_ButtonEvent_t e_aux = e_ButtonPress_Update(p_aux_btn, b_IO_IsActive(IO_IN_BTN_AUX),
-                                                         ui32_now_ms, BUTTON_LONG_PRESS_MS);
-    if (e_aux == BUTTON_EVENT_SHORT) {
+    const AMS_ButtonEvent_t e_user = e_ButtonPress_Update(&p_btns->user, b_IO_IsActive(IO_IN_BTN_USER),
+                                                          ui32_now_ms, BUTTON_LONG_PRESS_MS);
+    const AMS_ButtonEvent_t e_aux  = e_ButtonPress_Update(&p_btns->aux, b_IO_IsActive(IO_IN_BTN_AUX),
+                                                          ui32_now_ms, BUTTON_LONG_PRESS_MS);
+    if ((e_user == BUTTON_EVENT_SHORT) || (e_aux == BUTTON_EVENT_SHORT)) {
         vd_UiEvents_PostNextPage();
     }
-    return (e_aux == BUTTON_EVENT_LONG);
+    return (e_user == BUTTON_EVENT_LONG) || (e_aux == BUTTON_EVENT_LONG);
 }
 
 /* -----------------------------------------------------------------------
- * Section 6: RECORD TOGGLE — PG14 held 1 s toggles SD recording. The logger
+ * Section 6: RECORD TOGGLE — PA0 or PG14 held 1 s toggles SD recording. The logger
  * is told only on change (SetRecording wakes the logger thread). The armed
  * state goes to the dashboard (REC chip), next to b_Logger_IsRecording().
  * ----------------------------------------------------------------------- */
@@ -228,17 +238,18 @@ void vd_Algorithms_Manager_TaskProcess(void)
     prv_BatteryAccs_t          battery_accs  = {0};
     AMS_TelemetryAccumulator_t telemetry_acc = {0};
     prv_RecordState_t          record        = {0};
-    AMS_ButtonPress_t          aux_btn;
+    prv_Buttons_t              buttons;
 
     vd_RecordCtrl_Init(&record.ctrl);
-    /* PG14 already held at power-on is not a press. */
-    vd_ButtonPress_Init(&aux_btn, b_IO_IsActive(IO_IN_BTN_AUX));
+    /* A button already held at power-on is not a press. */
+    vd_ButtonPress_Init(&buttons.user, b_IO_IsActive(IO_IN_BTN_USER));
+    vd_ButtonPress_Init(&buttons.aux,  b_IO_IsActive(IO_IN_BTN_AUX));
 
     for (;;) {
         prv_update_battery_stats(&battery_accs);                  /* 1, 2, 4: current, charge, thermal */
         prv_update_telemetry(&telemetry_acc);                     /* 3 */
-        const bool b_aux_long = prv_update_aux_button(&aux_btn);  /* 5: short = next page */
-        prv_update_record_button(&record, b_aux_long);            /* 6: long = REC on/off */
+        const bool b_long = prv_update_buttons(&buttons);         /* 5: short = next page */
+        prv_update_record_button(&record, b_long);                /* 6: long = REC on/off */
         osDelay(ALGORITHMS_TASK_PERIOD_MS);
     }
 }
