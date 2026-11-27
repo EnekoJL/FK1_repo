@@ -13,6 +13,18 @@
  *    - TASK_GPS_ENABLE      : GPS NMEA on USART6 (PC6/PC7, DMA)
  *    - TASK_BMS_ENABLE      : LTC6813 BMS on SPI2 + BMS_OK / CHARGE_OK safety outputs
  *
+ *  FEATURE_SIM_DATA_ENABLE — BENCH ONLY, NEVER 1 ON THE BIKE.
+ *    1 = AMS_Sim_Task invents a riding session (Algorithms/AMS_sim_lap.c):
+ *        12 V / MCU ADC, GPS, BMS (28 cells, 5 NTCs) and the Sevcon / IVT-S
+ *        CAN frames. The real ADC, GPS and BMS tasks do not run (one writer
+ *        per Broker domain); the CAN task runs without CAN2 and decodes the
+ *        simulated frames. Dashboard, buttons, SD recording, Algorithms task
+ *        and Broker stay real. BMS_OK / CHARGE_OK (PG10 / PG11) stay LOW: the
+ *        safety loop is never closed on invented data. Shows: the SIM chip
+ *        on the dashboard, a console line at boot, FW_BUILD_FLAG_SIM_DATA in
+ *        every SD file header, and SD files named 20260101_HHMMSS.bin.
+ *    Set it here, or build with -DFEATURE_SIM_DATA_ENABLE=1.
+ *
  * @author  Eneko Juanena
  */
 #ifndef AMS_TASK_CONFIG_H_
@@ -23,5 +35,15 @@
 #define TASK_CAN_ENABLE          1  /**< CAN2 RX: inverter + IVT-S  */
 #define TASK_GPS_ENABLE          1  /**< GPS NMEA task (USART6)     */
 #define TASK_BMS_ENABLE          1  /**< LTC6813 BMS task (SPI2)    */
+
+#ifndef FEATURE_SIM_DATA_ENABLE
+#define FEATURE_SIM_DATA_ENABLE  0  /**< BENCH ONLY: invented data (AMS_Sim_Task) */
+#endif
+
+/* Derived (do not edit): which tasks really run */
+#define AMS_RUN_ADC_TASK  (TASK_ADC_ENABLE && !FEATURE_SIM_DATA_ENABLE)
+#define AMS_RUN_GPS_TASK  (TASK_GPS_ENABLE && !FEATURE_SIM_DATA_ENABLE)
+#define AMS_RUN_BMS_TASK  (TASK_BMS_ENABLE && !FEATURE_SIM_DATA_ENABLE)
+#define AMS_RUN_CAN_TASK  (TASK_CAN_ENABLE || FEATURE_SIM_DATA_ENABLE)   /* decodes the simulated frames */
 
 #endif /* AMS_TASK_CONFIG_H_ */

@@ -41,6 +41,7 @@
 #include "Middleware/AMS_GPS_Task.h"
 #include "Middleware/AMS_Algorithms_Task.h"
 #include "Middleware/AMS_BMS_Task.h"
+#include "Middleware/AMS_Sim_Task.h"
 #include "Drivers_Custom/AMS_io_driver.h"
 /* USER CODE END Includes */
 
@@ -147,6 +148,17 @@ uint8_t lcd_is_OTM8009A = 0;
  * stm32f4xx_it.c (USER CODE 1). */
 DMA_HandleTypeDef hdma_sdio_rx;
 DMA_HandleTypeDef hdma_sdio_tx;
+
+#if FEATURE_SIM_DATA_ENABLE
+/* BENCH ONLY simulation thread: invents ADC / GPS / BMS data and the CAN
+ * frames (AMS_task_config.h). USER CODE, not in the .ioc. */
+static osThreadId_t s_sim_task_handle;
+static const osThreadAttr_t s_sim_task_attributes = {
+  .name = "Task_Sim",
+  .stack_size = 512 * 4,
+  .priority = (osPriority_t) osPriorityNormal,
+};
+#endif
 /* USER CODE END PV */
 
 /* Private function prototypes -----------------------------------------------*/
@@ -176,7 +188,9 @@ void GPS_Start_Task(void *argument);
 void BMS_Start(void *argument);
 
 /* USER CODE BEGIN PFP */
-
+#if FEATURE_SIM_DATA_ENABLE
+static void Sim_Start(void *argument);
+#endif
 /* USER CODE END PFP */
 
 /* Private user code ---------------------------------------------------------*/
@@ -285,7 +299,12 @@ int main(void)
   Task_BMSHandle = osThreadNew(BMS_Start, NULL, &Task_BMS_attributes);
 
   /* USER CODE BEGIN RTOS_THREADS */
-  /* add threads, ... */
+#if FEATURE_SIM_DATA_ENABLE
+  s_sim_task_handle = osThreadNew(Sim_Start, NULL, &s_sim_task_attributes);
+  if (s_sim_task_handle == NULL) {
+    AMS_LOG_ERROR("[SIM] Thread not created (FreeRTOS heap?)\r\n");
+  }
+#endif
   /* USER CODE END RTOS_THREADS */
 
   /* USER CODE BEGIN RTOS_EVENTS */
@@ -1224,6 +1243,14 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+#if FEATURE_SIM_DATA_ENABLE
+/* Simulation thread body (created in USER CODE RTOS_THREADS). */
+static void Sim_Start(void *argument) {
+  (void)argument;
+  vd_Sim_Task_Init();
+  vd_Sim_Manager_TaskProcess();
+}
+#endif
 
 /**************************** LINK OTM8009A (Display driver) ******************/
 /**
@@ -1343,7 +1370,7 @@ void StartDefaultTask(void *argument)
 void ADC_Start(void *argument)
 {
   /* USER CODE BEGIN ADC_Start */
-  #if TASK_ADC_ENABLE
+  #if AMS_RUN_ADC_TASK   /* off in simulation: AMS_Sim_Task owns the ADC domains */
   vd_ADC_Task_Init(&hadc1, &htim2);
   vd_ADC_Manager_TaskProcess();
   #else
@@ -1381,7 +1408,10 @@ void SD_Card_Start(void *argument)
 void CAN_Start(void *argument)
 {
   /* USER CODE BEGIN CAN_Start */
-  #if TASK_CAN_ENABLE
+  #if FEATURE_SIM_DATA_ENABLE   /* no CAN2: decodes the frames AMS_Sim_Task posts */
+  vd_CAN_Task_InitNoBus();
+  vd_CAN_Manager_TaskProcess();
+  #elif TASK_CAN_ENABLE
   vd_CAN_Task_Init(&hcan2);
   vd_CAN_Manager_TaskProcess();
   #else
@@ -1400,7 +1430,7 @@ void CAN_Start(void *argument)
 void GPS_Start_Task(void *argument)
 {
   /* USER CODE BEGIN GPS_Start_Task */
-  #if TASK_GPS_ENABLE
+  #if AMS_RUN_GPS_TASK   /* off in simulation: AMS_Sim_Task owns the GPS domain */
   vd_GPS_Task_Init(&huart6);   /* USART6 PC6/PC7, DMA2 Stream1 */
   vd_GPS_Manager_TaskProcess();
   #else
@@ -1419,7 +1449,7 @@ void GPS_Start_Task(void *argument)
 void BMS_Start(void *argument)
 {
   /* USER CODE BEGIN BMS_Start */
-  #if TASK_BMS_ENABLE
+  #if AMS_RUN_BMS_TASK   /* off in simulation: BMS_OK / CHARGE_OK stay LOW (vd_IO_Init) */
   vd_BMS_Task_Init(&hspi2);
   vd_BMS_Manager_TaskProcess();
   #else

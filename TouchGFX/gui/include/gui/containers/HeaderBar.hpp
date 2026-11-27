@@ -4,7 +4,8 @@
  *            - total pack voltage, big (MotoStudent D.7.2: always visible;
  *              "---" in red when the BMS data is not fresh, D.7.2.4),
  *            - status chips: GPS fix, BMS (red = BMS_OK PG10 open), inverter /
- *              IVT-S fresh, BMS fault, REC (SD recording, Aux button held 1 s),
+ *              IVT-S fresh, BMS fault, REC (SD recording, a button held 1 s),
+ *              and SIM (amber, left of them) only when the data are invented,
  *            - page dots,
  *            - GPS time (UTC).
  */
@@ -58,6 +59,8 @@ private:
     ValueText packVoltage;
     touchgfx::Box chipBoxes[CHIP_COUNT];
     touchgfx::TextArea chipTexts[CHIP_COUNT];
+    touchgfx::Box simChipBox;       // shown only with invented data (b_sim_data)
+    touchgfx::TextArea simChipText;
     ChipState chipStates[CHIP_COUNT];
     touchgfx::Circle pageDots[PAGE_COUNT];
     touchgfx::PainterRGB565 dotSelectedPainter;
@@ -68,6 +71,7 @@ private:
     uint8_t blinkTicks;
 
     void setupChips();
+    void setupSimChip();
     void setupPageDots();
     void setChip(ChipId chip, ChipState state);
     void updatePackVoltage(const DashboardData_t& data);

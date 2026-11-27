@@ -137,6 +137,9 @@
       <Text Id="CHIP_REC" Alignment="Center" TypographyId="Chip">
         <Translation Language="GB">REC</Translation>
       </Text>
+      <Text Id="CHIP_SIM" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">SIM</Translation>
+      </Text>
       <Text Id="LBL_SAFETY" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">BMS OK (PG10)</Translation>
       </Text>
@@ -189,7 +192,7 @@
         <Translation Language="GB">SD ERRORS / DROPPED</Translation>
       </Text>
       <Text Id="LBL_SD_HINT" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">AUX button: press = next page, hold 1 s = start / stop recording</Translation>
+        <Translation Language="GB">Blue or AUX button: press = next page, hold 1 s = start / stop recording</Translation>
       </Text>
       <Text Id="LBL_GPS_DATE" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">DATE (UTC)</Translation>

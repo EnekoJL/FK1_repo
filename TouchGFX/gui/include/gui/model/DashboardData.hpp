@@ -119,6 +119,8 @@ typedef struct {
     bool     b_recording;              /* the logger is writing a file                  */
     uint8_t  ui8_sd_write_errors;      /* failed f_write / f_sync since boot            */
     uint32_t ui32_sd_dropped_records;  /* records lost with the RAM pool full           */
+    bool     b_sim_data;               /* invented data: FEATURE_SIM_DATA_ENABLE on the
+                                          board, always in the PC simulator (SIM chip)  */
 } DashboardSystem_t;
 
 /** From AMS_Safety_Flags_t. A domain that is not fresh is shown as "---". */

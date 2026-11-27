@@ -50,6 +50,9 @@
 #define LOG_RATE_PUMP_HZ            1u
 /** 0x30 GPS RMC record: keep 1 of every N RMC sentences (1 = all of them). */
 #define LOG_GPS_EVERY_N_RMC         1u
+/** 0x10 CAN record: every received frame, raw (Sevcon TPDO1-4 at 50 Hz each,
+ *  IVT-S I 50 Hz, As 10 Hz, T 1 Hz: ~260 frames/s, ~5 KB/s). 1 = on, 0 = off. */
+#define LOG_CAN_FRAMES_ENABLE       1u
 
 /* =========================================================================
  * Derived dividers (do not edit): keep 1 of every N producer samples

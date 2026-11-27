@@ -13,13 +13,29 @@ after every change (state, learnings, next steps). Project overview:
   `C:\TouchGFXProjects\Testing_FK1` (symlink `~/workdir/Testing_FK1` in WSL).
 * **Verified:** gcc/Makefile ARM build and STM32CubeIDE headless Debug build
   (0 errors, 0 warnings); simulator (0 warnings) + screenshots of the 4 pages;
-  356 Ceedling tests pass; memory budget RAM 40.4 %, flash 16.7 %, heap 62 %.
+  Ceedling tests pass (see the last commit for the count); memory budget RAM 40.4 %, flash 16.7 %, heap 62 %.
 * **On the board (2026-11-27):** flashed (STM32CubeProgrammer CLI, see
   section 3), boots, dashboard shows. VCP: only the two BMS PEC warnings (no
   BMS board on the bench). Blue button PA0 added the same day (it was dropped
   when the IO table was trimmed): short = next page, 1 s = REC, same as PG14.
+* **Bench simulation (2026-11-27):** `FEATURE_SIM_DATA_ENABLE` in
+  `AMS_task_config.h` (default 0, NEVER 1 on the bike): `AMS_Sim_Task` +
+  `AMS_sim_lap` (restored from AMS history 5fc9c43^, adapted: FK1 lap
+  placeholder, powertrain like the GUI demo, 28S / 5 NTC, only the FK1 ADC
+  fields) + `AMS_sim_can` (Sevcon / IVT-S frames into the REAL CAN task queue
+  via `b_CAN_RxQueue_Post`, CAN task started with `vd_CAN_Task_InitNoBus`).
+  ADC / GPS / BMS tasks exit; PG10 stays LOW on purpose. Amber SIM chip,
+  `FW_BUILD_FLAG_SIM_DATA` in the SD file header. SIM image flashed and boots
+  (console: only the `[SIM]` line).
+* **CAN on the SD (2026-11-27):** the CAN task logs every received frame raw
+  (record 0x10, `LOG_CAN_FRAMES_ENABLE`); before, powertrain / IVT-S were not
+  on the SD at all (not in AMS either).
+* **SD → CSV:** `tools/FK1_Telemetry` (`python3 main.py -i FILE.bin`), copy of
+  the AMS_Parser idea extended to every FK1 record (gps, adc, bms, inverter,
+  ivt, can_raw, logger_stats). 13 pytest tests; `test_log_format.py` checks the
+  Python layouts against `AMS_log_format.h` and `AMS_BmsConfig.h`.
 * **Not verified:** CAN, GPS, SD, LTC6813, PG10, PA0 / PG14 buttons on the
-  board, frame rate.
+  board, frame rate; a real SIM recording decoded by FK1_Telemetry.
 * **Git:** branch `main`, remote `origin` = private GitHub repo
   `EnekoJL/Testing_FK1` (initial commit 2026-11-27). Commit / push only when
   the user says so.
@@ -62,6 +78,11 @@ after every change (state, learnings, next steps). Project overview:
   flashing to get the boot lines. The gcc/Makefile build has **no `DEBUG`**,
   so only `AMS_LOG_ERROR` lines appear (no `[BOOT]` banner); the CubeIDE
   Debug build prints everything.
+* **Simulation build:** set `FEATURE_SIM_DATA_ENABLE 1` in
+  `Core/Inc/AMS_task_config.h`, build, flash; set it back to 0 before
+  committing / the bike (the header is a make dependency, so no clean needed).
+* **SD log decoder:** `python3 -m pytest -q` and `python3 main.py -i X.bin` in
+  `tools/FK1_Telemetry`. Change it together with `AMS_log_format.h`.
 * **Tests:** `ceedling test:all` in the root (WSL; Ceedling in
   `~/.local/share/gem/ruby/*/bin`).
 * **Memory budget:** `python3 -I ~/workdir/AMS_GitHub/tools/memory_budget/memory_budget.py heap --root <this>`
@@ -92,6 +113,11 @@ after every change (state, learnings, next steps). Project overview:
 8. Adding an input row changes the HAL read order in `vd_IO_Init` /
    `vd_IO_Process`: the CMock tests in `test_AMS_io_driver.c` expect the reads
    in table order.
+9. The CMSIS stub `test/vendor_stubs/cmsis_os.h` only declares what some test
+   used: a new RTOS call (e.g. `osDelayUntil`) needs its prototype there or
+   the test link fails.
+10. `tgfx.exe generate` rewrites `STM32CubeIDE/.project` in another link
+    order (same content): `git checkout` it.
 
 ## 5. Next steps / open decisions
 
@@ -103,7 +129,8 @@ Next steps (in order):
    * screen and 60 fps (scope on `RENDER_TIME` PA6 / `FRAME_RATE` PA1);
    * blue button PA0 and Aux button PG14: short press changes page, 1 s hold
      starts / stops REC;
-   * SD: record, then decode the file with the AMS decoder;
+   * SD: record (SIM mode is enough), then `tools/FK1_Telemetry` → CSV;
+     check `logger_stats.csv` / summary for lost records at ~6 KB/s;
    * GPS: fix, time and position on the SYSTEM page;
    * CAN2 500k with the Sevcon and the IVT-S: POWERTRAIN page live, no lost
      frames;

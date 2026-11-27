@@ -32,6 +32,19 @@ LogPayloadGps_t LogPayload_FromGps(const GPS_Data_t *p_gps)
     return payload;
 }
 
+LogPayloadCan_t LogPayload_FromCan(uint32_t ui32_id, const uint8_t *p_data, uint8_t ui8_dlc)
+{
+    LogPayloadCan_t payload = {0};
+
+    payload.ui16_can_id = (uint16_t)(ui32_id & 0x7FFU);
+    if (p_data == NULL) {
+        return payload;
+    }
+    payload.ui8_dlc = (ui8_dlc > 8U) ? 8U : ui8_dlc;
+    (void)memcpy(payload.aui8_data, p_data, payload.ui8_dlc);
+    return payload;
+}
+
 bool b_LogPayload_FormatFilename(const GPS_Data_t *p_gps, uint16_t ui16_collision_idx, char *s_out_filename, uint8_t ui8_max_len)
 {
     if ((s_out_filename == NULL) || (ui8_max_len == 0U)) {

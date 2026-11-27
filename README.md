@@ -56,7 +56,11 @@ Changes made to the AMS copies:
 | `AMS_ADC_Task.c`, `AMS_adc_driver.c/.h`, `AMS_DataTypes.h` | ADC1 only: 12 V (PB1), MCU temperature, VREFINT |
 | `AMS_Console.c/.h` | No LiveLink: lines go straight to USART3 |
 | `AMS_DataBroker.c/.h` | `b_Broker_TryGet_AllData()`: non-blocking read for the GUI |
-| `AMS_task_config.h` | ADC, SD, CAN, GPS, **BMS = 1** |
+| `AMS_task_config.h` | ADC, SD, CAN, GPS, **BMS = 1**; `FEATURE_SIM_DATA_ENABLE` (bench simulation, 0) |
+| `AMS_sim_lap.c/.h`, `AMS_Sim_Task.c/.h` (from AMS history, adapted) | Bench simulation: an FK1 lap with powertrain, battery, GPS, 12 V (section below) |
+| `AMS_sim_can.c/.h` (**new**, pure, tested) | Builds the Sevcon / IVT-S frames for the simulation (inverse of the parsers) |
+| `AMS_CAN_Task.c/.h` | **Every received frame goes to the SD** (record 0x10, raw); `vd_CAN_Task_InitNoBus()` and `b_CAN_RxQueue_Post()` for the simulation |
+| `AMS_Version.h` | `FW_BUILD_FLAG_SIM_DATA` in the file header of every SD file made in simulation |
 
 Not copied (not needed now): LiveLink, coolant pump, LED manager, LED_BLINK,
 contactor inputs, coolant / suspension ADC, USB recovery mode (it reprograms
@@ -91,6 +95,7 @@ Clocks: 180 MHz; only change vs Test_Lunes: PLLQ = 8 → SDIO 45 MHz (as AMS).
 | `Task_CAN` | 256 × 4 | `AMS_CAN_Task` | Sevcon TPDO1..4, IVT-S |
 | `GPS_Task` | 256 × 4 | `AMS_GPS_Task` | NMEA RMC |
 | `Task_BMS` | 1024 × 4 | `AMS_BMS_Task` (250 ms) | LTC6813, NTCs, **BMS_OK / CHARGE_OK** |
+| `Task_Sim` (USER CODE, only with `FEATURE_SIM_DATA_ENABLE 1`) | 512 × 4 | `AMS_Sim_Task` (10 ms) | Invented session; ADC, GPS and BMS tasks exit, CAN task runs without CAN2 |
 
 ## BMS safety output (BMS_OK PG10, CHARGE_OK PG11)
 
@@ -118,8 +123,37 @@ The blue user button (PA0) and the Aux button (PG14) do the same thing.
 * **Hold 1 s** → start / stop recording. REC chip **red** = recording;
   **amber blinking** = requested but the logger is not running (no / bad card).
 * Recording is off at power-on. One file per recording, named with the GPS
-  date / time (`session_NNN.bin` without GPS time). Format and decoder: AMS
+  date / time (`session_NNN.bin` without GPS time). Format: AMS
   `docs/architecture` (log format v3, unchanged).
+* What goes in the file: GPS (every RMC), ADC (4 Hz), BMS (4 Hz), **every CAN
+  frame** (Sevcon + IVT-S, ~260 frames/s, `LOG_CAN_FRAMES_ENABLE`), logger
+  stats. Rates: `Core/Inc/AMS_LogConfig.h`. About 6 KB/s, ~21 MB per hour.
+* **To CSV:** [`tools/FK1_Telemetry`](tools/FK1_Telemetry/README.md):
+  `python3 main.py -i FILE.bin` writes one CSV per record type (gps, adc,
+  bms, inverter, ivt, can_raw, …).
+
+## Simulated data (bench only)
+
+To see the whole dashboard move and to test the SD → CSV chain with nothing
+connected: in `Core/Inc/AMS_task_config.h` set
+
+```c
+#define FEATURE_SIM_DATA_ENABLE  1   /* NEVER 1 on the bike */
+```
+
+build and flash. Then `AMS_Sim_Task` invents a session (`AMS_sim_lap.c`):
+laps of ~2 km near Circuito FK1 between 60 and 125 km/h, throttle and regen,
+Sevcon TPDO1–4 and IVT-S frames (posted into the real CAN task, so parsers,
+Broker and SD log are the real code), 28 cells and 5 NTCs, 12 V, GPS with fix.
+
+* **Amber SIM chip** in the header, `[SIM] SIMULATED DATA …` on the console.
+* **BMS_OK / CHARGE_OK stay LOW** (the BMS task does not run): the BMS chip is
+  red and BATTERY shows the safety loop open. On purpose: invented data never
+  close the safety loop.
+* SD files are named `20260101_HHMMSS.bin` (simulated GPS date) and carry
+  `FW_BUILD_FLAG_SIM_DATA` in their header: the CSV tool prints a SIMULATED
+  DATA warning and `file_header.csv` has `sim_data = 1`.
+* Set it back to 0 and reflash before the bike.
 
 ## Build, flash, test
 
@@ -134,6 +168,7 @@ The blue user button (PA0) and the Aux button (PG14) do the same thing.
   `TouchGFX/tools/build_simulator.sh` (PC simulator, demo data), inside
   `C:\TouchGFX\4.27.0\env\MinGW\msys\1.0\bin\bash.exe`.
 * **Host tests** (WSL, Ceedling 1.0.1): `ceedling test:all` in the project root.
+  SD log decoder: `python3 -m pytest -q` in `tools/FK1_Telemetry`.
 * **Console**: ST-LINK virtual COM port, 115200 8N1 (`AMS_LOG` lines, Debug).
 
 ## Regenerating code — read before opening CubeMX

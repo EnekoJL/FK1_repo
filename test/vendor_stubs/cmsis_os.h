@@ -67,6 +67,7 @@ uint32_t    osKernelGetTickCount(void);
 typedef enum { osKernelInactive = 0, osKernelReady = 1, osKernelRunning = 2, osKernelLocked = 3, osKernelSuspended = 4, osKernelError = -1 } osKernelState_t;
 osKernelState_t osKernelGetState(void);
 osStatus_t  osDelay(uint32_t ticks);
+osStatus_t  osDelayUntil(uint32_t ticks);
 
 /* Thread flags (AMS_Logger_Task.c). Same values / signatures as cmsis_os2.h. */
 typedef void *osThreadId_t;

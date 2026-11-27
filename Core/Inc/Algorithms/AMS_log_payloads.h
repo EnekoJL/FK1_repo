@@ -33,6 +33,13 @@ LogPayloadBms_t LogPayload_FromBms(const AMS_BMS_Data_t *p_bms);
  */
 LogPayloadAdc_t LogPayload_FromAdc(const AMS_ADC_Data_t *p_adc, const Vehicle_Data_t *p_vehicle);
 
+/**
+ * @brief  One received CAN frame -> LOG_SRC_CAN_INVERTER record (raw, decoded
+ *         on the PC). The ID keeps its 11 standard bits, DLC is clamped to 8,
+ *         the bytes after DLC are 0. NULL p_data gives DLC 0 and no bytes.
+ */
+LogPayloadCan_t LogPayload_FromCan(uint32_t ui32_id, const uint8_t *p_data, uint8_t ui8_dlc);
+
 /** @brief Suspension travels -> LOG_SRC_SUSPENSION record (saturated to u16). All zero for NULL. */
 LogPayloadSuspension_t LogPayload_FromSuspension(const Vehicle_Data_t *p_vehicle);
 

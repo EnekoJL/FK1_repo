@@ -15,6 +15,7 @@ const int16_t CHIP_Y = 18;
 const int16_t CHIP_WIDTH = 54;
 const int16_t CHIP_HEIGHT = 28;
 const int16_t CHIP_STEP = 58;
+const int16_t SIM_CHIP_X = CHIP_X - CHIP_STEP;  // left of GPS, right of the pack voltage text
 const int16_t DOT_X = 606;
 const int16_t DOT_STEP = 14;
 const int16_t DOT_RADIUS = 5;
@@ -44,6 +45,7 @@ void HeaderBar::setup()
     add(packVoltage);
 
     setupChips();
+    setupSimChip();
     setupPageDots();
 
     gpsTime.setup(TypedText(T_WC_TIME_R), TIME_X, 10, SCREEN_WIDTH - MARGIN - TIME_X, 44, RGB_STALE);
@@ -65,6 +67,19 @@ void HeaderBar::setupChips()
         chipStates[i] = CHIP_GOOD;  // anything but OFF, so the first setChip() paints it
         setChip(static_cast<ChipId>(i), CHIP_OFF);
     }
+}
+
+void HeaderBar::setupSimChip()
+{
+    simChipBox.setPosition(SIM_CHIP_X, CHIP_Y, CHIP_WIDTH, CHIP_HEIGHT);
+    simChipBox.setColor(color(RGB_WARNING));
+    simChipBox.setVisible(false);
+    add(simChipBox);
+    simChipText.setTypedText(TypedText(T_CHIP_SIM));
+    simChipText.setPosition(SIM_CHIP_X, CHIP_Y + 3, CHIP_WIDTH, CHIP_HEIGHT - 3);
+    simChipText.setColor(color(RGB_BACKGROUND));
+    simChipText.setVisible(false);
+    add(simChipText);
 }
 
 void HeaderBar::setupPageDots()
@@ -139,6 +154,13 @@ void HeaderBar::updateChips(const DashboardData_t& data)
         ivt = data.pack_current.b_result_invalid ? CHIP_WARNING : CHIP_GOOD;
     }
     setChip(CHIP_IVT, ivt);
+
+    if (simChipBox.isVisible() != data.system.b_sim_data)
+    {
+        simChipBox.setVisible(data.system.b_sim_data);
+        simChipText.setVisible(data.system.b_sim_data);
+        simChipBox.invalidate();
+    }
 
     const bool fault = data.fresh.b_bms_data_fresh && (data.bms.ui32_fault_flags != 0u);
     setChip(CHIP_FAULT, fault ? CHIP_ALARM : CHIP_OFF);

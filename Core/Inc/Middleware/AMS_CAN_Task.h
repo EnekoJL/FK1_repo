@@ -58,6 +58,20 @@ typedef struct {
  */
 void vd_CAN_Task_Init(CAN_HandleTypeDef *phcan);
 
+/**
+ * @brief BENCH ONLY (FEATURE_SIM_DATA_ENABLE): counters and RX queue as
+ *        vd_CAN_Task_Init(), but CAN2 is not touched (no filters, no start).
+ *        The frames then come from b_CAN_RxQueue_Post(). No queue -> Error_Handler().
+ */
+void vd_CAN_Task_InitNoBus(void);
+
+/**
+ * @brief Posts one frame into the RX queue from TASK context (the bench
+ *        simulation). Never blocks: a full queue is a counted drop.
+ * @return true if queued; false for a full queue, no queue yet or NULL data.
+ */
+bool b_CAN_RxQueue_Post(uint32_t ui32_id, const uint8_t *p_data, uint8_t ui8_dlc);
+
 /** @brief Copy of the reception counters. */
 CAN_RxStats_t CAN_GetRxStats(void);
 

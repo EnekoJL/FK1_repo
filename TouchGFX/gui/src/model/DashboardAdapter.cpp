@@ -6,6 +6,7 @@
 extern "C"
 {
 #include "AMS_DataStructs.h"
+#include "AMS_task_config.h"   /* FEATURE_SIM_DATA_ENABLE */
 #include "Middleware/AMS_DataBroker.h"
 #include "Middleware/AMS_BMS_Task.h"
 #include "Middleware/AMS_Logger_Task.h"
@@ -106,6 +107,7 @@ void readSystem(DashboardSystem_t& out)
     out.b_recording = b_Logger_IsRecording();
     out.ui8_sd_write_errors = ui8_Logger_GetWriteErrors();
     out.ui32_sd_dropped_records = ui32_Logger_GetDroppedRecords();
+    out.b_sim_data = (FEATURE_SIM_DATA_ENABLE != 0);
 }
 } // namespace
 

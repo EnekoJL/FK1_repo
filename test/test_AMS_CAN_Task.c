@@ -2,8 +2,9 @@
  * @file    test_AMS_CAN_Task.c
  * @brief   Unit tests for Middleware/AMS_CAN_Task.c.
  *
- *          Mocks CMSIS-RTOS, HAL CAN / Error_Handler (main.h), AMS_can_driver.h
- *          and AMS_DataBroker.h; links the real router, Sevcon and IVT-S parsers.
+ *          Mocks CMSIS-RTOS, HAL CAN / Error_Handler (main.h), AMS_can_driver.h,
+ *          AMS_DataBroker.h and AMS_Logger_Task.h; links the real router,
+ *          Sevcon and IVT-S parsers and the SD payload builders.
  *
  *          The RX queue is file-static and created once: the first two tests
  *          run before it exists (Unity runs tests in file order), the rest
@@ -15,6 +16,8 @@
 #include "mock_main.h"
 #include "mock_AMS_can_driver.h"
 #include "mock_AMS_DataBroker.h"
+#include "mock_AMS_Logger_Task.h"
+#include "Algorithms/AMS_log_format.h"
 #include "Middleware/AMS_CAN_Task.h"
 #include "AMS_CanConfig.h"
 #include <string.h>
@@ -23,6 +26,7 @@ TEST_SOURCE_FILE("Middleware/AMS_CAN_Task.c")
 TEST_SOURCE_FILE("Algorithms/AMS_can_router.c")
 TEST_SOURCE_FILE("Algorithms/AMS_sevcon_parser.c")
 TEST_SOURCE_FILE("Algorithms/AMS_ivt_parser.c")
+TEST_SOURCE_FILE("Algorithms/AMS_log_payloads.c")
 
 #define FAKE_CAN_QUEUE ((osMessageQueueId_t)0x2001)
 
@@ -47,6 +51,21 @@ static int                   s_i32_broker_calls;
 static AMS_Powertrain_Data_t s_broker_captured;
 static int                    s_i32_current_calls;
 static AMS_PackCurrent_Data_t s_current_captured;
+
+/* --- fake SD logger --- */
+static int             s_i32_log_calls;
+static uint8_t         s_ui8_last_log_src;
+static LogPayloadCan_t s_last_log;
+
+static bool prv_logger_stub(uint8_t ui8_src, const void *p_payload, uint8_t ui8_len, int num_calls)
+{
+    (void)num_calls;
+    TEST_ASSERT_EQUAL_UINT8(sizeof(LogPayloadCan_t), ui8_len);
+    s_i32_log_calls++;
+    s_ui8_last_log_src = ui8_src;
+    (void)memcpy(&s_last_log, p_payload, sizeof(s_last_log));
+    return true;
+}
 
 static osStatus_t prv_queue_put_stub(osMessageQueueId_t mq, const void *msg_ptr,
                                      uint8_t msg_prio, uint32_t timeout, int num_calls)
@@ -139,6 +158,10 @@ void setUp(void)
     s_i32_current_calls = 0;
     (void)memset(&s_current_captured, 0, sizeof(s_current_captured));
     b_Broker_Update_PackCurrentData_Stub(prv_broker_current_stub);
+    s_i32_log_calls = 0;
+    s_ui8_last_log_src = 0U;
+    (void)memset(&s_last_log, 0, sizeof(s_last_log));
+    b_Logger_WriteEvent_Stub(prv_logger_stub);
 }
 
 void tearDown(void) {}
@@ -153,6 +176,7 @@ void test_T00_before_init_step_and_isr_post_do_nothing(void)
     uint8_t aui8_data[8] = {0};
 
     vd_CAN_RxQueue_PostFromISR(&hdr, aui8_data);
+    TEST_ASSERT_FALSE(b_CAN_RxQueue_Post(0x181U, aui8_data, 8U));
     TEST_ASSERT_EQUAL_INT(0, s_i32_put_calls);
     TEST_ASSERT_FALSE(b_CAN_Task_Step(0U));
 }
@@ -434,4 +458,69 @@ void test_Init_resets_the_overrun_counter(void)
 
     prv_init_ok();
     TEST_ASSERT_EQUAL_UINT32(0U, CAN_GetRxStats().ui32_fifo0_overruns);
+}
+
+/* =========================================================================
+ * SD log: every received frame, raw (LOG_SRC_CAN_INVERTER)
+ * ========================================================================= */
+
+void test_Step_logs_every_frame_raw_known_or_not(void)
+{
+    const uint8_t aui8_data[8] = { 1U, 2U, 3U, 4U, 5U, 6U, 7U, 8U };
+    prv_init_ok();
+
+    prv_queue_frame(0x281U, 8U, aui8_data);
+    TEST_ASSERT_TRUE(b_CAN_Task_Step(0U));
+    TEST_ASSERT_EQUAL_INT(1, s_i32_log_calls);
+    TEST_ASSERT_EQUAL_UINT8(LOG_SRC_CAN_INVERTER, s_ui8_last_log_src);
+    TEST_ASSERT_EQUAL_HEX16(0x281U, s_last_log.ui16_can_id);
+    TEST_ASSERT_EQUAL_UINT8(8U, s_last_log.ui8_dlc);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(aui8_data, s_last_log.aui8_data, 8U);
+
+    prv_queue_frame(0x7FFU, 3U, aui8_data);   /* unknown ID, short: still logged as received */
+    TEST_ASSERT_TRUE(b_CAN_Task_Step(0U));
+    TEST_ASSERT_EQUAL_INT(2, s_i32_log_calls);
+    TEST_ASSERT_EQUAL_HEX16(0x7FFU, s_last_log.ui16_can_id);
+    TEST_ASSERT_EQUAL_UINT8(3U, s_last_log.ui8_dlc);
+}
+
+void test_Step_queue_timeout_logs_nothing(void)
+{
+    prv_init_ok();
+    s_e_get_status = osErrorTimeout;
+    TEST_ASSERT_FALSE(b_CAN_Task_Step(10U));
+    TEST_ASSERT_EQUAL_INT(0, s_i32_log_calls);
+}
+
+/* =========================================================================
+ * Bench simulation: no CAN2, frames posted from a task
+ * ========================================================================= */
+
+/* No HAL / driver expectation: any call to them fails the test. */
+void test_InitNoBus_resets_without_touching_can2(void)
+{
+    vd_CAN_Task_InitNoBus();   /* the queue exists from the tests above: not created again */
+    const CAN_RxStats_t stats = CAN_GetRxStats();
+    TEST_ASSERT_EQUAL_UINT32(0U, stats.ui32_sevcon_pdo);
+}
+
+void test_Task_post_queues_the_frame_and_counts_a_full_queue(void)
+{
+    const uint8_t aui8_data[8] = { 0x11U, 0x22U, 0x33U, 0x44U, 0x55U, 0x66U, 0x77U, 0x88U };
+    vd_CAN_Task_InitNoBus();
+
+    TEST_ASSERT_TRUE(b_CAN_RxQueue_Post(0x521U, aui8_data, 6U));
+    TEST_ASSERT_EQUAL_INT(1, s_i32_put_calls);
+    TEST_ASSERT_EQUAL_UINT32(0x521U, s_last_put.ui32_id);
+    TEST_ASSERT_EQUAL_UINT8(6U, s_last_put.ui8_dlc);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(aui8_data, s_last_put.aui8_data, 6U);
+    TEST_ASSERT_EQUAL_HEX8(0U, s_last_put.aui8_data[6]);   /* bytes after DLC are 0 */
+
+    TEST_ASSERT_TRUE(b_CAN_RxQueue_Post(0x181U, aui8_data, 12U));   /* DLC clamped */
+    TEST_ASSERT_EQUAL_UINT8(8U, s_last_put.ui8_dlc);
+
+    s_e_put_status = osErrorResource;
+    TEST_ASSERT_FALSE(b_CAN_RxQueue_Post(0x181U, aui8_data, 8U));
+    TEST_ASSERT_EQUAL_UINT32(1U, CAN_GetRxStats().ui32_queue_drops);
+    TEST_ASSERT_FALSE(b_CAN_RxQueue_Post(0x181U, NULL, 8U));
 }

@@ -282,6 +282,7 @@ void DemoDataSource::stepGps()
 
 void DemoDataSource::stepSystem()
 {
+    data.system.b_sim_data = true;  // the PC simulator always shows invented data
     DashboardSystem_t& system = data.system;
 
     // SD: every 60 s -> 5 s off, armed with no card 3 s, recording 42 s, off 10 s.

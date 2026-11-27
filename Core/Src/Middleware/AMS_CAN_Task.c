@@ -15,9 +15,14 @@
  *                                       queue full = counted drop
  *   Task_CAN -> b_CAN_Task_Step()
  *     1. wait for a packet (osMessageQueueGet)
- *     2. e_CanRouter_Classify(id)        which node is it (pure)
- *     3. the node's handler              decode (pure parser) + publish to the Broker,
+ *     2. SD log: the raw frame (LOG_SRC_CAN_INVERTER, LOG_CAN_FRAMES_ENABLE)
+ *     3. e_CanRouter_Classify(id)        which node is it (pure)
+ *     4. the node's handler              decode (pure parser) + publish to the Broker,
  *                                        or count the frame
+ *
+ * Bench simulation (FEATURE_SIM_DATA_ENABLE): vd_CAN_Task_InitNoBus() instead
+ * of vd_CAN_Task_Init() (no CAN2 start), and AMS_Sim_Task posts the frames
+ * with b_CAN_RxQueue_Post(). Everything after the queue is the same code.
  *
  * Single writer of the Broker domains `powertrain` (inverter) and
  * `pack_current` (IVT-S).
@@ -32,6 +37,9 @@
 #include "AMS_CanConfig.h"
 #include "cmsis_os.h"
 #include "AMS_log.h"                   /* AMS_LOG_ERROR (both builds) */
+#include "AMS_LogConfig.h"             /* LOG_CAN_FRAMES_ENABLE */
+#include "Middleware/AMS_Logger_Task.h"
+#include "Algorithms/AMS_log_payloads.h"
 #include <string.h>
 
 /* --------------------------------------------------------------------------
@@ -122,6 +130,32 @@ static void prv_report_broker_write(bool b_ok)
     }
 }
 
+/* SD black box: every received frame, raw (decoded on the PC). false from
+ * the logger = not recording or SD stall: not our problem. */
+static void prv_log_frame(const CAN_RxPacket_t *p_pkt)
+{
+#if LOG_CAN_FRAMES_ENABLE
+    const LogPayloadCan_t log_can = LogPayload_FromCan(p_pkt->ui32_id, p_pkt->aui8_data, p_pkt->ui8_dlc);
+    (void)b_Logger_WriteEvent((uint8_t)LOG_SRC_CAN_INVERTER, &log_can, (uint8_t)sizeof(log_can));
+#else
+    (void)p_pkt;
+#endif
+}
+
+/* Counters and shadows to zero, RX queue created once. false = no queue. */
+static bool prv_reset_and_create_queue(void)
+{
+    (void)memset((void *)&s_rx_stats, 0, sizeof(s_rx_stats));
+    (void)memset(&s_powertrain_shadow, 0, sizeof(s_powertrain_shadow));
+    (void)memset(&s_pack_current_shadow, 0, sizeof(s_pack_current_shadow));
+    s_b_broker_failing = false;
+
+    if (s_can_rx_queue == NULL) {
+        s_can_rx_queue = osMessageQueueNew(CAN_RX_QUEUE_CAPACITY, sizeof(CAN_RxPacket_t), NULL);
+    }
+    return (s_can_rx_queue != NULL);
+}
+
 /* Inverter TPDO: decode into the shadow, publish the whole powertrain state. */
 static void prv_handle_sevcon_pdo(const CAN_RxPacket_t *p_pkt)
 {
@@ -158,15 +192,7 @@ static void prv_handle_ivt_result(const CAN_RxPacket_t *p_pkt)
 
 void vd_CAN_Task_Init(CAN_HandleTypeDef *phcan)
 {
-    (void)memset((void *)&s_rx_stats, 0, sizeof(s_rx_stats));
-    (void)memset(&s_powertrain_shadow, 0, sizeof(s_powertrain_shadow));
-    (void)memset(&s_pack_current_shadow, 0, sizeof(s_pack_current_shadow));
-    s_b_broker_failing = false;
-
-    if (s_can_rx_queue == NULL) {
-        s_can_rx_queue = osMessageQueueNew(CAN_RX_QUEUE_CAPACITY, sizeof(CAN_RxPacket_t), NULL);
-    }
-    if (s_can_rx_queue == NULL) {
+    if (!prv_reset_and_create_queue()) {
         Error_Handler();   /* no queue = the task could not block: never start the bus */
         return;
     }
@@ -176,6 +202,32 @@ void vd_CAN_Task_Init(CAN_HandleTypeDef *phcan)
     if (!prv_configure_filters() || !b_AMS_CAN_Start()) {
         Error_Handler();
     }
+}
+
+void vd_CAN_Task_InitNoBus(void)
+{
+    if (!prv_reset_and_create_queue()) {
+        Error_Handler();
+    }
+}
+
+bool b_CAN_RxQueue_Post(uint32_t ui32_id, const uint8_t *p_data, uint8_t ui8_dlc)
+{
+    if ((s_can_rx_queue == NULL) || (p_data == NULL)) {
+        return false;
+    }
+    CAN_RxPacket_t pkt;
+    (void)memset(&pkt, 0, sizeof(pkt));
+    pkt.ui32_id = ui32_id;
+    pkt.ui8_dlc = (ui8_dlc > CAN_MAX_DLC) ? (uint8_t)CAN_MAX_DLC : ui8_dlc;
+    (void)memcpy(pkt.aui8_data, p_data, pkt.ui8_dlc);
+
+    /* Timeout 0: never block the caller. A full queue is a counted drop. */
+    if (osMessageQueuePut(s_can_rx_queue, &pkt, 0U, 0U) != osOK) {
+        s_rx_stats.ui32_queue_drops++;
+        return false;
+    }
+    return true;
 }
 
 CAN_RxStats_t CAN_GetRxStats(void)
@@ -224,7 +276,8 @@ bool b_CAN_Task_Step(uint32_t ui32_timeout_ticks)
         return false;
     }
 
-    /* 2. Which node sent it, 3. its handler */
+    /* 2. SD log, 3. which node sent it, 4. its handler */
+    prv_log_frame(&pkt);
     switch (e_CanRouter_Classify(pkt.ui32_id)) {
         case CAN_ROUTE_SEVCON_PDO:
             prv_handle_sevcon_pdo(&pkt);

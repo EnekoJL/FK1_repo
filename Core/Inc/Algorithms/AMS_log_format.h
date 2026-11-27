@@ -177,8 +177,9 @@ typedef struct __attribute__((packed)) {
 #define LOG_FRESH_BIT_BATTERY_STATS  0x40U
 #define LOG_FRESH_BIT_PUMP           0x80U
 
-/** LogPayloadHealth_t.ui8_status_flags: no bits defined, always 0. Bit 0 was
- *  "simulated data" until the bench simulation was removed (2026-11-13). */
+/** LogPayloadHealth_t.ui8_status_flags: no bits defined, always 0 (the
+ *  health record is LiveLink only, not written to the SD). Testing_FK1 marks
+ *  simulated data in the file header instead: FW_BUILD_FLAG_SIM_DATA. */
 
 /** LOG_SRC_SYSTEM_HEALTH — firmware health for the live view. Uptime = record timestamp. */
 typedef struct __attribute__((packed)) {
@@ -216,5 +217,6 @@ _Static_assert(sizeof(LogPayloadPump_t)       == 4u,  "Pump record layout change
 _Static_assert(sizeof(LogPayloadHealth_t)     == 12u, "Health record layout changed");
 _Static_assert(sizeof(LogPayloadGps_t)        == 23u, "GPS record layout changed");
 _Static_assert(sizeof(LogPayloadStats_t)      == 12u, "Logger stats record layout changed");
+_Static_assert(sizeof(LogPayloadCan_t)        == 11u, "CAN record layout changed");
 
 #endif /* ALGORITHMS_LOG_FORMAT_H_ */

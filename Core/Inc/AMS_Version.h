@@ -19,14 +19,23 @@
 #define FW_VERSION_PATCH   0u
 #define FW_VERSION_STRING  "0.1.0"
 
+#include "AMS_task_config.h"   /* FEATURE_SIM_DATA_ENABLE */
+
 /** Build flags carried next to the version (record 0x01, ui8_build_flags). */
-#define FW_BUILD_FLAG_DEBUG  0x01u   /**< Debug build (DEBUG defined, -O0, AMS_LOG on) */
+#define FW_BUILD_FLAG_DEBUG     0x01u   /**< Debug build (DEBUG defined, -O0, AMS_LOG on) */
+#define FW_BUILD_FLAG_SIM_DATA  0x02u   /**< FEATURE_SIM_DATA_ENABLE: the file holds INVENTED data */
 
 #if defined(DEBUG)
-#define FW_BUILD_FLAGS  FW_BUILD_FLAG_DEBUG
+#define FW_BUILD_FLAG_DEBUG_VALUE  FW_BUILD_FLAG_DEBUG
 #else
-#define FW_BUILD_FLAGS  0u
+#define FW_BUILD_FLAG_DEBUG_VALUE  0u
 #endif
+#if FEATURE_SIM_DATA_ENABLE
+#define FW_BUILD_FLAG_SIM_VALUE    FW_BUILD_FLAG_SIM_DATA
+#else
+#define FW_BUILD_FLAG_SIM_VALUE    0u
+#endif
+#define FW_BUILD_FLAGS  (FW_BUILD_FLAG_DEBUG_VALUE | FW_BUILD_FLAG_SIM_VALUE)
 
 _Static_assert(FW_VERSION_MAJOR <= 255u, "FW_VERSION_MAJOR travels as uint8");
 _Static_assert(FW_VERSION_MINOR <= 255u, "FW_VERSION_MINOR travels as uint8");

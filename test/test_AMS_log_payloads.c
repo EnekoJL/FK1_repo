@@ -408,3 +408,33 @@ void test_FromSuspension_copies_and_saturates(void)
     TEST_ASSERT_EQUAL_UINT16(0u, log.ui16_susp_travel_1_dmm);
     TEST_ASSERT_EQUAL_UINT16(0u, log.ui16_susp_travel_2_dmm);
 }
+
+void test_FromCan_copies_the_frame_raw(void)
+{
+    const uint8_t aui8_data[8] = { 0xDEU, 0xADU, 0xBEU, 0xEFU, 1U, 2U, 3U, 4U };
+    const LogPayloadCan_t p = LogPayload_FromCan(0x481U, aui8_data, 8U);
+    TEST_ASSERT_EQUAL_HEX16(0x481U, p.ui16_can_id);
+    TEST_ASSERT_EQUAL_UINT8(8U, p.ui8_dlc);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(aui8_data, p.aui8_data, 8U);
+}
+
+void test_FromCan_short_dlc_zero_fills_and_long_dlc_is_clamped(void)
+{
+    const uint8_t aui8_data[8] = { 9U, 8U, 7U, 6U, 5U, 4U, 3U, 2U };
+    LogPayloadCan_t p = LogPayload_FromCan(0x521U, aui8_data, 6U);
+    TEST_ASSERT_EQUAL_UINT8(6U, p.ui8_dlc);
+    TEST_ASSERT_EQUAL_HEX8_ARRAY(aui8_data, p.aui8_data, 6U);
+    TEST_ASSERT_EQUAL_HEX8(0U, p.aui8_data[6]);
+    TEST_ASSERT_EQUAL_HEX8(0U, p.aui8_data[7]);
+
+    p = LogPayload_FromCan(0x1FFFF181U, aui8_data, 15U);   /* only 11 ID bits, DLC <= 8 */
+    TEST_ASSERT_EQUAL_HEX16(0x181U, p.ui16_can_id);
+    TEST_ASSERT_EQUAL_UINT8(8U, p.ui8_dlc);
+}
+
+void test_FromCan_null_data_gives_dlc_0(void)
+{
+    const LogPayloadCan_t p = LogPayload_FromCan(0x181U, NULL, 8U);
+    TEST_ASSERT_EQUAL_HEX16(0x181U, p.ui16_can_id);
+    TEST_ASSERT_EQUAL_UINT8(0U, p.ui8_dlc);
+}

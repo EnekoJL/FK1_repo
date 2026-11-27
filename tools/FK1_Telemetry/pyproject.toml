@@ -1,0 +1,13 @@
+[project]
+name = "fk1-telemetry"
+version = "0.1.0"
+description = "Testing_FK1 SD log decoder (BIN -> CSV)"
+requires-python = ">=3.10"
+dependencies = []
+
+[project.optional-dependencies]
+test = ["pytest>=7"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src"]
+testpaths = ["tests"]
