@@ -1,0 +1,166 @@
+# Testing_FK1 — bike firmware + dashboard for the FK1 track day
+
+Firmware for the **STM32F469I-DISCO** of the MotoStudent Electric bike, for
+the test ride at **Circuito FK1** (Villaverde de Medina, Valladolid). One
+image with:
+
+* the **TouchGFX dashboard** of `Test_Lunes` (renamed), now fed by the real
+  firmware — 4 pages, Aux button navigation, REC indicator
+  ([`TouchGFX/docs/README.md`](TouchGFX/docs/README.md));
+* from **AMS_GitHub**: CAN2 reception (Sevcon inverter + IVT-S), GPS, SD binary
+  logger, Data Broker, BMS task (LTC6813), 12 V ADC, Aux button handling;
+* the **2025 BMS configuration** of **ProgramaAlcañiz_2025** (the board that is
+  on the bike): same SPI2 pins, 5 NTCs, safety output **BMS_OK on PG10**.
+
+Circuit notes for the ride (layout, length, corners — to be filled in):
+[`docs/circuit/FK1.md`](docs/circuit/FK1.md).
+
+The original projects were only read, never modified; every change is in the
+copies here.
+
+## Status
+
+| | |
+|---|---|
+| Builds | ARM image with `gcc/Makefile` and with **STM32CubeIDE (headless, Debug)**: 0 errors, 0 warnings. Simulator: 0 warnings |
+| Memory | RAM 40.4 %, internal flash 16.7 %, QSPI 49 KB (≤ 80 % budget); FreeRTOS heap estimate 30.5 / 48 KB (62 %) |
+| Host tests | 351 Ceedling tests (27 files from AMS + 1 new), all pass |
+| Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`) |
+| **Not verified** | **Anything on the board**: CAN bus, GPS, SD card, LTC6813 / NTC readings, BMS_OK on PG10, Aux button, frame rate. To be tested by the team |
+
+## Where each part comes from
+
+| Part | Source | Changes in the copy |
+|---|---|---|
+| TouchGFX project, `gui/`, assets, TBS | `Test_Lunes` | Renamed to `Testing_FK1`; `gui/` adapted (below) |
+| `Core/Src|Inc/{Algorithms,Drivers_Custom,Middleware}`, `Core/Inc/AMS_*.h`, `Drivers_Vendor/` | `AMS_GitHub` @ `d8229fe` (87 files) | See next table |
+| BMS register config, SPI pins, NTC table, safety limits, PG10 logic | `ProgramaAlcañiz_2025` (`spi_stm32f4.c`, `bms_hardware.c`) | Already ported into AMS `AMS_bms_driver.c` (same CFGA/CFGB, same NTC table — checked); NTC map and safety logic below |
+| CubeMX peripherals | `AMS_config.ioc` keys copied into `Testing_FK1.ioc` | ADC1 reduced to 3 ranks; PLLQ 4 → 8 |
+| Tests | `AMS_GitHub/test` (27 files) | Adapted to the trimmed modules; `test_AMS_bms_safety_output.c` new |
+
+Changes made to the AMS copies:
+
+| File(s) | Change |
+|---|---|
+| `AMS_BmsConfig.h`, `AMS_bms_config.c` | **5 pack NTCs on IC 0: GPIO1, 2, 6, 7, 8** (aux 0, 1, 6, 7, 8). The 2025 code read `{0,1,5,6,7}`: aux 5 is Vref2, fixed to GPIO8. No balance / critical NTC (read as "no data"). Safety limits of 2025 |
+| `AMS_bms_safety_output.c/.h` (**new**, pure, tested) | Decision for BMS_OK / CHARGE_OK (below) |
+| `AMS_BMS_Task.c/.h` | Drives BMS_OK / CHARGE_OK every cycle (also when a read fails); `b_BMS_IsSafetyOutputOk()`; fault bits `BMS_FAULT_CELL_TEMP`, `BMS_FAULT_SAFETY_OPEN` |
+| `AMS_bms_safety_algorithms.h` | Fault-flag thresholds = 2025 limits (2.70 / 4.30 V) |
+| `AMS_bms_calc.c` | Missing NTC roles stored as the sentinel, not 0 °C |
+| `AMS_log_format.h`, `AMS_log_payloads.c` | BMS record keeps 10 NTC slots (5 real + 5 sentinel): same 80-byte layout, the AMS log decoder still works |
+| `AMS_io_driver.c/.h` | Tables trimmed: input Aux button PG14; outputs BMS_OK PG10, CHARGE_OK PG11 |
+| `AMS_Algorithms_Task.c` | No LED / pump. Aux button: short = next page (`AMS_UiEvents`), hold 1 s = SD recording on / off |
+| `AMS_UiEvents.c/.h` (**new**) | Aux button events and REC request for the GUI |
+| `AMS_Logger_Task.c/.h` | No LED manager; getters for write errors / dropped records |
+| `AMS_ADC_Task.c`, `AMS_adc_driver.c/.h`, `AMS_DataTypes.h` | ADC1 only: 12 V (PB1), MCU temperature, VREFINT |
+| `AMS_Console.c/.h` | No LiveLink: lines go straight to USART3 |
+| `AMS_DataBroker.c/.h` | `b_Broker_TryGet_AllData()`: non-blocking read for the GUI |
+| `AMS_task_config.h` | ADC, SD, CAN, GPS, **BMS = 1** |
+
+Not copied (not needed now): LiveLink, coolant pump, LED manager, LED_BLINK,
+contactor inputs, coolant / suspension ADC, USB recovery mode (it reprograms
+PLLSAI, which the display uses), COBS / link framing.
+
+## Hardware (pins)
+
+| Function | Pins | Peripheral |
+|---|---|---|
+| CAN (inverter + IVT-S) | PB12 RX, PB13 TX | CAN2, 500 kbit/s, RX FIFO0 IRQ |
+| GPS | PC6 TX, PC7 RX | USART6 115200, DMA2 Stream1 |
+| SD card | PC8–PC12, PD2, card detect PG2 | SDIO 4-bit, 7.5 MHz, DMA2 Stream3 / 6, FatFs |
+| BMS (2 × LTC6813) | PD3 SCK, PB14 MISO, PB15 MOSI, CS PH6 | SPI2, mode 3, 703 kbit/s (same as 2025) |
+| **BMS_OK** / CHARGE_OK | **PG10** / PG11 | GPIO out, push-pull, LOW at reset |
+| Aux button | PG14 | GPIO in, pull-up, active LOW |
+| 12 V battery | PB1 (ADC1_IN9) | ADC1 + TIM2 at 40 Hz, DMA2 Stream0 |
+| Console (`AMS_LOG`) | PB10 / PB11 | USART3 = ST-LINK virtual COM port, 115200 |
+| Display, SDRAM, QSPI, touch | as the ST TouchGFX board template | LTDC/DSI, FMC, QUADSPI, I2C1 |
+
+Debug pins of the TouchGFX template (PA1, PA2, PA6, PG12) are unchanged.
+Clocks: 180 MHz; only change vs Test_Lunes: PLLQ = 8 → SDIO 45 MHz (as AMS).
+
+## Tasks (FreeRTOS, created by CubeMX in `main.c`)
+
+| Task | Stack | Body (`main.c` USER CODE) | Does |
+|---|---|---|---|
+| `defaultTask` | 256 × 4 | `AMS_Algorithms_Task` (10 ms) | Battery stats, telemetry, Aux button, REC toggle |
+| `TouchGFXTask` | 4096 × 4 | TouchGFX | Dashboard; reads the firmware at 20 Hz (never blocks) |
+| `Task_ADC` | 256 × 4 | `AMS_ADC_Task` | 12 V, MCU temperature |
+| `Task_SD_Card` | 512 × 4 | `AMS_Logger_Task` | SD binary log (`YYYYMMDD_HHMMSS.bin`) |
+| `Task_CAN` | 256 × 4 | `AMS_CAN_Task` | Sevcon TPDO1..4, IVT-S |
+| `GPS_Task` | 256 × 4 | `AMS_GPS_Task` | NMEA RMC |
+| `Task_BMS` | 1024 × 4 | `AMS_BMS_Task` (250 ms) | LTC6813, NTCs, **BMS_OK / CHARGE_OK** |
+
+## BMS safety output (BMS_OK PG10, CHARGE_OK PG11)
+
+HIGH = OK, LOW = open the BMS relay. Same limits and times as the 2025 code,
+made **fail-safe** (MotoStudent D.4.7.5 / D.4.7.7 / D.4.7.8, D.3.5.4):
+
+| | 2025 code | Testing_FK1 |
+|---|---|---|
+| At power-on | HIGH before any measurement | **LOW** until the first sample read OK with no fault |
+| Cell voltage fault | any cell < 2.70 V or > 4.30 V for 8 s | same |
+| Temperature fault | hottest NTC > 60 °C for 20 s | same, and **an NTC in error (open / short) counts as a fault** |
+| LTC6813 read fails (PEC / no answer) | not detected (a dead link only tripped via 0xFFFF codes) | **counts as a voltage fault** (8 s) |
+| After a trip | HIGH again with the first good sample | same (not latched) |
+| CHARGE_OK | same level as BMS_OK | same |
+| Task disabled / crash | — | stays LOW (driven LOW at boot; stack-overflow hook drives it LOW) |
+
+The dashboard shows it: **BMS chip red** and **BMS OK (PG10): OPEN** on the
+BATTERY page.
+
+## Aux button and SD recording
+
+* **Short press** (< 1 s) → next dashboard page.
+* **Hold 1 s** → start / stop recording. REC chip **red** = recording;
+  **amber blinking** = requested but the logger is not running (no / bad card).
+* Recording is off at power-on. One file per recording, named with the GPS
+  date / time (`session_NNN.bin` without GPS time). Format and decoder: AMS
+  `docs/architecture` (log format v3, unchanged).
+
+## Build, flash, test
+
+* **STM32CubeIDE**: *File → Import → Existing Projects into Workspace* →
+  `C:\TouchGFXProjects\Testing_FK1\STM32CubeIDE`. Build Debug.
+* **Flashing needs the QSPI external loader** (fonts and texts are in the
+  QSPI flash): in the CubeIDE debug configuration, *Debugger → External
+  loaders → Add* `N25Q128A_STM32F469I-DISCO`. Without it you get garbage text
+  or a hard fault. Easier: TouchGFX Designer **Run Target**, or STM32CubeProgrammer
+  with `TouchGFX/build/bin/target.hex` and that loader.
+* **Command line**: `TouchGFX/tools/build_target.sh` (ARM, gcc/Makefile) and
+  `TouchGFX/tools/build_simulator.sh` (PC simulator, demo data), inside
+  `C:\TouchGFX\4.27.0\env\MinGW\msys\1.0\bin\bash.exe`.
+* **Host tests** (WSL, Ceedling 1.0.1): `ceedling test:all` in the project root.
+* **Console**: ST-LINK virtual COM port, 115200 8N1 (`AMS_LOG` lines, Debug).
+
+## Regenerating code — read before opening CubeMX
+
+* **Install the CubeMX pack X-CUBE-TOUCHGFX 4.27.0 first** (*Help → Manage
+  embedded software packages*). Without it CubeMX drops TouchGFX from the
+  project: it deletes `#include "app_touchgfx.h"`, `MX_TouchGFX_Init()` and
+  `MX_TouchGFX_PreOSInit()` from `main.c` (outside USER CODE) and the TouchGFX
+  files from `.project` / `.cproject`. (This project was generated without the
+  pack and those lines were put back by hand.)
+* After a CubeMX generation, check that `STM32CubeIDE/.project` still links
+  `Core/Src/{Algorithms,Drivers_Custom,Middleware}`, `Drivers_Vendor`, `FATFS`
+  and `Middlewares/Third_Party/FatFs/src`, and that `.cproject` has the include
+  paths `Core/Inc/Middleware`, `Drivers_Vendor/LTC681x_LTC6813`,
+  `Drivers_Vendor/dwt_delay`, `FATFS/App`, `FATFS/Target`,
+  `Middlewares/Third_Party/FatFs/src`. Then run `tgfx.exe generate`.
+* Hand-written code in generated files lives only in USER CODE blocks
+  (`main.c`: includes, SDIO DMA handles, init order, CAN callbacks, task
+  bodies; `stm32f4xx_hal_msp.c`: SDIO DMA; `stm32f4xx_it.c`: SDIO DMA IRQs;
+  `freertos.c`: stack-overflow hook).
+
+## Pending decisions
+
+1. **Overvoltage limit 4.30 V** (2025) is above the absolute maximum of the
+   BAK 50D2 cell (4.25 V, D.3.5.5). Which cell is in the 2025 pack? Lower it?
+2. **NTC wiring**: GPIO1, 2, 6, 7, 8 of IC 0 assumed (GPIO8 instead of the
+   2025 Vref2 bug). Confirm on the bike: warm each NTC, watch its tile move.
+   An open NTC now opens BMS_OK after 20 s.
+3. **Cell balancing** (D.3.5.6): none, as in 2025.
+4. **SOC**: placeholder `--`; the IVT-S charge counter is on the POWERTRAIN page.
+5. **Power sign** (IVT-S as mounted).
+6. Dashboard thresholds marked as assumption in `DashboardLimits.hpp`.
+7. Next AMS features when needed: LiveLink, pump, LED_BLINK (D.7.1), contactor
+   inputs, USB recovery (needs a PLLSAI plan that keeps the display clock).

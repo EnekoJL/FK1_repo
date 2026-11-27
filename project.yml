@@ -1,0 +1,147 @@
+# =========================================================================
+#   Ceedling project config — host-side unit tests (Unity + CMock).
+#
+#   This runs entirely on your PC (gcc), separate from the STM32CubeIDE
+#   arm-none-eabi build. It never touches the target firmware build.
+#
+#   Usage:
+#     ceedling test:all      # run every test
+#     ceedling test:test_AMS_sensors   # run one test file
+#     ceedling gcov:all      # run every test + coverage report (needs gcovr)
+#   Or just ./executeTests.sh [--coverage] [test_name] — see docs/guides/Testing.md.
+#
+#   Scope: Core/Src/Algorithms (pure C) plus Middleware/Drivers_Custom files
+#   whose cmsis_os/HAL calls are mocked through test/vendor_stubs.
+# =========================================================================
+
+---
+:project:
+  :which_ceedling: gem
+  :ceedling_version: 1.0.1
+  :use_mocks: TRUE
+  :use_test_preprocessor: :mocks
+  :use_deep_preprocessor: :none
+  :use_backtrace: :simple
+  :use_decorators: :auto
+  :build_root: build
+  :test_file_prefix: test_
+  :default_tasks:
+    - test:all
+  :test_threads: 4
+  :compile_threads: 4
+  :release_build: FALSE
+
+:mixins:
+  :enabled: []
+  :load_paths: []
+
+:test_build:
+  :use_assembly: FALSE
+
+:plugins:
+  :load_paths: []
+  :enabled:
+    - module_generator
+    - report_tests_pretty_stdout
+    - gcov
+
+:extension:
+  :executable: .out
+
+# Where Ceedling looks for source/test/include. Broad on purpose — Ceedling
+# only compiles what a given test's #include chain actually pulls in, not
+# everything under these paths.
+:paths:
+  :test:
+    - +:test/**
+    - -:test/support
+  :source:
+    - Core/Src/**
+  :include:
+    - test/vendor_stubs   # minimal cmsis_os.h/main.h stand-ins — see file header comments. Must come before Core/Inc/**.
+    - Core/Inc/**
+    - Core/Src/**   # lets a test #include a .c file directly to reach static functions (legacy pattern, docs/guides/Testing.md; no test uses it today)
+  :support:
+    - test/support
+  :libraries: []
+
+:files:
+  :test: []
+  :source: []
+
+:defines:
+  :test:
+    - TEST
+  :release: []
+  :use_test_definition: FALSE
+
+:cmock:
+  :plugins:
+    - :ignore
+    - :ignore_arg
+    - :expect_any_args
+    - :return_thru_ptr
+    - :callback
+  :verbosity: 2
+  :when_no_prototypes: :warn
+  :skeleton_path: ''
+  :mock_prefix: 'mock_'
+  :mock_suffix: ''
+  :strippables: ['(?:__attribute__\s*\([ (]*.*?[ )]*\)+)']
+  :attributes:
+    - __ramfunc
+    - __irq
+    - __fiq
+    - register
+    - extern
+  :c_calling_conventions:
+    - __stdcall
+    - __cdecl
+    - __fastcall
+  :treat_externs: :exclude
+  :treat_inlines: :exclude
+  :treat_as:
+    uint8:    HEX8
+    uint16:   HEX16
+    uint32:   UINT32
+    int8:     INT8
+    bool:     UINT8
+  :memcmp_if_unknown: true
+  :when_ptr: :compare_data
+  :weak: ''
+  :enforce_strict_ordering: true
+  :fail_on_unexpected_calls: true
+  :callback_include_count: true
+  :callback_after_arg_check: false
+  :exclude_setjmp_h: false
+
+:unity:
+  :defines: []
+
+:gcov:
+  :summaries: FALSE      # per-test console lines are noisy; the gcovr Text report below is the summary
+  :utilities:
+    - gcovr
+  :reports:
+    - Text               # totals table printed to the console
+    - HtmlDetailed       # build/artifacts/gcov/gcovr/GcovCoverageResults.html (one page per file)
+  :gcovr:
+    :report_root: "."
+    :report_include: "^Core/Src/.*"   # production code only — not tests, mocks, Unity/CMock
+    :sort: uncovered-percent
+    :html_medium_threshold: 75
+    :html_high_threshold: 90
+    # The minimum-coverage gate lives in executeTests.sh, not here: Ceedling
+    # 1.0.1's :fail_under_* error path crashes ("undefined method `[]'").
+
+:environment: []
+
+:libraries:
+  :placement: :end
+  :flag: "-l${1}"
+  :path_flag: "-L ${1}"
+  :system:
+    - m            # libm: logf() in AMS_coolant_calc.c (beta model)
+  :test: []
+  :release: []
+...

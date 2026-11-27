@@ -1,0 +1,153 @@
+# Testing_FK1 dashboard — TouchGFX GUI
+
+Dashboard of the STM32F469I-DISCO screen (the bike's dashboard and the
+MotoStudent **D.7.2 voltage display**). On the board it shows the real
+firmware data (Data Broker, BMS safety output, SD logger); in the simulator it
+feeds itself with animated demo data. Project overview, firmware, pins and
+build: [`../../README.md`](../../README.md).
+
+The dashboard **only displays** data. It sends no command to the vehicle
+(MotoStudent **B.10.2.1**); the Aux button only changes page and starts /
+stops the SD recording.
+
+## Screens
+
+One screen (`Dashboard`) = fixed header + 4 pages in a `SwipeContainer`.
+
+| Page | Content |
+|---|---|
+| Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / IVT / FAULT / REC · page dots · GPS time (UTC) |
+| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · speed · throttle with regen zone · torque actual (bar) vs demand (white marker) · power · motor temperature |
+| 2. BATTERY | Pack V, IVT-S current, power, SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
+| 3. POWERTRAIN | CAN data. Inverter: Id / Iq target and actual, Ud / Uq, motor RMS current, motor temperature, DC bus voltage, battery current, torque demand / actual. IVT-S: current, charge counter (Ah), shunt temperature, lost frames |
+| 4. SYSTEM | 12 V battery (PB1), MCU temperature, SD logger (OFF / NO CARD / REC), SD write errors / dropped records, Aux button hint · GPS: fix, speed, UTC time and date, latitude / longitude, fix losses |
+
+| RIDE | BATTERY | POWERTRAIN | SYSTEM |
+|---|---|---|---|
+| ![RIDE](img/ride.png) | ![BATTERY](img/battery.png) | ![POWERTRAIN](img/powertrain.png) | ![SYSTEM](img/system_rec.png) |
+| **Inverter data stale** | **BMS data stale** | **BMS_OK open (PG10 LOW)** | **REC requested, no SD card** |
+| ![RIDE stale](img/ride_powertrain_stale.png) | ![BATTERY stale](img/battery_bms_stale.png) | ![BMS OPEN](img/battery_safety_open.png) | ![SYSTEM wait](img/system_wait.png) |
+
+### Chips in the header
+
+| Chip | Green | Amber | Red | Grey |
+|---|---|---|---|---|
+| GPS | fix | no fix | — | GPS data stale |
+| BMS | BMS data fresh and BMS_OK HIGH | — | **BMS_OK (PG10) LOW**: safety loop open | BMS data stale (and BMS_OK HIGH) |
+| INV / IVT | data fresh | IVT: result invalid | — | stale |
+| FAULT | — | — | `ui32_fault_flags != 0` | no fault |
+| REC | — | **blinking**: recording requested, logger not running (no / bad card) | recording | off |
+
+### Navigation: Aux button (PG14)
+
+* **Short press** → next page (after SYSTEM comes RIDE again).
+* **Hold 1 s** → start / stop SD recording (REC chip, SYSTEM page).
+* Simulator: keys **D** (next) / **A** (previous). Swipe also works, but it
+  is not needed on the bike (gloves).
+
+Firmware path: `AMS_Algorithms_Task` debounces PG14 (`AMS_io_driver`, 30 ms),
+classifies it (`AMS_button_press`, 1 s), posts a short press to
+`AMS_UiEvents` and toggles the logger on a long one (`AMS_record_control`);
+`Model::tick()` turns each new short press into `goNextScreen()`.
+
+## Build and run
+
+TouchGFX 4.27.0, canvas 800 × 480 landscape (panel 480 × 800 rotated),
+**RGB565 16 bpp**, software vector rendering + DMA2D.
+
+1. After changing `Testing_FK1.touchgfx` or `assets/` (texts, fonts):
+   `C:\TouchGFX\4.27.0\designer\tgfx.exe generate -p C:\TouchGFXProjects\Testing_FK1\TouchGFX\Testing_FK1.touchgfx`
+   (Designer closed). It also adds new `gui/` files to the CubeIDE `.project`.
+2. Simulator: `tools/build_simulator.sh` in the TouchGFX shell
+   (`C:\TouchGFX\4.27.0\env\MinGW\msys\1.0\bin\bash.exe`), then
+   `build/bin/simulator.exe`. Demo data is on (`DASHBOARD_DEMO_DATA` = 1 with
+   `SIMULATOR`). **F2** highlights the redrawn areas, **F3** saves a screenshot.
+3. Target: see the project README (CubeIDE or `tools/build_target.sh`).
+4. Screenshots: `tools/capture_simulator.ps1` (`fb=name` = framebuffer shot
+   with F3, works with the screen locked; never focus changes or key presses
+   to other windows).
+
+## Code
+
+Hand-written GUI code is in `gui/`, texts and fonts in `assets/`.
+
+| File | What it does |
+|---|---|
+| `gui/include/gui/model/DashboardData.hpp` | **The data interface**: POD struct `DashboardData_t`, Broker names and units |
+| `gui/*/model/DashboardAdapter.*` | Target only: `AMS_Data_t` (+ BMS_OK, logger, Aux button) → `DashboardData_t`, never blocks |
+| `gui/include/gui/model/DashboardLimits.hpp` | Every threshold / scale, with its source |
+| `gui/*/model/DemoDataSource.*` | Deterministic demo data (simulator) |
+| `gui/*/model/Model.*`, `ModelListener.hpp` | `tick()`: demo or firmware at 20 Hz, Aux button → page; `setDashboardData()` |
+| `gui/*/dashboard_screen/DashboardView.*`, `DashboardPresenter.*` | Screen: header + `SwipeContainer`, canvas buffer, keys |
+| `gui/*/containers/HeaderBar.*`, `RidePage.*`, `BatteryPage.*`, `PowertrainPage.*`, `SystemPage.*` | Header and pages |
+| `gui/*/containers/RpmGauge.*` | Rev counter (canvas `Circle` + `Line`, no images) |
+| `gui/*/common/ValueText.*`, `Bar.*`, `DashboardFormat.*`, `DashboardStyle.hpp` | Widgets and presentation rules |
+
+`.touchgfx` holds only the screen `Dashboard` with a black background box;
+every widget is created in code (so the Designer canvas shows only black: use
+**Run Simulator**). Font: **Barlow Semi Condensed** (SIL OFL).
+
+## Data interface: `DashboardData_t` ← firmware
+
+`DashboardAdapter::read()` (called from `Model::tick()` every 3 frames = 20 Hz)
+copies field by field; names are the same on both sides.
+
+| `DashboardData_t` | Source |
+|---|---|
+| `powertrain.*` (rpm, speed, throttle, torque demand / actual, motor I RMS, motor temp, DC bus V, battery I, Id / Iq target and actual, Ud / Uq) | `AMS_Data_t.powertrain` (Sevcon TPDO1..4) |
+| `pack_current.*` (current, charge As, shunt temp, lost frames, result invalid) | `AMS_Data_t.pack_current` (IVT-S) |
+| `bms.*` (pack V, SOC placeholder, fault flags, PEC errors, cell stats, 28 cells, 5 NTCs) | `AMS_Data_t.bms` |
+| `thermal.*` | `AMS_Data_t.battery_stats.thermal` |
+| `sensors.i32_mcu_temp_cC` / `sensors.ui32_battery_12v_mV` | `AMS_Data_t.sensors` / `AMS_Data_t.vehicle` |
+| `gps.*` (fix, speed, lat / lon, time, date, fix losses) | `AMS_Data_t.gps` |
+| `system.b_bms_safety_ok` | `b_BMS_IsSafetyOutputOk()` (level of PG10) |
+| `system.b_record_armed` / `b_recording` | `b_UiEvents_IsRecordArmed()` / `b_Logger_IsRecording()` |
+| `system.ui8_sd_write_errors` / `ui32_sd_dropped_records` | `ui8_Logger_GetWriteErrors()` / `ui32_Logger_GetDroppedRecords()` |
+| `fresh.*` | `AMS_Data_t.safety` (Broker freshness) |
+
+The Broker is read with `b_Broker_TryGet_AllData()` (try-lock, timeout 0): a
+domain whose mutex is busy keeps its last copy for one frame, the freshness
+flags are always recomputed, so the GUI never waits on a mutex.
+`static_assert`s in the adapter check that cell / NTC counts, the NTC sentinel
+and the fault bits match the firmware.
+
+## Display rules
+
+* **Stale domain → `---`** in the dim colour, never the last value. Pack
+  voltage `---` in **red** (D.7.2.4).
+* **NTC = −27315 cC** (open / short) → `---`.
+* **IVT-S `b_result_invalid`** → current and power `---`, IVT chip amber.
+* **BMS OK (PG10)** is shown even with stale BMS data: it is the level of the
+  pin, always current.
+* Power = BMS pack voltage × IVT-S current (IVT-S sign as mounted).
+* Cell / NTC numbers are 1-based (`#7` = id 6).
+* GPS speed and position are `---` without fix.
+
+## Thresholds (`DashboardLimits.hpp`)
+
+Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
+
+| What | Value | Source |
+|---|---|---|
+| RPM amber / red / scale | 4500 / 6000 / 7000 rpm | Motor guide §3.1 |
+| Motor temperature amber / red | 110 / 130 °C | 130 °C motor guide; 110 °C **assumption** |
+| Torque bar | −50 … 100 Nm | 100 Nm motor guide; −50 Nm **assumption** |
+| Cell red / amber | ≤ 2.50 or ≥ 4.25 V / < 3.0 or > 4.2 V | BAK 50D2 datasheet (**check the 2025 pack cell**) |
+| Cell temperature amber / red | ≥ 45 / ≥ 60 °C | BAK Tcm / Tdm |
+| Pack red / amber | ≤ 70.0 or ≥ 126.0 V / > 117.6 V | 28 S; D.1.1.1 |
+
+## Performance (target 60 fps)
+
+Only the visible page is updated; texts redraw only when the shown text or
+colour changes; the gauge arc invalidates only the changed slice; no images.
+Target image: RAM 40.4 %, internal flash 14.3 %, QSPI 49 KB. **Frame rate not
+measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
+scope).
+
+## Demo data (`DemoDataSource`, simulator)
+
+~21 s lap repeated (red zone, regen braking, hairpin); cell #7 sags under load;
+NTC #3 runs hot, NTC #5 reads open 5 s every 40 s; GPS loses fix 4 s every
+50 s; every 20 s one domain goes stale for 3 s (powertrain, BMS, ADC, vehicle,
+GPS, pack current, none); SD: off → waiting for card (5–8 s) → REC (8–50 s)
+every 60 s; BMS_OK opens 6 s every 90 s (70–76 s).

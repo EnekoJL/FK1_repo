@@ -1,0 +1,219 @@
+<?xml version="1.0" encoding="utf-8"?>
+<TextDatabase xmlns:xsi="http://www.w3.org/2001/XMLSchema-instance" xsi:noNamespaceSchemaLocation="texts.xsd" Version="4.27.0">
+  <Languages>
+    <Language Id="GB" />
+  </Languages>
+  <Texts>
+    <TextGroup Id="Dashboard">
+      <Text Id="WC_HEADER_VOLTAGE" Alignment="Left" TypographyId="HeaderVoltage">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_TIME_R" Alignment="Right" TypographyId="Value">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_RPM" Alignment="Center" TypographyId="Huge">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_SPEED" Alignment="Center" TypographyId="Big">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_VALUE_L" Alignment="Left" TypographyId="Value">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_VALUE_R" Alignment="Right" TypographyId="Value">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_SMALL_L" Alignment="Left" TypographyId="ValueSmall">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_SMALL_C" Alignment="Center" TypographyId="ValueSmall">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_DIAL" Alignment="Center" TypographyId="Dial">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="CHIP_GPS" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">GPS</Translation>
+      </Text>
+      <Text Id="CHIP_BMS" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">BMS</Translation>
+      </Text>
+      <Text Id="CHIP_INV" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">INV</Translation>
+      </Text>
+      <Text Id="CHIP_IVT" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">IVT</Translation>
+      </Text>
+      <Text Id="CHIP_FAULT" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">FAULT</Translation>
+      </Text>
+      <Text Id="UNIT_RPM" Alignment="Center" TypographyId="Label">
+        <Translation Language="GB">rpm</Translation>
+      </Text>
+      <Text Id="UNIT_KMH" Alignment="Center" TypographyId="Label">
+        <Translation Language="GB">km/h</Translation>
+      </Text>
+      <Text Id="LBL_THROTTLE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">THROTTLE</Translation>
+      </Text>
+      <Text Id="LBL_REGEN" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">REGEN</Translation>
+      </Text>
+      <Text Id="LBL_POWER" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">POWER</Translation>
+      </Text>
+      <Text Id="LBL_MOTOR_TEMP" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MOTOR TEMP</Translation>
+      </Text>
+      <Text Id="LBL_TORQUE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">TORQUE</Translation>
+      </Text>
+      <Text Id="LBL_PACK" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">PACK</Translation>
+      </Text>
+      <Text Id="LBL_CURRENT" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CURRENT</Translation>
+      </Text>
+      <Text Id="LBL_SOC" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">SOC</Translation>
+      </Text>
+      <Text Id="LBL_CELL_MIN" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL MIN</Translation>
+      </Text>
+      <Text Id="LBL_CELL_MAX" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL MAX</Translation>
+      </Text>
+      <Text Id="LBL_CELL_AVG" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL AVG</Translation>
+      </Text>
+      <Text Id="LBL_CELL_DELTA" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL Δ</Translation>
+      </Text>
+      <Text Id="LBL_CELLS" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELLS 1-28   (2.50 - 4.25 V)</Translation>
+      </Text>
+      <Text Id="LBL_PACK_NTC" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">PACK NTC (°C)</Translation>
+      </Text>
+      <Text Id="LBL_TEMP_MAX" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MAX</Translation>
+      </Text>
+      <Text Id="LBL_TEMP_MIN" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MIN</Translation>
+      </Text>
+      <Text Id="LBL_TEMP_AVG" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">AVG</Translation>
+      </Text>
+      <Text Id="LBL_FAULTS" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">FAULTS</Translation>
+      </Text>
+      <Text Id="LBL_PEC" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">PEC</Translation>
+      </Text>
+      <Text Id="LBL_12V" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">12 V BATTERY</Translation>
+      </Text>
+      <Text Id="LBL_MCU" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MCU TEMP</Translation>
+      </Text>
+      <Text Id="LBL_IVT_SHUNT" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">IVT-S SHUNT TEMP</Translation>
+      </Text>
+      <Text Id="LBL_GPS" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">GPS</Translation>
+      </Text>
+      <Text Id="LBL_GPS_FIX" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">FIX</Translation>
+      </Text>
+      <Text Id="LBL_GPS_NO_FIX" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">NO FIX</Translation>
+      </Text>
+      <Text Id="LBL_GPS_SPEED" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">SPEED</Translation>
+      </Text>
+      <Text Id="LBL_GPS_TIME" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">TIME (UTC)</Translation>
+      </Text>
+      <Text Id="CHIP_REC" Alignment="Center" TypographyId="Chip">
+        <Translation Language="GB">REC</Translation>
+      </Text>
+      <Text Id="LBL_SAFETY" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">BMS OK (PG10)</Translation>
+      </Text>
+      <Text Id="LBL_ID_TARGET" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">Id TARGET</Translation>
+      </Text>
+      <Text Id="LBL_ID" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">Id ACTUAL</Translation>
+      </Text>
+      <Text Id="LBL_IQ_TARGET" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">Iq TARGET</Translation>
+      </Text>
+      <Text Id="LBL_IQ" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">Iq ACTUAL</Translation>
+      </Text>
+      <Text Id="LBL_UD" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">Ud</Translation>
+      </Text>
+      <Text Id="LBL_UQ" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">Uq</Translation>
+      </Text>
+      <Text Id="LBL_MOTOR_IRMS" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MOTOR I RMS</Translation>
+      </Text>
+      <Text Id="LBL_INV_VOLTAGE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">INVERTER DC BUS</Translation>
+      </Text>
+      <Text Id="LBL_INV_CURRENT" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">INVERTER BATT I</Translation>
+      </Text>
+      <Text Id="LBL_TORQUE_DEMAND" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">TORQUE DEMAND</Translation>
+      </Text>
+      <Text Id="LBL_TORQUE_ACTUAL" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">TORQUE ACTUAL</Translation>
+      </Text>
+      <Text Id="LBL_IVT_CURRENT" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">IVT-S CURRENT</Translation>
+      </Text>
+      <Text Id="LBL_IVT_CHARGE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">IVT-S CHARGE</Translation>
+      </Text>
+      <Text Id="LBL_IVT_LOST" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">IVT-S LOST FRAMES</Translation>
+      </Text>
+      <Text Id="LBL_SD" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">SD LOGGER</Translation>
+      </Text>
+      <Text Id="LBL_SD_ERRORS" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">SD ERRORS / DROPPED</Translation>
+      </Text>
+      <Text Id="LBL_SD_HINT" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">AUX button: press = next page, hold 1 s = start / stop recording</Translation>
+      </Text>
+      <Text Id="LBL_GPS_DATE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">DATE (UTC)</Translation>
+      </Text>
+      <Text Id="LBL_LATITUDE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">LATITUDE</Translation>
+      </Text>
+      <Text Id="LBL_LONGITUDE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">LONGITUDE</Translation>
+      </Text>
+      <Text Id="LBL_GPS_LOST" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">FIX LOSSES</Translation>
+      </Text>
+    </TextGroup>
+  </Texts>
+  <Typographies>
+    <Typography Id="Default" Font="verdana.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="HeaderVoltage" Font="BarlowSemiCondensed-SemiBold.ttf" Size="50" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.- V" />
+    <Typography Id="Huge" Font="BarlowSemiCondensed-SemiBold.ttf" Size="96" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
+    <Typography Id="Big" Font="BarlowSemiCondensed-SemiBold.ttf" Size="60" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
+    <Typography Id="Value" Font="BarlowSemiCondensed-SemiBold.ttf" Size="34" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhABCDEFGHIJKLMNOPQRSTUVWXYZ" />
+    <Typography Id="ValueSmall" Font="BarlowSemiCondensed-SemiBold.ttf" Size="26" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhxABCDEFGHIJKLMNOPQRSTUVWXYZ" />
+    <Typography Id="Dial" Font="BarlowSemiCondensed-Medium.ttf" Size="24" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789" />
+    <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="Chip" Font="BarlowSemiCondensed-SemiBold.ttf" Size="18" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+  </Typographies>
+</TextDatabase>

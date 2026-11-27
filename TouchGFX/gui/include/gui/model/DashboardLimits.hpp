@@ -1,0 +1,51 @@
+/**
+ * @file    DashboardLimits.hpp
+ * @brief   Every threshold and scale the dashboard uses, in one place.
+ *          Each value says where it comes from. "ASSUMPTION" = not in any
+ *          document yet: to be confirmed by the team.
+ */
+#ifndef DASHBOARDLIMITS_HPP
+#define DASHBOARDLIMITS_HPP
+
+/* --- Motor speed: MS2627 Official Electric Motor guide §3.1 (CIRCE-MS2425) --- */
+#define DASH_RPM_NOMINAL_rpm        4500   /* nominal speed: amber zone starts here      */
+#define DASH_RPM_MAX_rpm            6000   /* peak speed: red zone / shift light         */
+#define DASH_RPM_SCALE_MAX_rpm      7000   /* end of the gauge scale                     */
+#define DASH_RPM_MAJOR_TICK_rpm     1000
+#define DASH_RPM_MINOR_TICK_rpm      500
+
+/* --- Motor temperature: motor guide §3.1, KTY84-130, max 130 degC --- */
+#define DASH_MOTOR_TEMP_MAX_cC     13000   /* red                                        */
+#define DASH_MOTOR_TEMP_WARN_cC    11000   /* amber. ASSUMPTION: 20 degC below the max   */
+
+/* --- Motor torque: motor guide §3.1, 100 Nm peak --- */
+#define DASH_TORQUE_SCALE_MAX_mNm  100000
+#define DASH_TORQUE_SCALE_MIN_mNm  (-50000) /* regen side of the bar. ASSUMPTION        */
+
+/* --- Cell voltage: BAK INR2170-50D2 datasheet §4 (AMS_BmsConfig.h). Colours only:
+ *     BMS_OK (PG10) trips at the 2025 limits 2.70 / 4.30 V (BMS_SAFETY_CELL_*).
+ *     CHECK the cell of the 2025 pack (pending decision, README). --- */
+#define DASH_CELL_END_OF_DISCHARGE_mV  2500  /* Ude: red at or below                     */
+#define DASH_CELL_CHARGE_LIMIT_mV      4200  /* Ucl: amber above                         */
+#define DASH_CELL_ABS_MAX_mV           4250  /* Uup: red at or above                     */
+#define DASH_CELL_LOW_WARN_mV          3000  /* amber below. ASSUMPTION                  */
+
+/* --- Cell temperature: BAK datasheet §4 (AMS_BmsConfig.h) --- */
+#define DASH_CELL_DISCHARGE_MAX_TEMP_cC  6000  /* Tdm: red at or above                   */
+#define DASH_CELL_CHARGE_MAX_TEMP_cC     4500  /* Tcm: amber at or above (ASSUMPTION:
+                                                  used as early warning while riding)    */
+
+/* --- Pack voltage: 28S (AMS_BmsConfig.h) and MotoStudent D.1.1.1 --- */
+#define DASH_PACK_SERIES_CELLS          28
+#define DASH_PACK_MIN_mV             70000   /* 28 x 2.50 V: red at or below             */
+#define DASH_PACK_FULL_mV           117600   /* 28 x 4.20 V: amber above                 */
+#define DASH_PACK_REGULATION_MAX_mV 126000   /* D.1.1.1 HV limit: red at or above        */
+
+/* --- Throttle: AMS_Powertrain_Data_t, Sevcon 0x2620 (Q15 -1..1) --- */
+#define DASH_THROTTLE_MAX_percent_x10   1000
+#define DASH_THROTTLE_MIN_percent_x10  (-1000)  /* full regen                            */
+
+/* --- Shift light --- */
+#define DASH_SHIFT_LIGHT_HALF_PERIOD_TICKS  4  /* 60 Hz / 8 = 7.5 Hz flash               */
+
+#endif // DASHBOARDLIMITS_HPP
