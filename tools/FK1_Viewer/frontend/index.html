@@ -1,0 +1,115 @@
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>FK1 Telemetría</title>
+  <link rel="preload" href="vendor/fonts/ibm-plex-sans-latin-wdth-normal.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="vendor/uPlot.min.css">
+  <link rel="stylesheet" href="vendor/leaflet.css">
+  <link rel="stylesheet" href="css/viewer.css">
+</head>
+<body>
+  <header class="bar">
+    <a class="brand" href="#" title="FK1 Telemetría">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M13.5 2 4 13.5h6.2L9 22l10-12.2h-6.4L13.5 2z" fill="#ff7a1a"/></svg>
+      <span class="brand-name">FK1</span><span class="brand-sub">Telemetría</span>
+    </a>
+    <div id="session-info" class="session"></div>
+    <nav class="actions">
+      <button id="btn-sessions" class="ghost">Sesiones</button>
+      <label class="btn btn-hv" title="Abrir una grabación .bin de la SD">Subir grabación<input id="file-input" type="file" accept=".bin" hidden></label>
+      <span class="vsep"></span>
+      <div class="seg" role="group" aria-label="Vistas">
+        <button id="btn-deck" aria-pressed="true" title="Resumen, mapa y vueltas (R)">Resumen</button>
+        <button id="btn-map" aria-pressed="true" title="Mapa (M)">Mapa</button>
+        <button id="btn-hud" aria-pressed="true" title="Valores en el cursor (H)">Valores</button>
+      </div>
+      <button id="btn-panels" class="ghost" title="Elegir y ordenar gráficas">Gráficas</button>
+      <button id="btn-reset" class="ghost" title="Ver toda la sesión (0 o doble clic)">Ver todo</button>
+      <button id="btn-files" class="ghost" title="Descargar CSV, .bin o zip">Descargas</button>
+      <button id="btn-help" class="ghost" title="Atajos de teclado (?)">?</button>
+    </nav>
+  </header>
+
+  <div id="banners" class="banners"></div>
+  <div id="upload-bar" class="upload-bar" hidden><div class="upload-fill"></div><span class="upload-text"></span></div>
+
+  <main id="main" class="main">
+    <section id="deck" class="deck" hidden>
+      <aside id="summary" class="summary"></aside>
+      <div id="map-wrap" class="map-wrap">
+        <div id="map" class="map"></div>
+        <div id="pick-hint" class="pick-hint" hidden>Haz clic en la trazada donde está la meta. Esc cancela.</div>
+        <div class="map-zoom">
+          <button id="map-zin" class="small" title="Acercar">+</button>
+          <button id="map-zout" class="small" title="Alejar">−</button>
+        </div>
+        <div class="map-tools">
+          <span id="sat-status" class="muted small"></span>
+          <div class="seg">
+            <button id="map-rotl" class="small" title="Girar 15° a la izquierda">⟲</button>
+            <button id="map-rot0" class="small" title="Norte arriba">0°</button>
+            <button id="map-rotr" class="small" title="Girar 15° a la derecha">⟳</button>
+          </div>
+          <button id="map-straight" class="small" title="Girar para que la recta de meta quede horizontal (otra vez: al revés)">Meta horizontal</button>
+          <button id="btn-sat" class="small" aria-pressed="false" title="Fondo satélite (necesita internet)">Satélite</button>
+          <button id="map-full" class="small" title="Mapa a pantalla completa (Esc para volver)">⤢</button>
+        </div>
+        <div id="map-attrib" class="map-attrib" hidden>Imagen © Esri, Maxar, Earthstar Geographics</div>
+        <div id="speed-legend" class="speed-legend" hidden></div>
+        <div id="no-track" class="empty-note" hidden>Esta grabación no tiene posición GPS válida</div>
+      </div>
+      <aside id="tower" class="tower"></aside>
+    </section>
+    <div id="cursorbar" class="cursorbar" hidden></div>
+    <section id="panels" class="panels"></section>
+    <button id="btn-add-chart" class="add-chart" hidden>＋ Añadir una gráfica con los datos que elijas</button>
+    <div id="welcome" class="welcome">
+      <h1>FK1 <span>Telemetría</span></h1>
+      <p>Arrastra aquí una grabación <b>.bin</b> de la SD o pulsa <b>Subir grabación</b>.
+         Las sesiones ya guardadas están en <b>Sesiones</b>.</p>
+    </div>
+  </main>
+
+  <aside id="drawer" class="drawer" hidden>
+    <header><h2>Sesiones</h2><button class="close" data-close="drawer" aria-label="Cerrar">✕</button></header>
+    <div class="drawer-body">
+      <div id="dropzone" class="dropzone">Suelta aquí una grabación <b>.bin</b> o haz clic para elegirla</div>
+      <h3>Guardadas en Testing_FK1/logs</h3>
+      <ul id="session-list" class="session-list"></ul>
+      <h3>Grabaciones sin importar</h3>
+      <ul id="loose-list" class="session-list"></ul>
+    </div>
+  </aside>
+
+  <div id="panels-menu" class="popover" hidden></div>
+  <div id="files-menu" class="popover" hidden></div>
+  <div id="picker" class="popover picker" hidden></div>
+
+  <div id="help" class="modal" hidden>
+    <div class="modal-box">
+      <header><h2>Atajos</h2><button class="close" data-close="help" aria-label="Cerrar">✕</button></header>
+      <table class="keys">
+        <tr><td>Arrastrar en una gráfica</td><td>zoom en todas</td></tr>
+        <tr><td><kbd>doble clic</kbd> o <kbd>0</kbd></td><td>ver toda la sesión</td></tr>
+        <tr><td>Clic en una vuelta</td><td>zoom a esa vuelta y su resumen</td></tr>
+        <tr><td><kbd>←</kbd> <kbd>→</kbd></td><td>desplazar la ventana</td></tr>
+        <tr><td><kbd>+</kbd> <kbd>−</kbd></td><td>acercar o alejar alrededor del cursor</td></tr>
+        <tr><td><kbd>F</kbd></td><td>gráfica bajo el ratón a pantalla completa</td></tr>
+        <tr><td><kbd>Esc</kbd></td><td>volver o cerrar</td></tr>
+        <tr><td><kbd>R</kbd> <kbd>M</kbd> <kbd>H</kbd></td><td>resumen, mapa, valores</td></tr>
+        <tr><td>Clic en la trazada</td><td>lleva el cursor a ese punto</td></tr>
+        <tr><td><kbd>＋</kbd> en una gráfica</td><td>añadir cualquier dato grabado a esa gráfica</td></tr>
+      </table>
+    </div>
+  </div>
+
+  <div id="drop-overlay" class="drop-overlay" hidden>Suelta la grabación .bin</div>
+  <div id="toast" class="toast" hidden role="status"></div>
+
+  <script src="vendor/uPlot.iife.min.js"></script>
+  <script src="vendor/leaflet.js"></script>
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>

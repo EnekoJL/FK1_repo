@@ -21,6 +21,32 @@ whether records were **lost on the board** (gaps in `seq`) and the CSV files.
 A file recorded with `FEATURE_SIM_DATA_ENABLE 1` prints a big
 **SIMULATED DATA** warning (flag in the file header).
 
+Recordings of this project go in `Testing_FK1/logs/` (git-ignored):
+`python3 main.py -i ../../logs/20260101_100004.bin`.
+
+## Charts in the browser (AMS Telemetry Studio)
+
+Every run also writes `studio/` with the 3 companion CSVs of AMS Telemetry
+Studio (`AMS_GitHub/tools/AMS_Telemetry`), so its web viewer shows FK1 data:
+
+```bash
+cd ~/workdir/AMS_GitHub/tools/AMS_Telemetry
+python3 run.py                     # then open http://localhost:8000
+```
+
+Drop the **.bin and the 3 files of `studio/` together** (select all 4).
+**Not the .bin alone:** the Studio takes only the GPS from a .bin and fills
+battery / inverter / ADC with its bundled Motorland sample CSVs.
+
+| Studio file | From | Notes |
+|---|---|---|
+| `adc_sensors.csv` | `adc.csv` | 12 V, MCU °C; suspension 0 (not fitted) |
+| `bms_battery.csv` | `bms.csv` + `inverter.csv` | pack V, Sevcon battery current (+ = discharge), cell min / max, hottest NTC; SOC 0 (not measured) |
+| `inverter_can.csv` | `inverter.csv`, 50 Hz | rpm, motor °C, heatsink °C (shown as "inverter"), actual torque |
+
+Cells, NTCs one by one, Id / Iq, currents RMS and the IVT-S are not in the
+Studio: use the CSVs above.
+
 ## CSV files
 
 Every row starts with `seq` (firmware record counter), `timestamp_ms` (board
@@ -32,9 +58,9 @@ A cell is empty when the firmware sent "no data" (open NTC, sensor not fitted).
 | `file_header.csv` | 0x01 | 1 per file | format, firmware version, `debug_build`, `sim_data` |
 | `gps.csv` | 0x30 | every RMC (10 Hz) | UTC, fix, latitude, longitude, km/h, course |
 | `adc.csv` | 0x20 | 4 Hz | 12 V battery, VDDA, MCU temperature (+ AMS fields not fitted on FK1) |
-| `bms.csv` | 0x40 | 4 Hz | pack V, cell min / max / delta / ids, 28 cells (V), 5 NTCs (°C) |
+| `bms.csv` | 0x40 | 10 Hz (4 Hz in files before 2026-11-28) | pack V, cell min / max / delta / ids, 28 cells (V), 5 NTCs (°C) |
 | `can_raw.csv` | 0x10 | every frame | ID, DLC, bytes (hex) |
-| `inverter.csv` | 0x10, Sevcon 0x181–0x481 | 200 rows/s | rpm, torque, currents, voltages, motor °C, throttle %, km/h |
+| `inverter.csv` | 0x10, Sevcon 0x181–0x481 | 200 rows/s | rpm, torque, currents, voltages, motor °C, throttle %, heatsink °C (TPDO4 bytes 6–7; files from firmware before 2026-11-28 have the vehicle speed there) |
 | `ivt.csv` | 0x10, IVT-S 0x521/0x525/0x527 | ~61 rows/s | pack current (A), shunt °C, charge (As / Ah), lost frames, error bits |
 | `logger_stats.csv` | 0xF0 | after each SD sync | dropped records, worst write / sync ms |
 

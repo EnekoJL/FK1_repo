@@ -7,6 +7,7 @@ from typing import Optional, Sequence
 
 from FK1_Parser.convert import ConvertResult, convert
 from FK1_Parser.log_format import LOG_FORMAT_VERSION, LogSourceId
+from FK1_Parser.studio import write_studio_csvs
 
 
 def build_arg_parser() -> argparse.ArgumentParser:
@@ -20,7 +21,7 @@ def build_arg_parser() -> argparse.ArgumentParser:
     return parser
 
 
-def format_summary(result: ConvertResult, bin_path: Path) -> str:
+def format_summary(result: ConvertResult, bin_path: Path, studio_files=()) -> str:
     a = result.audit
     lines = ["=" * 72, " FK1 SD LOG -> CSV", "=" * 72]
     lines.append(f" File:          {bin_path} ({a.file_size_B:,} B, {a.blocks} blocks)")
@@ -53,6 +54,11 @@ def format_summary(result: ConvertResult, bin_path: Path) -> str:
     lines.append(" CSV files:")
     for path in result.csv_files:
         lines.append(f"   {path}  ({result.rows_per_table.get(path.stem, 0):,} rows)")
+    if studio_files:
+        lines.append("-" * 72)
+        lines.append(" AMS Telemetry Studio (browser): drop the .bin AND these 3 files together")
+        for path in studio_files:
+            lines.append(f"   {path}")
     lines.append("=" * 72)
     return "\n".join(lines)
 
@@ -62,10 +68,11 @@ def main(argv: Optional[Sequence[str]] = None) -> int:
     out_dir = args.output_dir if args.output_dir is not None else args.input.with_suffix("")
     try:
         result = convert(args.input, out_dir)
+        studio_files = write_studio_csvs(out_dir)
     except (OSError, ValueError) as exc:
         print(f"ERROR: {exc}", file=sys.stderr)
         return 1
-    print(format_summary(result, args.input))
+    print(format_summary(result, args.input, studio_files))
     return 0
 
 

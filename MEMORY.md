@@ -15,11 +15,18 @@ after every change (state, learnings, next steps). Project overview:
   (0 errors, 0 warnings); simulator (0 warnings) + screenshots of the 5 pages;
   388 Ceedling tests pass (2026-11-28); RAM 41.9 %, flash 14.4 %, heap 70.6 %.
 * **2026-11-28:** GPS UART selectable (`GPS_UART_SELECT`, **set to 3 = PC
-  emulator on the bench right now: put 6 back before the ride**; user also
-  set `FEATURE_SIM_DATA_ENABLE 1` on 2026-11-28 and wants both kept for now); console
+  emulator on the bench right now: put 6 back before the ride**; the user
+  set `FEATURE_SIM_DATA_ENABLE` back to **0** on 2026-11-28 to record the GPS
+  emulator); console
   off (`AMS_CONSOLE_ENABLE 0`); `defaultTask` / `GPS_Task` stacks 512;
   Sevcon heatsink (AMS `957d9c1`) ported; no IVT-S on screen; RIDE speed =
   GPS; new MAX page (extremes since power-on); 180° screen. Committed 2026-11-28.
+* **USB mode (2026-11-28, not committed yet):** AMS USB recovery mode ported
+  (PC reads the microSD on CN13, MSC device; the user calls it "USB host").
+  Hold PA0 / PG14 3 s at power-on; works without the display. Builds (gcc +
+  CubeIDE) 0 warnings, 424 Ceedling tests pass; RAM 42.8 %, flash 14.7 %.
+  **Works on the board (user, 2026-11-28):** drive seen on the PC, two .bin
+  copied and decoded OK. Rest of the §G checks pending (README "USB mode").
 * **On the board (2026-11-27):** flashed (STM32CubeProgrammer CLI, see
   section 3), boots, dashboard shows. VCP: only the two BMS PEC warnings (no
   BMS board on the bench). Blue button PA0 added the same day (it was dropped
@@ -40,6 +47,43 @@ after every change (state, learnings, next steps). Project overview:
   the AMS_Parser idea extended to every FK1 record (gps, adc, bms, inverter,
   ivt, can_raw, logger_stats). 13 pytest tests; `test_log_format.py` checks the
   Python layouts against `AMS_log_format.h` and `AMS_BmsConfig.h`.
+  2026-11-28: TPDO4 bytes 6–7 decoded as `heatsink_temp_C`; every run also
+  writes `studio/` (adc_sensors / bms_battery / inverter_can.csv) for AMS
+  Telemetry Studio (`AMS_GitHub/tools/AMS_Telemetry`, `python3 run.py`): drop
+  the .bin + those 3 together (the .bin alone = GPS + Motorland sample data!).
+  Recordings live in `logs/` (git-ignored). 15 pytest tests.
+* **FK1_Viewer (2026-11-28, not committed):** `tools/FK1_Viewer`, own localhost
+  telemetry ("pit wall" dark, Spanish UI). `python3 run.py` → :8050. Upload / import
+  `.bin` → `logs/YYYY-MM-DD_HH-MM-SS/` (bin + CSVs via `convert()` + summary +
+  session.json + npz cache). uPlot shared zoom + synced cursor + server min/max
+  decimation, maximize, Leaflet track by speed (offline, optional Esri satellite),
+  HUD. One unit per panel (dataviz rule: no dual axes). 42 pytest tests; screenshots
+  OK with headless Chrome; drag-zoom / maximize NOT clicked by me (no CDP from WSL).
+  `LogWriter` moved to `FK1_Telemetry/tests/logwriter.py` (shared).
+  Redesign 2026-11-28 ("Alta tensión", user chose it; Anthropic frontend-design skill
+  downloaded from anthropics/skills into ~/.claude/skills): slate + HV orange, Saira
+  variable font bundled, summary (Ah out / regen, Wh, Wh/km, km, temps, cells) + lap
+  tower (purple best, green PB) + sticky cursor strip. Laps: auto finish line (point
+  that gives most laps) or "Mover meta" (click, saved in session.json `gate`),
+  crossings in riding direction ±15 m, min 15 s. Maximized chart z-index 3000 + deck
+  `isolation:isolate` (Leaflet controls showed through). `FK1_Viewer.bat` = Windows
+  Python + .venv (first run installs requirements.txt). 49 tests.
+  2026-11-28 (later): summary trimmed to what the user wants (km, moving time, v max,
+  rpm max, I max, pack V start→end, Wh/km, max temps motor / heatsink / NTC, max cell
+  imbalance); without the map it fills the width with big tiles. "＋" on any chart
+  adds any recorded channel (other unit → right axis, max 2 units) and "Añadir
+  gráfica" creates custom charts (layout.extra / layout.custom in localStorage).
+  User then found Saira "childish" and the sizes too big: switched to IBM Plex Sans
+  (bundled), 13 px base, summary = data list beside the map / tile grid without it,
+  layout breakpoint 1000 px (the user's Windows scaling pushed the old 1250 px one).
+  Map: speed ramp blue→green→red (user choice); map rotation (CSS rotate of a square
+  map element + mouseEventToContainerPoint override + own drag; Leaflet has no rotation,
+  leaflet-rotate plugin not used) and full-screen map; "Meta horizontal" = 90° − gate heading.
+* **BMS at 10 Hz (user, 2026-11-28):** `BMS_TASK_PERIOD_MS` 250 → 100, fixed rate
+  with `osDelayUntil` (a read ~8 ms), `LOG_RATE_BMS_HZ` 10 (~880 B/s). Sim BMS
+  follows. Safety trip times are in ms, unchanged (8 s / 20 s). Not on the board yet.
+* **Time base (user asked):** every SD record = FreeRTOS tick when its task wrote it;
+  one clock for all sources. GPS shows first only because it starts first.
 * **Not verified:** CAN, GPS, SD, LTC6813, PG10, PA0 / PG14 buttons on the
   board, frame rate; a real SIM recording decoded by FK1_Telemetry.
 * **Git:** branch `main`, remote `origin` = private GitHub repo
@@ -165,6 +209,16 @@ after every change (state, learnings, next steps). Project overview:
     Touch mirrored in `STM32TouchController.cpp` (unverified). Watch for a
     tearing line (the panel now writes against its scan direction).
 
+19. USB mode (user, 2026-11-28: "modo USB HOST aunque no se inicialice la
+    pantalla" = AMS recovery mode, MSC device). The check is in `main.c`
+    USER CODE **SysInit** (calls `MX_GPIO_Init()` itself; then
+    `MX_DMA_Init()` + `MX_SDIO_SD_Init()` and `vd_RecoveryMode_Run()`), i.e.
+    before the display and FreeRTOS: PLLSAI is free → 48 MHz = PLLM 8 ×
+    N 192 / P 4 (AMS: PLLM 4, P 8). EXTI9_5 (touch) disabled in that path.
+    HAL tick TIM6 is already priority 4 > OTG_FS 5 (AMS had to raise TIM7).
+    LEDs LD1–4 added to the IO table (active LOW). `.ioc` edited by hand
+    (USB_OTG_FS Device_Only, USB_DEVICE MSC, PA9–12, PB2 LOW, NVIC 5).
+
 ## 5. Next steps / open decisions
 
 Next steps (in order):
@@ -173,10 +227,10 @@ Next steps (in order):
    Debug build to see the `AMS_LOG` info lines.
 2. **NEXT (2026-11-28): first SD recording, SIM mode.** The user records a
    few minutes (hold a button 1 s → REC red; again 1 s to stop before power
-   off), reads the microSD in a PC card reader (no USB mode, see 8) and gives
+   off), reads the microSD (card reader or USB mode, see 8) and gives
    the path of the `20260101_*.bin`. Then: `python3 main.py -i <bin>` in
    `tools/FK1_Telemetry`; check the summary (`sim_data = 1`, no lost records,
-   ~260 CAN frames/s, GPS 10 Hz, ADC / BMS 4 Hz) and plot a few channels
+   ~260 CAN frames/s, GPS 10 Hz, ADC 4 Hz, BMS 10 Hz) and plot a few channels
    (speed, rpm, pack V, cell min / max). If records are lost at ~6 KB/s:
    lower the CAN load (`LOG_CAN_FRAMES_ENABLE`, or decimate per ID) or raise
    `LOG_NUM_BLOCKS` (16 KB pool now). Afterwards reflash with SIM 0.
@@ -204,12 +258,9 @@ Next steps (in order):
    `AMS_sim_lap.h` (`SIM_LAP_LENGTH_M`, `SIM_TRACK_LAT/LON_UDEG` are placeholders).
 7. Later: balancing (D.3.5.6), SOC, power sign (IVT-S as mounted; the GUI and
    the simulation use negative = discharging, so POWER shows negative kW).
-8. Later, if wanted: **USB recovery (SD as a USB drive on CN13, device mode,
-   not host)**. Not ported because it needs exactly 48 MHz on CK48: now
-   PLLQ = 8 gives 45 MHz (fine for SDIO, not for USB), and AMS takes 48 MHz
-   from PLLSAI, which here drives the display (LTDC 60 MHz from PLLSAI
-   VCO 360 / R 3). A plan: PLLSAIN 384, P = 8 → 48 MHz, display at 64 or
-   48 MHz → test the screen; SDIO clock changes too. Until then: card reader.
+8. ~~USB recovery~~ ✅ 2026-11-28 as "USB mode" without the display
+   (learning 19). Works on the board 2026-11-28 (recordings copied by USB);
+   remaining checks in README "USB mode".
 9. Later: a web viewer for the FK1 CSVs (AMS Telemetry Studio reads only its
    own CSV names; FK1_Telemetry writes gps / adc / bms / inverter / ivt).
 10. Before any CubeMX regeneration: install X-CUBE-TOUCHGFX 4.27.0 (section 3).

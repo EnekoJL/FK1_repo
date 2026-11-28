@@ -10,45 +10,13 @@ import pytest
 from FK1_Parser import log_format as fmt
 from FK1_Parser.convert import convert
 from FK1_Parser.main import main
-
-
-class LogWriter:
-    """Builds a .bin the way AMS_log_buffer.c fills its blocks."""
-
-    def __init__(self) -> None:
-        self.blocks = []
-        self.block = bytearray()
-        self.seq = 0
-
-    def add(self, source: int, payload: bytes, t_ms: int, seq: int = None) -> None:
-        record = fmt.HEADER.pack(t_ms, self.seq if seq is None else seq, source, len(payload)) + payload
-        if len(self.block) + len(record) > fmt.LOG_BLOCK_SIZE_B:
-            self._seal()
-        self.block += record
-        self.seq = ((self.seq if seq is None else seq) + 1) & 0xFFFF
-
-    def _seal(self) -> None:
-        self.blocks.append(bytes(self.block) + bytes(fmt.LOG_BLOCK_SIZE_B - len(self.block)))
-        self.block = bytearray()
-
-    def save(self, path: Path) -> Path:
-        if self.block:
-            self._seal()
-        path.write_bytes(b"".join(self.blocks))
-        return path
-
-
-def _header(flags: int = 0) -> bytes:
-    return fmt.FILE_HEADER.pack(3, 4, 4096, 0, 1, 0, flags)
+from FK1_Parser.studio import write_studio_csvs
+from logwriter import LogWriter, _can, _header
 
 
 def _read(path: Path):
     with open(path, newline="", encoding="utf-8") as f:
         return list(csv.DictReader(f))
-
-
-def _can(can_id: int, data: bytes) -> bytes:
-    return fmt.CAN.pack(can_id, len(data), data.ljust(8, b"\0"))
 
 
 @pytest.fixture
@@ -66,8 +34,8 @@ def session(tmp_path):
     w.add(fmt.LogSourceId.BMS_SPI, bms, 5030)
     # Sevcon TPDO2: 5208 rpm, demand 60 Nm (960 / 16), actual -12.5 Nm (-200 / 16)
     w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x281, struct.pack("<ihh", 5208, 960, -200)), 5040)
-    # Sevcon TPDO4: throttle Q15 0.5 -> 50 %, speed 125 km/h (2000 / 16)
-    w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x481, struct.pack("<hhhh", 16, 32, 16384, 2000)), 5041)
+    # Sevcon TPDO4: throttle Q15 0.5 -> 50 %, heatsink 70 degC (1120 / 16)
+    w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x481, struct.pack("<hhhh", 16, 32, 16384, 1120)), 5041)
     # IVT-S current -301.234 A, counter 5, then counter 7 (one frame lost)
     w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x521, bytes([0x00, 0x05]) + struct.pack(">i", -301234)), 5042)
     w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x521, bytes([0x00, 0x07]) + struct.pack(">i", 1500)), 5062)
@@ -130,7 +98,7 @@ def test_can_frames_raw_and_decoded(session):
     assert float(inv[0]["torque_actual_Nm"]) == -12.5
     assert inv[1]["rpm"] == "5208"          # accumulated: TPDO4 row keeps TPDO2 values
     assert float(inv[1]["throttle_pct"]) == pytest.approx(50.0, abs=0.01)
-    assert float(inv[1]["vehicle_speed_kmh"]) == 125.0
+    assert float(inv[1]["heatsink_temp_C"]) == 70.0
 
     ivt = _read(path.parent / "out/ivt.csv")
     assert float(ivt[0]["pack_current_A"]) == pytest.approx(-301.234)
@@ -184,3 +152,37 @@ def test_cli_writes_next_to_the_bin_and_prints_the_sim_warning(session, capsys):
     assert "SIMULATED DATA" in out
     assert (path.with_suffix("") / "bms.csv").is_file()
     assert main(["-i", str(path.parent / "missing.bin")]) == 1
+
+
+def test_studio_csvs_have_the_ams_studio_columns(session):
+    """AMS Telemetry Studio detects the type by header and drops non-numeric rows."""
+    path, _ = session
+    out = path.parent / "out"
+    files = write_studio_csvs(out)
+    assert [f.name for f in files] == ["adc_sensors.csv", "bms_battery.csv", "inverter_can.csv"]
+
+    (adc,) = _read(out / "studio/adc_sensors.csv")
+    assert adc["timestamp_ms"] == "5020"
+    assert float(adc["batt_12v_v"]) == pytest.approx(13.076)
+    assert adc["batt_12v_mv"] == "13076"
+    assert float(adc["mcu_temp_c"]) == pytest.approx(38.25)
+
+    (bms,) = _read(out / "studio/bms_battery.csv")
+    assert float(bms["cell_min_v"]) == pytest.approx(3.99)
+    assert float(bms["cell_temp_max_c"]) == pytest.approx(26.0)   # hottest NTC, open one ignored
+    assert float(bms["pack_current_a"]) == 0.0                     # no TPDO3 before it
+    assert bms["soc_percent"] == "0"
+
+    inv = _read(out / "studio/inverter_can.csv")
+    assert len(inv) == 1                                           # 5040 and 5041 ms: one per 20 ms
+    assert inv[0]["motor_rpm"] == "5208"
+    assert float(inv[0]["torque_nm"]) == -12.5
+    for row in [adc, bms, *inv]:                                   # every cell is a number
+        assert all(v != "" for v in row.values())
+
+
+def test_cli_writes_the_studio_folder(session, capsys):
+    path, _ = session
+    assert main(["-i", str(path), "-o", str(path.parent / "cli")]) == 0
+    assert (path.parent / "cli/studio/inverter_can.csv").is_file()
+    assert "AMS Telemetry Studio" in capsys.readouterr().out

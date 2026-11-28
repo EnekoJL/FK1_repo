@@ -1,0 +1,116 @@
+"""HTTP API end to end with a synthetic recording."""
+
+from pathlib import Path
+
+import pytest
+
+FRONTEND = Path(__file__).resolve().parents[1] / "frontend"
+
+
+@pytest.fixture
+def session_id(client, make_bin):
+    with open(make_bin(), "rb") as handle:
+        r = client.post("/api/sessions", files={"file": ("20260101_100004.bin", handle)})
+    assert r.status_code == 201, r.text
+    return r.json()["id"]
+
+
+def test_upload_list_and_meta(client, session_id):
+    listing = client.get("/api/sessions").json()
+    assert listing["sessions"][0]["id"] == session_id == "2026-01-01_10-00-04"
+    meta = client.get(f"/api/sessions/{session_id}").json()
+    assert meta["meta"]["sim_data"] is True and meta["has_track"]
+    ids = {c["id"]: c for c in meta["channels"]}
+    assert ids["inverter.rpm"]["available"] and ids["inverter.rpm"]["max"] == 6500
+    assert ids["inverter.rpm"]["label"] == "RPM" and ids["inverter.rpm"]["unit"] == "rpm"
+    assert ids["bms.cell_07_V"]["label"] == "Celda 7"
+    assert not ids["bms.ntc_3_C"]["available"]
+    assert any(lim["name"] == "heatsink_temp" for lim in meta["limits"])
+
+
+def test_series_is_decimated_and_has_no_nan(client, session_id):
+    r = client.get(f"/api/sessions/{session_id}/series",
+                   params={"ch": "inverter.rpm,gps.speed_kmh,nope", "t0": 0, "t1": 100, "n": 100})
+    assert "NaN" not in r.text
+    series = r.json()["series"]
+    assert set(series) == {"inverter.rpm", "gps.speed_kmh"}
+    rpm = series["inverter.rpm"]
+    assert not rpm["raw"] and len(rpm["t"]) <= 202 and max(v for v in rpm["v"] if v is not None) == 6500
+    assert series["gps.speed_kmh"]["v"][0] is None        # no fix at the start
+
+
+def test_at_and_track(client, session_id):
+    values = client.get(f"/api/sessions/{session_id}/at", params={"t": 2.0}).json()["values"]
+    assert values["inverter.rpm"] is not None and values["bms.ntc_3_C"] is None
+    track = client.get(f"/api/sessions/{session_id}/track").json()
+    assert len(track["lat"]) == len(track["t"]) > 0 and None not in track["lat"]
+
+
+def test_files_download_and_zip(client, session_id):
+    names = [f["name"] for f in client.get(f"/api/sessions/{session_id}/files").json()["files"]]
+    assert "20260101_100004.bin" in names and "session.json" in names and "arrays.npz" not in names
+    assert client.get(f"/api/sessions/{session_id}/files/gps.csv").text.startswith("seq,")
+    assert client.get(f"/api/sessions/{session_id}/files/..%2Fsession.json").status_code == 404
+    assert client.get(f"/api/sessions/{session_id}/files/nope.csv").status_code == 404
+    z = client.get(f"/api/sessions/{session_id}/zip")
+    assert z.status_code == 200 and z.content[:2] == b"PK"
+
+
+def test_errors(client):
+    assert client.get("/api/sessions/2030-01-01_00-00-00").status_code == 404
+    assert client.get("/api/sessions/..").status_code == 404
+    assert client.post("/api/sessions", files={"file": ("x.txt", b"hello")}).status_code == 400
+    assert client.post("/api/sessions", files={"file": ("x.bin", b"\x01" * 3000)}).status_code == 400
+    big = b"\0" * (1 << 20) + b"\0" * 4096                          # > 1 MiB limit of the test client
+    assert client.post("/api/sessions", files={"file": ("big.bin", big)}).status_code == 413
+    assert client.post("/api/sessions/import", json={"name": "nope.bin"}).status_code == 404
+
+
+def test_frontend_is_served(client):
+    r = client.get("/")
+    assert r.status_code == 200 and "FK1" in r.text
+    for js in sorted((FRONTEND / "js").glob("*.js")):
+        r = client.get(f"/js/{js.name}")
+        assert r.status_code == 200, js.name
+        assert "javascript" in r.headers["content-type"]
+
+
+def test_laps_and_gate(client, session_id, logs_root):
+    r = client.get(f"/api/sessions/{session_id}/laps").json()
+    assert r["gate"] is None and r["laps"] == []                 # straight synthetic track: no loop
+    assert r["summary"]["distance_km"] > 0 and r["summary"]["ah_out"] > 0
+    track = client.get(f"/api/sessions/{session_id}/track").json()
+    r = client.put(f"/api/sessions/{session_id}/gate", json={"lat": track["lat"][20], "lon": track["lon"][20]})
+    assert r.status_code == 200 and r.json()["gate"]["source"] == "manual"
+    assert '"gate"' in (logs_root / session_id / "session.json").read_text()
+    r = client.delete(f"/api/sessions/{session_id}/gate").json()
+    assert r["gate"] is None
+    assert '"gate"' not in (logs_root / session_id / "session.json").read_text()
+
+
+def test_gps_only_recording(client, tmp_path):
+    """A file with only a header and GPS (bench: GPS emulator, no BMS / CAN)."""
+    import math
+    from FK1_Parser import log_format as fmt
+    from logwriter import LogWriter, _header
+    w = LogWriter()
+    w.add(fmt.LogSourceId.FILE_HEADER, _header(0), 1000)
+    for i in range(1200):                                     # 120 s, 10 Hz, circles of 40 s
+        a = 2 * math.pi * i / 400
+        lat = 41_470_000 + int(1800 * math.sin(a))
+        lon = -4_990_000 + int(2400 * math.cos(a))
+        gps = fmt.GPS.pack(lat, lon, 100_000, 36_000_000 + i * 100, 9000, 2026, 1, 1, 1)
+        w.add(fmt.LogSourceId.GPS_RMC, gps, 1001 + i * 100)
+    path = w.save(tmp_path / "gps_only.bin")
+    with open(path, "rb") as handle:
+        r = client.post("/api/sessions", files={"file": ("gps_only.bin", handle)})
+    assert r.status_code == 201, r.text
+    sid = r.json()["id"]
+    meta = client.get(f"/api/sessions/{sid}").json()
+    available = {c["id"] for c in meta["channels"] if c["available"]}
+    assert "gps.speed_kmh" in available and not any(c.startswith(("inverter.", "bms.")) for c in available)
+    laps = client.get(f"/api/sessions/{sid}/laps").json()
+    assert laps["summary"]["distance_km"] > 1 and laps["summary"]["ah_out"] is None
+    assert laps["summary"]["laps"] >= 1                       # laps from the GPS alone
+    assert client.get(f"/api/sessions/{sid}/at", params={"t": 10}).status_code == 200
+    assert client.get(f"/api/sessions/{sid}/series", params={"ch": "gps.speed_kmh"}).status_code == 200

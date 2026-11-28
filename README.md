@@ -10,7 +10,8 @@ image with:
 * from **AMS_GitHub** (`isabellenhute_can` @ `d8229fe` + the Sevcon heatsink
   commit `957d9c1`): CAN2 reception (Sevcon inverter; the IVT-S code is kept
   but **the bike has no IVT-S**, nothing on screen uses it), GPS, SD binary
-  logger, Data Broker, BMS task (LTC6813), 12 V ADC, button handling (PA0 + PG14);
+  logger, Data Broker, BMS task (LTC6813), 12 V ADC, button handling (PA0 + PG14),
+  **USB mode** (the PC reads the microSD on CN13, works without the display);
 * the **2025 BMS configuration** of **ProgramaAlcañiz_2025** (the board that is
   on the bike): same SPI2 pins, 5 NTCs, safety output **BMS_OK on PG10**.
 
@@ -25,8 +26,8 @@ copies here.
 | | |
 |---|---|
 | Builds | ARM image with `gcc/Makefile` and with **STM32CubeIDE (headless, Debug)**: 0 errors, 0 warnings. Simulator: 0 warnings |
-| Memory | RAM 40.4 %, internal flash 16.7 %, QSPI 49 KB (≤ 80 % budget); FreeRTOS heap estimate 30.5 / 48 KB (62 %) |
-| Host tests | 356 Ceedling tests (27 files from AMS + 1 new), all pass |
+| Memory | RAM 42.8 %, internal flash 14.7 %, QSPI 49 KB (≤ 80 % budget, gcc build 2026-11-28) |
+| Host tests | 424 Ceedling tests, all pass (2026-11-28) |
 | Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`) |
 | **On the board (2026-11-27)** | Flashed with STM32CubeProgrammer: boots, dashboard shows. Console: only the BMS PEC warnings (no BMS board on the bench) |
 | **Not verified** | CAN bus, GPS, SD card, LTC6813 / NTC readings, BMS_OK on PG10, blue / Aux buttons, frame rate. To be tested by the team |
@@ -64,10 +65,11 @@ Changes made to the AMS copies:
 | `AMS_sim_can.c/.h` (**new**, pure, tested) | Builds the Sevcon / IVT-S frames for the simulation (inverse of the parsers) |
 | `AMS_CAN_Task.c/.h` | **Every received frame goes to the SD** (record 0x10, raw); `vd_CAN_Task_InitNoBus()` and `b_CAN_RxQueue_Post()` for the simulation |
 | `AMS_Version.h` | `FW_BUILD_FLAG_SIM_DATA` in the file header of every SD file made in simulation |
+| `AMS_Recovery_Mode.c/.h`, `AMS_recovery.c/.h`, `AMS_sd_block.c/.h`, `USB_DEVICE/`, ST USB Device Library | USB mode (section below). PLLSAI 192 / P 4 (PLLM 8 here); no TIM tick change (TIM6 already at 4); MSC inquiry "FK1 Dash SD" |
+| `AMS_io_driver.c/.h` (again) | + outputs `IO_OUT_LED_GREEN/ORANGE/RED/BLUE` (Discovery LD1–LD4, active LOW), only the USB mode drives them |
 
 Not copied (not needed now): LiveLink, coolant pump, LED manager, LED_BLINK,
-contactor inputs, coolant / suspension ADC, USB recovery mode (it reprograms
-PLLSAI, which the display uses), COBS / link framing.
+contactor inputs, coolant / suspension ADC, COBS / link framing.
 
 ## Hardware (pins)
 
@@ -82,6 +84,8 @@ PLLSAI, which the display uses), COBS / link framing.
 | Aux button | PG14 | GPIO in, pull-up, active LOW |
 | 12 V battery | PB1 (ADC1_IN9) | ADC1 + TIM2 at 40 Hz, DMA2 Stream0 |
 | Console (`AMS_LOG`, **off**: `AMS_CONSOLE_ENABLE 0` in `AMS_log.h`) | PB10 / PB11 | USART3 = ST-LINK virtual COM port, 115200; global interrupt on (priority 5). With `GPS_UART_SELECT 3` it is also the GPS input (bench: NMEA from a GPS emulator on the PC, interrupt reception) |
+| USB mode (CN13, micro-USB OTG FS) | PA9 VBUS, PA10 ID, PA11 DM, PA12 DP; PB2 = STMPS2151 enable, **always LOW** (CN13 never gives 5 V) | USB OTG FS device, MSC, IRQ priority 5; only in USB mode |
+| LEDs LD1–LD4 | PG6 green, PD4 orange, PD5 red, PK3 blue (active LOW) | USB mode status; red also = stack overflow |
 | Display, SDRAM, QSPI, touch | as the ST TouchGFX board template | LTDC/DSI, FMC, QUADSPI, I2C1 |
 
 Debug pins of the TouchGFX template (PA1, PA2, PA6, PG12) are unchanged.
@@ -97,7 +101,7 @@ Clocks: 180 MHz; only change vs Test_Lunes: PLLQ = 8 → SDIO 45 MHz (as AMS).
 | `Task_SD_Card` | 512 × 4 | `AMS_Logger_Task` | SD binary log (`YYYYMMDD_HHMMSS.bin`) |
 | `Task_CAN` | 256 × 4 | `AMS_CAN_Task` | Sevcon TPDO1..4 (IVT-S decoding kept, not fitted) |
 | `GPS_Task` | 512 × 4 | `AMS_GPS_Task` | NMEA RMC |
-| `Task_BMS` | 1024 × 4 | `AMS_BMS_Task` (250 ms) | LTC6813, NTCs, **BMS_OK / CHARGE_OK** |
+| `Task_BMS` | 1024 × 4 | `AMS_BMS_Task` (100 ms fixed rate, `osDelayUntil`; a read takes ~8 ms) | LTC6813, NTCs, **BMS_OK / CHARGE_OK** |
 | `Task_Sim` (USER CODE, only with `FEATURE_SIM_DATA_ENABLE 1`) | 512 × 4 | `AMS_Sim_Task` (10 ms) | Invented session; ADC, GPS and BMS tasks exit, CAN task runs without CAN2 |
 
 ## BMS safety output (BMS_OK PG10, CHARGE_OK PG11)
@@ -128,12 +132,64 @@ The blue user button (PA0) and the Aux button (PG14) do the same thing.
 * Recording is off at power-on. One file per recording, named with the GPS
   date / time (`session_NNN.bin` without GPS time). Format: AMS
   `docs/architecture` (log format v3, unchanged).
-* What goes in the file: GPS (every RMC), ADC (4 Hz), BMS (4 Hz), **every CAN
+* What goes in the file: GPS (every RMC), ADC (4 Hz), BMS (10 Hz since 2026-11-28, 4 Hz before), **every CAN
   frame** (Sevcon + IVT-S, ~260 frames/s, `LOG_CAN_FRAMES_ENABLE`), logger
   stats. Rates: `Core/Inc/AMS_LogConfig.h`. About 6 KB/s, ~21 MB per hour.
+* **Time base:** every record carries the FreeRTOS tick (1 ms since boot)
+  of the moment its task wrote it (`b_Logger_WriteEvent` →
+  `xTaskGetTickCount()`). GPS, BMS, ADC and CAN therefore share one clock
+  and line up in the viewer. The order of records in the file only says
+  which task wrote first. The GPS appears first because it delivers every
+  100 ms from the start, while the BMS starts after its first LTC6813
+  read. A GPS record is stamped when the NMEA sentence is parsed, a few tens
+  of ms after the fix it describes.
 * **To CSV:** [`tools/FK1_Telemetry`](tools/FK1_Telemetry/README.md):
   `python3 main.py -i FILE.bin` writes one CSV per record type (gps, adc,
   bms, inverter, ivt, can_raw, …).
+* **In the browser:** [`tools/FK1_Viewer`](tools/FK1_Viewer/README.md):
+  `python3 run.py` → http://localhost:8050. Upload a `.bin` and it is decoded
+  into `logs/<date>/` with every CSV. Charts with shared zoom: map, speed,
+  rpm, torque, Id/Iq, Ud/Uq, battery, cells, temperatures. Works offline.
+* Recordings go in `logs/` (git-ignored).
+
+## USB mode — read the microSD from the PC (no card reader)
+
+The board shows up on the PC as a **USB drive** ("FK1 Dash SD") on **CN13**
+(micro-USB OTG FS, next to the ST-LINK connector). It is USB *device* mode
+(Mass Storage), the same as AMS "USB recovery mode".
+
+| Action | How | LEDs |
+|---|---|---|
+| Enter | Hold **PA0** (blue) **or PG14** (Aux) for **3 s at power-on**, then release | Orange while held. Released before 3 s → normal boot |
+| In USB mode | Plug CN13 into the PC. **The screen stays black** (the display is never initialised) | **Blue** blinking = USB mode · **green** = the PC configured the drive · **orange** = read / write · **red** = no card / card or clock error |
+| Exit | **Eject the drive on the PC**, then hold PA0 or PG14 for 3 s again | Reset → normal boot |
+
+* Works **even if the display does not start**: the check runs in `main.c`
+  USER CODE SysInit, right after `MX_GPIO_Init()` and before DSI / LTDC /
+  SDRAM / QSPI / TouchGFX and FreeRTOS. Not pressed: one pin read, no delay.
+* **The bike can't drive in USB mode**: BMS_OK / CHARGE_OK stay LOW; no
+  task, logger or FatFs runs, only the PC touches the card.
+* The press held since power-on doesn't count for exit (a new press is
+  needed); pulling the cable doesn't exit.
+* Card must be **FAT32**: don't format it from Windows if it is > 32 GB
+  (Windows makes exFAT, which this FatFs can't mount).
+* Clocks: USB needs exactly 48 MHz on CK48, shared with the SDIO. Only in USB
+  mode CK48 moves from PLLQ (45 MHz) to PLLSAI P = 1 MHz × 192 / 4 = 48 MHz:
+  PLLSAI is free because the LTDC (its normal user) is not started. SD at
+  48 / 6 = 8 MHz there (7.5 MHz in normal mode). The `.ioc` keeps USB at
+  45 MHz (red in CubeMX **on purpose**, don't let CubeMX "fix" it: it drops
+  SYSCLK to 72 MHz).
+* Code: `Middleware/AMS_Recovery_Mode.c` (steps), `Algorithms/AMS_recovery.c`
+  (pure: 3 s hold, LED pattern, tested), `Drivers_Custom/AMS_sd_block.c`
+  (sector read / write by polling: the MSC callbacks run inside the OTG
+  interrupt), `USB_DEVICE/` (CubeMX MSC; `MX_USB_DEVICE_Init()` in
+  `StartDefaultTask` is a no-op unless USB mode allowed it). Background:
+  AMS_GitHub `docs/architecture/USB_Recovery_Mode.md`.
+* **On the board (2026-11-28, user):** enters USB mode, the PC shows the
+  drive, two `.bin` recordings copied to the PC and decoded by FK1_Telemetry
+  with nothing lost (continuous `seq`). Still to check (AMS Board_Tests §G):
+  0 V on CN13 VBUS without a cable; SHA-256 against a card-reader copy;
+  writing from the PC; exit with a new 3 s press; no card inserted.
 
 ## Simulated data (bench only)
 
@@ -183,14 +239,18 @@ Broker and SD log are the real code), 28 cells and 5 NTCs, 12 V, GPS with fix.
   files from `.project` / `.cproject`. (This project was generated without the
   pack and those lines were put back by hand.)
 * After a CubeMX generation, check that `STM32CubeIDE/.project` still links
-  `Core/Src/{Algorithms,Drivers_Custom,Middleware}`, `Drivers_Vendor`, `FATFS`
-  and `Middlewares/Third_Party/FatFs/src`, and that `.cproject` has the include
+  `Core/Src/{Algorithms,Drivers_Custom,Middleware}`, `Drivers_Vendor`, `FATFS`,
+  `Middlewares/Third_Party/FatFs/src`, `USB_DEVICE/{App,Target}`, the USB
+  Device Library (`Core/Src`, `Class/MSC/Src`) and the HAL `pcd`, `pcd_ex`,
+  `ll_usb` files, and that `.cproject` has the include
   paths `Core/Inc/Middleware`, `Drivers_Vendor/LTC681x_LTC6813`,
   `Drivers_Vendor/dwt_delay`, `FATFS/App`, `FATFS/Target`,
-  `Middlewares/Third_Party/FatFs/src`. Then run `tgfx.exe generate`.
+  `Middlewares/Third_Party/FatFs/src`, `USB_DEVICE/App`, `USB_DEVICE/Target`
+  and the USB library `Core/Inc`, `Class/MSC/Inc`. Then run `tgfx.exe generate`.
 * Hand-written code in generated files lives only in USER CODE blocks
-  (`main.c`: includes, SDIO DMA handles, init order, CAN callbacks, task
-  bodies; `stm32f4xx_hal_msp.c`: SDIO DMA; `stm32f4xx_it.c`: SDIO DMA IRQs;
+  (`main.c`: includes, USB-mode check in SysInit, SDIO DMA handles, init
+  order, CAN callbacks, task bodies; `usb_device.c`: init guard;
+  `usbd_conf.c`: CK48 mux back to PLLSAIP; `usbd_storage_if.c`: MSC → SD; `stm32f4xx_hal_msp.c`: SDIO DMA; `stm32f4xx_it.c`: SDIO DMA IRQs;
   `freertos.c`: stack-overflow hook).
 
 ## Pending decisions

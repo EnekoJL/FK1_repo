@@ -1,0 +1,15 @@
+[project]
+name = "fk1-viewer"
+version = "0.1.0"
+description = "Local web viewer for Testing_FK1 SD recordings (.bin)"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.110", "uvicorn>=0.28", "python-multipart>=0.0.9", "numpy>=1.24"]
+
+[project.optional-dependencies]
+test = ["pytest>=7", "httpx>=0.27"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "../FK1_Telemetry/src", "../FK1_Telemetry/tests"]
+testpaths = ["tests"]
+markers = ["slow: long synthetic ride (run with -m slow)"]
+addopts = "-m 'not slow'"

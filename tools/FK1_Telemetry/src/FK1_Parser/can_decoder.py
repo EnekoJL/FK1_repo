@@ -27,7 +27,7 @@ INVERTER_COLUMNS = [
     "tpdo", "target_id_A", "target_iq_A", "id_A", "iq_A",
     "rpm", "torque_demand_Nm", "torque_actual_Nm",
     "battery_voltage_V", "motor_current_rms_A", "inverter_battery_current_A", "motor_temp_C",
-    "ud_V", "uq_V", "throttle_pct", "vehicle_speed_kmh",
+    "ud_V", "uq_V", "throttle_pct", "heatsink_temp_C",
 ]
 
 IVT_COLUMNS = [
@@ -37,7 +37,7 @@ IVT_COLUMNS = [
 
 
 def _sixteenth(raw: int) -> float:
-    """1/16 units (0.0625 A, V, Nm, km/h per LSB)."""
+    """1/16 units (0.0625 A, V, Nm, °C per LSB)."""
     return raw / 16.0
 
 
@@ -63,9 +63,12 @@ class SevconDecoder:
             s.update(tpdo=3, battery_voltage_V=_sixteenth(volt), motor_current_rms_A=i_rms,
                      inverter_battery_current_A=_sixteenth(i_batt), motor_temp_C=temp)
         else:
-            ud, uq, throttle, speed = struct.unpack_from("<hhhh", data)
+            # Bytes 6-7: heatsink temperature, object 0x5100 4, int16 in 1/16 degC
+            # (AMS 957d9c1; before it they carried the vehicle speed in 1/16 km/h,
+            # so files recorded with older firmware show the speed in this column).
+            ud, uq, throttle, heatsink = struct.unpack_from("<hhhh", data)
             s.update(tpdo=4, ud_V=_sixteenth(ud), uq_V=_sixteenth(uq),
-                     throttle_pct=round(throttle * 100.0 / 32767.0, 2), vehicle_speed_kmh=_sixteenth(speed))
+                     throttle_pct=round(throttle * 100.0 / 32767.0, 2), heatsink_temp_C=_sixteenth(heatsink))
         return dict(s)
 
 

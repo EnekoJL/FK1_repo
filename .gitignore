@@ -39,3 +39,13 @@ build/*
 
 # Ceedling host tests (project.yml build_root)
 build/
+
+# SD recordings and their CSVs (data, not source)
+logs/
+
+# Python caches (tools)
+__pycache__/
+.pytest_cache/
+
+# Windows Python environment of tools/FK1_Viewer (FK1_Viewer.bat)
+.venv/
