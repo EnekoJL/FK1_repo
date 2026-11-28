@@ -39,6 +39,12 @@ static int32_t prv_i32_scale_16th_to_milli(int16_t i16_raw)
     return ((int32_t)i16_raw * 125) / 2;
 }
 
+/** 0.0625 (1/16) degC -> centi-C (raw * 100 / 16 == raw * 25 / 4). */
+static int32_t prv_i32_scale_16th_to_cC(int16_t i16_raw)
+{
+    return ((int32_t)i16_raw * 25) / 4;
+}
+
 static uint32_t prv_ui32_scale_16th_to_milli(uint16_t ui16_raw)
 {
     return ((uint32_t)ui16_raw * 125U) / 2U;
@@ -79,10 +85,10 @@ static void prv_parse_tpdo3(const uint8_t *aui8_data, AMS_Powertrain_Data_t *p_o
 
 static void prv_parse_tpdo4(const uint8_t *aui8_data, AMS_Powertrain_Data_t *p_out)
 {
-    p_out->i32_ud_mV                   = prv_i32_scale_16th_to_milli(prv_i16_read_le(&aui8_data[0]));
-    p_out->i32_uq_mV                   = prv_i32_scale_16th_to_milli(prv_i16_read_le(&aui8_data[2]));
-    p_out->i16_throttle_percent_x10    = prv_i16_throttle_to_percent_x10(prv_i16_read_le(&aui8_data[4]));
-    p_out->i32_vehicle_speed_kmh_x1000 = prv_i32_scale_16th_to_milli(prv_i16_read_le(&aui8_data[6]));
+    p_out->i32_ud_mV                = prv_i32_scale_16th_to_milli(prv_i16_read_le(&aui8_data[0]));
+    p_out->i32_uq_mV                = prv_i32_scale_16th_to_milli(prv_i16_read_le(&aui8_data[2]));
+    p_out->i16_throttle_percent_x10 = prv_i16_throttle_to_percent_x10(prv_i16_read_le(&aui8_data[4]));
+    p_out->i32_heatsink_temp_cC     = prv_i32_scale_16th_to_cC(prv_i16_read_le(&aui8_data[6]));
 }
 
 /* =========================================================================

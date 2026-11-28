@@ -62,14 +62,13 @@ bool isTempValid(int32_t temp_cC)
 
 bool computePackPower_W(const DashboardData_t& data, int32_t& power_W)
 {
-    const bool valid = data.fresh.b_bms_data_fresh && data.fresh.b_pack_current_fresh
-                       && !data.pack_current.b_result_invalid;
-    if (!valid)
+    if (!data.fresh.b_powertrain_data_fresh)
     {
         return false;
     }
     // mV x mA = uW; / 1 000 000 = W
-    power_W = (int32_t)((int64_t)data.bms.ui32_pack_voltage_mV * data.pack_current.i32_pack_current_mA / 1000000);
+    power_W = (int32_t)((int64_t)data.powertrain.ui32_battery_voltage_mV
+                        * data.powertrain.i32_inverter_battery_current_mA / 1000000);
     return true;
 }
 
@@ -93,6 +92,19 @@ uint32_t rgbForMotorTemp(int32_t temp_cC)
         return DashboardStyle::RGB_DANGER;
     }
     if (temp_cC >= DASH_MOTOR_TEMP_WARN_cC)
+    {
+        return DashboardStyle::RGB_WARNING;
+    }
+    return DashboardStyle::RGB_TEXT;
+}
+
+uint32_t rgbForHeatsinkTemp(int32_t temp_cC)
+{
+    if (temp_cC >= DASH_HEATSINK_TEMP_MAX_cC)
+    {
+        return DashboardStyle::RGB_DANGER;
+    }
+    if (temp_cC >= DASH_HEATSINK_TEMP_WARN_cC)
     {
         return DashboardStyle::RGB_WARNING;
     }

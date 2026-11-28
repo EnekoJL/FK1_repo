@@ -14,20 +14,20 @@ const int16_t LABEL_Y = 8;
 const int16_t VALUE_DY = 22;
 const int16_t VALUE_HEIGHT = 42;
 
-/* Cell index = row * 4 + column. Rows 0..2: inverter (powertrain domain), row 3: IVT-S. */
+/* Cell index = row * 4 + column. Everything from the Sevcon (powertrain domain). */
 enum Cell
 {
     ID_TARGET, ID_ACTUAL, IQ_TARGET, IQ_ACTUAL,
     UD, UQ, MOTOR_IRMS, MOTOR_TEMP,
     INV_VOLTAGE, INV_CURRENT, TORQUE_DEMAND, TORQUE_ACTUAL,
-    IVT_CURRENT, IVT_CHARGE, IVT_TEMP, IVT_LOST
+    HEATSINK_TEMP, POWER, THROTTLE
 };
 
 const TypedTextId LABEL_IDS[] = {
     T_LBL_ID_TARGET, T_LBL_ID, T_LBL_IQ_TARGET, T_LBL_IQ,
     T_LBL_UD, T_LBL_UQ, T_LBL_MOTOR_IRMS, T_LBL_MOTOR_TEMP,
     T_LBL_INV_VOLTAGE, T_LBL_INV_CURRENT, T_LBL_TORQUE_DEMAND, T_LBL_TORQUE_ACTUAL,
-    T_LBL_IVT_CURRENT, T_LBL_IVT_CHARGE, T_LBL_IVT_SHUNT, T_LBL_IVT_LOST
+    T_LBL_INV_TEMP, T_LBL_POWER, T_LBL_THROTTLE
 };
 
 void showDashes(ValueText& text)
@@ -64,20 +64,19 @@ void PowertrainPage::setup()
     }
 }
 
-void PowertrainPage::update(const DashboardData_t& data)
+void PowertrainPage::showStale()
 {
-    updateInverter(data);
-    updateIvt(data);
+    for (int i = 0; i < VALUE_COUNT; i++)
+    {
+        showDashes(values[i]);
+    }
 }
 
-void PowertrainPage::updateInverter(const DashboardData_t& data)
+void PowertrainPage::update(const DashboardData_t& data)
 {
     if (!data.fresh.b_powertrain_data_fresh)
     {
-        for (int i = 0; i < INVERTER_ROWS * COLUMNS; i++)
-        {
-            showDashes(values[i]);
-        }
+        showStale();
         return;
     }
     const DashboardPowertrain_t& pt = data.powertrain;
@@ -94,36 +93,17 @@ void PowertrainPage::updateInverter(const DashboardData_t& data)
     showValue(values[INV_CURRENT], pt.i32_inverter_battery_current_mA, 1000, 1, " A");
     showValue(values[TORQUE_DEMAND], pt.i32_torque_demand_mNm, 1000, 1, " Nm");
     showValue(values[TORQUE_ACTUAL], pt.i32_actual_torque_mNm, 1000, 1, " Nm");
-}
-
-void PowertrainPage::updateIvt(const DashboardData_t& data)
-{
-    if (!data.fresh.b_pack_current_fresh)
+    if (DashboardFormat::isTempValid(pt.i32_heatsink_temp_cC))
     {
-        for (int i = IVT_CURRENT; i <= IVT_LOST; i++)
-        {
-            showDashes(values[i]);
-        }
-        return;
-    }
-    const DashboardPackCurrent_t& ivt = data.pack_current;
-    if (ivt.b_result_invalid)
-    {
-        showDashes(values[IVT_CURRENT]);  // the sensor says the value is not valid
+        values[HEATSINK_TEMP].showNumber(pt.i32_heatsink_temp_cC, 100, 1, " °C");
+        values[HEATSINK_TEMP].setRgb(DashboardFormat::rgbForHeatsinkTemp(pt.i32_heatsink_temp_cC));
     }
     else
     {
-        showValue(values[IVT_CURRENT], ivt.i32_pack_current_mA, 1000, 1, " A");
+        showDashes(values[HEATSINK_TEMP]);
     }
-    showValue(values[IVT_CHARGE], ivt.i32_charge_As, 3600, 2, " Ah");
-    if (DashboardFormat::isTempValid(ivt.i16_sensor_temp_cC))
-    {
-        showValue(values[IVT_TEMP], ivt.i16_sensor_temp_cC, 100, 1, " °C");
-    }
-    else
-    {
-        showDashes(values[IVT_TEMP]);
-    }
-    values[IVT_LOST].showNumber((int32_t)ivt.ui32_frames_lost, 1, 0, "");
-    values[IVT_LOST].setRgb(ivt.ui32_frames_lost != 0u ? RGB_WARNING : RGB_TEXT);
+    int32_t power_W = 0;
+    (void)DashboardFormat::computePackPower_W(data, power_W);   // fresh: checked above
+    showValue(values[POWER], power_W, 1000, 1, " kW");
+    showValue(values[THROTTLE], pt.i16_throttle_percent_x10, 10, 0, " %");
 }

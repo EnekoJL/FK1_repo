@@ -4,7 +4,7 @@ Project memory for agents and people. Read it before working here; update it
 after every change (state, learnings, next steps). Project overview:
 [`README.md`](README.md).
 
-## 1. Current state (2026-11-27)
+## 1. Current state (2026-11-28)
 
 * **What:** one STM32F469I-DISCO image for the test ride at Circuito FK1 =
   dashboard of `Test_Lunes` + AMS_GitHub firmware subset (CAN, GPS, SD
@@ -12,8 +12,14 @@ after every change (state, learnings, next steps). Project overview:
   (ProgramaAlcañiz_2025: SPI2 pins, 5 NTCs, BMS_OK PG10). Location
   `C:\TouchGFXProjects\Testing_FK1` (symlink `~/workdir/Testing_FK1` in WSL).
 * **Verified:** gcc/Makefile ARM build and STM32CubeIDE headless Debug build
-  (0 errors, 0 warnings); simulator (0 warnings) + screenshots of the 4 pages;
-  Ceedling tests pass (see the last commit for the count); memory budget RAM 40.4 %, flash 16.7 %, heap 62 %.
+  (0 errors, 0 warnings); simulator (0 warnings) + screenshots of the 5 pages;
+  388 Ceedling tests pass (2026-11-28); RAM 41.9 %, flash 14.4 %, heap 70.6 %.
+* **2026-11-28:** GPS UART selectable (`GPS_UART_SELECT`, **set to 3 = PC
+  emulator on the bench right now: put 6 back before the ride**; user also
+  set `FEATURE_SIM_DATA_ENABLE 1` on 2026-11-28 and wants both kept for now); console
+  off (`AMS_CONSOLE_ENABLE 0`); `defaultTask` / `GPS_Task` stacks 512;
+  Sevcon heatsink (AMS `957d9c1`) ported; no IVT-S on screen; RIDE speed =
+  GPS; new MAX page (extremes since power-on); 180° screen. Committed 2026-11-28.
 * **On the board (2026-11-27):** flashed (STM32CubeProgrammer CLI, see
   section 3), boots, dashboard shows. VCP: only the two BMS PEC warnings (no
   BMS board on the bench). Blue button PA0 added the same day (it was dropped
@@ -122,6 +128,42 @@ after every change (state, learnings, next steps). Project overview:
    the test link fails.
 10. `tgfx.exe generate` rewrites `STM32CubeIDE/.project` in another link
     order (same content): `git checkout` it.
+11. `GPS_UART_SELECT` (`AMS_task_config.h`): 6 = GPS module on USART6 PC6/PC7
+    (DMA, bike default), 3 = GPS emulator on the PC over the ST-LINK VCP
+    (USART3, IT reception; shares the port with the console, so PuTTY cannot
+    be open at the same time). USART3 global interrupt was added to the `.ioc`
+    and, by hand, to `stm32f4xx_it.c/.h` and `hal_msp.c` (2026-11-28). Without
+    `USART3_IRQHandler` the GPS on USART3 would hang in Default_Handler.
+12. Serial logs: the user wants **nothing printed** for now (2026-11-28).
+    `AMS_CONSOLE_ENABLE` in `AMS_log.h` (default 0) silences `AMS_LOG` and
+    `AMS_LOG_ERROR` in every build; 1 brings them back for development. The
+    AMS Algorithms task printed `[TELEMETRY]` every 1 s with a GPS fix: check
+    copied AMS code for prints before handing it over.
+13. Stack overflow when GPS data first arrived: `GPS_Task` and `defaultTask`
+    had 256 words (as in AMS). Raised to 512 (main.c + .ioc). Check the GCC
+    `.su` files (`STM32CubeIDE/Debug/**/*.su`) when a path runs for the first
+    time.
+
+14. The team changes the CAN map in AMS (`origin/isabellenhute_can`), not in
+    the local AMS checkout: before porting AMS code, compare with `origin`
+    (`git -C ~/workdir/AMS_GitHub log HEAD..origin/<branch>`). 2026-11-28:
+    `957d9c1` turned TPDO4 bytes 6–7 from vehicle speed into heatsink
+    temperature; ported here (parser + test from AMS as is, struct by hand).
+15. No IVT-S on the bike (user, 2026-11-28): firmware IVT code kept, GUI uses
+    the Sevcon battery current / DC bus for current and power; IVT chip and
+    POWERTRAIN IVT block removed. RIDE speed = GPS only.
+16. MAX page (user, 2026-11-28): extremes since power-on computed in the GUI
+    (`PeakTracker`, from the 20 Hz snapshots), not in the firmware. Heatsink
+    red at 80 °C (Sevcon derating, user), amber 70 °C (assumption).
+17. TouchGFX page captures with several `char=d` in a row can land on the
+    wrong page (the swipe animation drops presses): check every capture.
+
+18. Screen mounted upside down on the bike (user, 2026-11-28):
+    `DISPLAY_ROTATE_180 1` in `main.h` (USER CODE) → after the panel init
+    (`main.c` USER CODE LTDC_Init 2) MADCTL = 0xC0 (MY | MX) on OTM8009A /
+    NT35510: the panel turns the image, TouchGFX / LTDC untouched, no cost.
+    Touch mirrored in `STM32TouchController.cpp` (unverified). Watch for a
+    tearing line (the panel now writes against its scan direction).
 
 ## 5. Next steps / open decisions
 

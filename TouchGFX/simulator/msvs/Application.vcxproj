@@ -35,6 +35,8 @@
     <ClCompile Include="..\..\gui\src\model\DashboardAdapter.cpp" />
     <ClCompile Include="..\..\gui\src\containers\PowertrainPage.cpp" />
     <ClCompile Include="..\..\gui\src\containers\SystemPage.cpp" />
+    <ClCompile Include="..\..\gui\src\model\PeakTracker.cpp" />
+    <ClCompile Include="..\..\gui\src\containers\StatsPage.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(ApplicationRoot)\assets\texts\texts.xml" />
@@ -202,6 +204,8 @@
     <ClInclude Include="..\..\gui\include\gui\model\DashboardAdapter.hpp" />
     <ClInclude Include="..\..\gui\include\gui\containers\PowertrainPage.hpp" />
     <ClInclude Include="..\..\gui\include\gui\containers\SystemPage.hpp" />
+    <ClInclude Include="..\..\gui\include\gui\model\PeakTracker.hpp" />
+    <ClInclude Include="..\..\gui\include\gui\containers\StatsPage.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="$(ApplicationRoot)\generated\simulator\touchgfx.rc" />

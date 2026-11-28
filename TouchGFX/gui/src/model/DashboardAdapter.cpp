@@ -29,7 +29,7 @@ AMS_Data_t s_broker;
 void copyPowertrain(const AMS_Powertrain_Data_t& in, DashboardPowertrain_t& out)
 {
     out.i32_inverter_rpm = in.i32_inverter_rpm;
-    out.i32_vehicle_speed_kmh_x1000 = in.i32_vehicle_speed_kmh_x1000;
+    out.i32_heatsink_temp_cC = in.i32_heatsink_temp_cC;
     out.i16_throttle_percent_x10 = in.i16_throttle_percent_x10;
     out.i32_torque_demand_mNm = in.i32_torque_demand_mNm;
     out.i32_actual_torque_mNm = in.i32_actual_torque_mNm;
@@ -43,15 +43,6 @@ void copyPowertrain(const AMS_Powertrain_Data_t& in, DashboardPowertrain_t& out)
     out.i32_iq_mA = in.i32_iq_mA;
     out.i32_ud_mV = in.i32_ud_mV;
     out.i32_uq_mV = in.i32_uq_mV;
-}
-
-void copyPackCurrent(const AMS_PackCurrent_Data_t& in, DashboardPackCurrent_t& out)
-{
-    out.i32_pack_current_mA = in.i32_pack_current_mA;
-    out.i32_charge_As = in.i32_charge_As;
-    out.i16_sensor_temp_cC = in.i16_sensor_temp_cC;
-    out.ui32_frames_lost = in.ui32_frames_lost;
-    out.b_result_invalid = in.b_result_invalid;
 }
 
 void copyBms(const AMS_BMS_Data_t& in, const AMS_ThermalStats_t& thermal, DashboardData_t& out)
@@ -97,7 +88,6 @@ void copyFreshness(const AMS_Safety_Flags_t& in, DashboardFreshness_t& out)
     out.b_adc_data_fresh = in.b_adc_data_fresh;
     out.b_vehicle_data_fresh = in.b_vehicle_data_fresh;
     out.b_gps_data_fresh = in.b_gps_data_fresh;
-    out.b_pack_current_fresh = in.b_pack_current_fresh;
 }
 
 void readSystem(DashboardSystem_t& out)
@@ -116,7 +106,6 @@ void DashboardAdapter::read(DashboardData_t& out)
     (void)b_Broker_TryGet_AllData(&s_broker);   // busy domains keep their last copy
 
     copyPowertrain(s_broker.powertrain, out.powertrain);
-    copyPackCurrent(s_broker.pack_current, out.pack_current);
     copyBms(s_broker.bms, s_broker.battery_stats.thermal, out);
     out.sensors.i32_mcu_temp_cC = s_broker.sensors.i32_mcu_temp_cC;
     out.sensors.ui32_battery_12v_mV = s_broker.vehicle.ui32_battery_12v_mV;

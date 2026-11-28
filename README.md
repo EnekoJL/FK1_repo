@@ -5,9 +5,11 @@ the test ride at **Circuito FK1** (Villaverde de Medina, Valladolid). One
 image with:
 
 * the **TouchGFX dashboard** of `Test_Lunes` (renamed), now fed by the real
-  firmware — 4 pages, button navigation (blue PA0 or Aux PG14), REC indicator
+  firmware — 5 pages (RIDE, BATTERY, POWERTRAIN, SYSTEM, MAX), button navigation (blue PA0 or Aux PG14), REC indicator
   ([`TouchGFX/docs/README.md`](TouchGFX/docs/README.md));
-* from **AMS_GitHub**: CAN2 reception (Sevcon inverter + IVT-S), GPS, SD binary
+* from **AMS_GitHub** (`isabellenhute_can` @ `d8229fe` + the Sevcon heatsink
+  commit `957d9c1`): CAN2 reception (Sevcon inverter; the IVT-S code is kept
+  but **the bike has no IVT-S**, nothing on screen uses it), GPS, SD binary
   logger, Data Broker, BMS task (LTC6813), 12 V ADC, button handling (PA0 + PG14);
 * the **2025 BMS configuration** of **ProgramaAlcañiz_2025** (the board that is
   on the bike): same SPI2 pins, 5 NTCs, safety output **BMS_OK on PG10**.
@@ -56,8 +58,9 @@ Changes made to the AMS copies:
 | `AMS_ADC_Task.c`, `AMS_adc_driver.c/.h`, `AMS_DataTypes.h` | ADC1 only: 12 V (PB1), MCU temperature, VREFINT |
 | `AMS_Console.c/.h` | No LiveLink: lines go straight to USART3 |
 | `AMS_DataBroker.c/.h` | `b_Broker_TryGet_AllData()`: non-blocking read for the GUI |
-| `AMS_task_config.h` | ADC, SD, CAN, GPS, **BMS = 1**; `FEATURE_SIM_DATA_ENABLE` (bench simulation, 0) |
+| `AMS_task_config.h` | ADC, SD, CAN, GPS, **BMS = 1**; `FEATURE_SIM_DATA_ENABLE` (bench simulation, 0); `GPS_UART_SELECT` (6 = GPS module, 3 = PC emulator) |
 | `AMS_sim_lap.c/.h`, `AMS_Sim_Task.c/.h` (from AMS history, adapted) | Bench simulation: an FK1 lap with powertrain, battery, GPS, 12 V (section below) |
+| `AMS_sevcon_parser.c`, `AMS_DataStructs.h` (AMS `957d9c1`, Cervera) | TPDO4 bytes 6–7 = **heatsink temperature** (`0x5100 4`, 1/16 °C → `i32_heatsink_temp_cC`) instead of the vehicle speed; TPDO3 battery current = `0x5100 2` |
 | `AMS_sim_can.c/.h` (**new**, pure, tested) | Builds the Sevcon / IVT-S frames for the simulation (inverse of the parsers) |
 | `AMS_CAN_Task.c/.h` | **Every received frame goes to the SD** (record 0x10, raw); `vd_CAN_Task_InitNoBus()` and `b_CAN_RxQueue_Post()` for the simulation |
 | `AMS_Version.h` | `FW_BUILD_FLAG_SIM_DATA` in the file header of every SD file made in simulation |
@@ -71,14 +74,14 @@ PLLSAI, which the display uses), COBS / link framing.
 | Function | Pins | Peripheral |
 |---|---|---|
 | CAN (inverter + IVT-S) | PB12 RX, PB13 TX | CAN2, 500 kbit/s, RX FIFO0 IRQ |
-| GPS | PC6 TX, PC7 RX | USART6 115200, DMA2 Stream1 |
+| GPS | PC6 TX, PC7 RX | USART6 115200, DMA2 Stream1 (`GPS_UART_SELECT 6`, default) |
 | SD card | PC8–PC12, PD2, card detect PG2 | SDIO 4-bit, 7.5 MHz, DMA2 Stream3 / 6, FatFs |
 | BMS (2 × LTC6813) | PD3 SCK, PB14 MISO, PB15 MOSI, CS PH6 | SPI2, mode 3, 703 kbit/s (same as 2025) |
 | **BMS_OK** / CHARGE_OK | **PG10** / PG11 | GPIO out, push-pull, LOW at reset |
 | Blue user button B1 | PA0 | GPIO in, no pull (external pull-down on the board), active HIGH |
 | Aux button | PG14 | GPIO in, pull-up, active LOW |
 | 12 V battery | PB1 (ADC1_IN9) | ADC1 + TIM2 at 40 Hz, DMA2 Stream0 |
-| Console (`AMS_LOG`) | PB10 / PB11 | USART3 = ST-LINK virtual COM port, 115200 |
+| Console (`AMS_LOG`, **off**: `AMS_CONSOLE_ENABLE 0` in `AMS_log.h`) | PB10 / PB11 | USART3 = ST-LINK virtual COM port, 115200; global interrupt on (priority 5). With `GPS_UART_SELECT 3` it is also the GPS input (bench: NMEA from a GPS emulator on the PC, interrupt reception) |
 | Display, SDRAM, QSPI, touch | as the ST TouchGFX board template | LTDC/DSI, FMC, QUADSPI, I2C1 |
 
 Debug pins of the TouchGFX template (PA1, PA2, PA6, PG12) are unchanged.
@@ -88,12 +91,12 @@ Clocks: 180 MHz; only change vs Test_Lunes: PLLQ = 8 → SDIO 45 MHz (as AMS).
 
 | Task | Stack | Body (`main.c` USER CODE) | Does |
 |---|---|---|---|
-| `defaultTask` | 256 × 4 | `AMS_Algorithms_Task` (10 ms) | Battery stats, telemetry, buttons, REC toggle |
+| `defaultTask` | 512 × 4 | `AMS_Algorithms_Task` (10 ms) | Battery stats, telemetry, buttons, REC toggle |
 | `TouchGFXTask` | 4096 × 4 | TouchGFX | Dashboard; reads the firmware at 20 Hz (never blocks) |
 | `Task_ADC` | 256 × 4 | `AMS_ADC_Task` | 12 V, MCU temperature |
 | `Task_SD_Card` | 512 × 4 | `AMS_Logger_Task` | SD binary log (`YYYYMMDD_HHMMSS.bin`) |
-| `Task_CAN` | 256 × 4 | `AMS_CAN_Task` | Sevcon TPDO1..4, IVT-S |
-| `GPS_Task` | 256 × 4 | `AMS_GPS_Task` | NMEA RMC |
+| `Task_CAN` | 256 × 4 | `AMS_CAN_Task` | Sevcon TPDO1..4 (IVT-S decoding kept, not fitted) |
+| `GPS_Task` | 512 × 4 | `AMS_GPS_Task` | NMEA RMC |
 | `Task_BMS` | 1024 × 4 | `AMS_BMS_Task` (250 ms) | LTC6813, NTCs, **BMS_OK / CHARGE_OK** |
 | `Task_Sim` (USER CODE, only with `FEATURE_SIM_DATA_ENABLE 1`) | 512 × 4 | `AMS_Sim_Task` (10 ms) | Invented session; ADC, GPS and BMS tasks exit, CAN task runs without CAN2 |
 
@@ -198,8 +201,11 @@ Broker and SD log are the real code), 28 cells and 5 NTCs, 12 V, GPS with fix.
    2025 Vref2 bug). Confirm on the bike: warm each NTC, watch its tile move.
    An open NTC now opens BMS_OK after 20 s.
 3. **Cell balancing** (D.3.5.6): none, as in 2025.
-4. **SOC**: placeholder `--`; the IVT-S charge counter is on the POWERTRAIN page.
-5. **Power sign** (IVT-S as mounted).
-6. Dashboard thresholds marked as assumption in `DashboardLimits.hpp`.
-7. Next AMS features when needed: LiveLink, pump, LED_BLINK (D.7.1), contactor
+4. **SOC**: placeholder `--` (no IVT-S charge counter on this bike).
+5. **Battery current / power sign** (Sevcon TPDO3): discharge > 0 assumed;
+   check it on the first run (POWER should be positive when accelerating).
+6. **Sevcon emulator** (`tools/SEVCON_CAN_emulator` in AMS) still sends the
+   vehicle speed in TPDO4: on the bench the INVERTER TEMP shows that value.
+7. Dashboard thresholds marked as assumption in `DashboardLimits.hpp`.
+8. Next AMS features when needed: LiveLink, pump, LED_BLINK (D.7.1), contactor
    inputs, USB recovery (needs a PLLSAI plan that keeps the display clock).

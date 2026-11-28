@@ -3,8 +3,8 @@
  * @brief   Fixed header shown on every page:
  *            - total pack voltage, big (MotoStudent D.7.2: always visible;
  *              "---" in red when the BMS data is not fresh, D.7.2.4),
- *            - status chips: GPS fix, BMS (red = BMS_OK PG10 open), inverter /
- *              IVT-S fresh, BMS fault, REC (SD recording, a button held 1 s),
+ *            - status chips: GPS fix, BMS (red = BMS_OK PG10 open), inverter
+ *              fresh, BMS fault, REC (SD recording, a button held 1 s),
  *              and SIM (amber, left of them) only when the data are invented,
  *            - page dots,
  *            - GPS time (UTC).
@@ -23,7 +23,7 @@
 class HeaderBar : public touchgfx::Container
 {
 public:
-    static const uint8_t PAGE_COUNT = 4;
+    static const uint8_t PAGE_COUNT = 5;
 
     HeaderBar();
 
@@ -40,7 +40,6 @@ private:
         CHIP_GPS,
         CHIP_BMS,
         CHIP_INVERTER,
-        CHIP_IVT,
         CHIP_FAULT,
         CHIP_REC,
         CHIP_COUNT

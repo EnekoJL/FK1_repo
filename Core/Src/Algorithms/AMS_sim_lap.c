@@ -221,10 +221,11 @@ void vd_SimLap_FillPowertrain(const SimLapState_t *p_state, AMS_Powertrain_Data_
     p_pt->i32_inverter_battery_current_mA = (int32_t)lroundf(p_state->f_pack_current_A * 980.0f);   /* its estimate, 2 % low */
     p_pt->i32_motor_temp_cC               = (int32_t)lroundf(p_state->f_motor_temp_C * 100.0f);
     /* TPDO4 */
-    p_pt->i32_ud_mV                   = (int32_t)lroundf(-f_iq_A * 25.0f);
-    p_pt->i32_uq_mV                   = (int32_t)lroundf(f_rpm * 9.0f);                    /* back-EMF ~ speed */
-    p_pt->i16_throttle_percent_x10    = (int16_t)lroundf(p_state->f_throttle * 1000.0f);
-    p_pt->i32_vehicle_speed_kmh_x1000 = (int32_t)lroundf(p_state->f_speed_kmh * 1000.0f);
+    p_pt->i32_ud_mV                = (int32_t)lroundf(-f_iq_A * 25.0f);
+    p_pt->i32_uq_mV                = (int32_t)lroundf(f_rpm * 9.0f);                    /* back-EMF ~ speed */
+    p_pt->i16_throttle_percent_x10 = (int16_t)lroundf(p_state->f_throttle * 1000.0f);
+    /* Heatsink: follows the motor, a bit cooler (no own thermal state) */
+    p_pt->i32_heatsink_temp_cC     = (int32_t)lroundf((25.0f + 0.7f * (p_state->f_motor_temp_C - 24.0f)) * 100.0f);
 }
 
 void vd_SimLap_FillIvt(const SimLapState_t *p_state, int32_t *p_current_mA, int16_t *p_temp_cC, int32_t *p_charge_As)

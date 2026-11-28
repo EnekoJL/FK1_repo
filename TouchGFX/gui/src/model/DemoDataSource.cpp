@@ -84,7 +84,7 @@ int32_t absolute(int32_t value)
 } // namespace
 
 DemoDataSource::DemoDataSource()
-    : tick(0), throttle_percent_x10(0), charge_mAs(0), gpsFixWasValid(true)
+    : tick(0), throttle_percent_x10(0), gpsFixWasValid(true)
 {
     memset(&data, 0, sizeof(data));
     stepPowertrain();
@@ -115,12 +115,12 @@ void DemoDataSource::stepPowertrain()
 
     throttle_percent_x10 += (throttleTarget - throttle_percent_x10) / 6;
     powertrain.i32_inverter_rpm = rpm;
-    powertrain.i32_vehicle_speed_kmh_x1000 = rpm * 24;          // single ratio: 6800 rpm ~ 163 km/h
     powertrain.i16_throttle_percent_x10 = (int16_t)throttle_percent_x10;
     powertrain.i32_torque_demand_mNm = throttle_percent_x10 * 60;  // 100 % -> 60 Nm
     powertrain.i32_actual_torque_mNm += (powertrain.i32_torque_demand_mNm - powertrain.i32_actual_torque_mNm) / 5;
     powertrain.i32_motor_current_rms_mA = absolute(powertrain.i32_actual_torque_mNm) * 100 / 22;  // Kt 0.22 Nm/A
     powertrain.i32_motor_temp_cC = 6500 + triangle(tick, 90 * TICKS_PER_SECOND, 5300);  // 65..118 degC
+    powertrain.i32_heatsink_temp_cC = 4500 + triangle(tick, 110 * TICKS_PER_SECOND, 4000);  // 45..85 degC: derating red
 
     // Field-oriented control: Iq makes the torque, Id < 0 weakens the field above 4500 rpm.
     powertrain.i32_target_iq_mA = powertrain.i32_torque_demand_mNm * 100 / 22;
@@ -139,17 +139,11 @@ void DemoDataSource::stepBattery()
 
     const int32_t cellOpen_mV = 3980 - triangle(tick, 120 * TICKS_PER_SECOND, 200);  // 3.78..3.98 V: regen stays < 4.2 V
     const int32_t packOpen_mV = cellOpen_mV * DASHBOARD_CELL_COUNT;
-    const int32_t current_mA = (int32_t)(-electrical_W * 1000000 / packOpen_mV);  // negative = discharge
-    const int32_t packLoaded_mV = packOpen_mV + current_mA * PACK_RESISTANCE_mOhm / 1000;
+    const int32_t current_mA = (int32_t)(electrical_W * 1000000 / packOpen_mV);  // positive = discharge
+    const int32_t packLoaded_mV = packOpen_mV - current_mA * PACK_RESISTANCE_mOhm / 1000;
 
-    data.pack_current.i32_pack_current_mA = current_mA;
-    data.pack_current.i16_sensor_temp_cC = (int16_t)(2800 + triangle(tick, 60 * TICKS_PER_SECOND, 500));
-    data.pack_current.b_result_invalid = false;
-    charge_mAs += current_mA / (int32_t)TICKS_PER_SECOND;
-    data.pack_current.i32_charge_As = (int32_t)(charge_mAs / 1000);
-    data.pack_current.ui32_frames_lost = tick / (75 * TICKS_PER_SECOND);
-    data.powertrain.ui32_battery_voltage_mV = (uint32_t)(packLoaded_mV - 300);
-    data.powertrain.i32_inverter_battery_current_mA = -current_mA * 98 / 100;
+    data.powertrain.ui32_battery_voltage_mV = (uint32_t)(packLoaded_mV - 300);   // cable drop
+    data.powertrain.i32_inverter_battery_current_mA = current_mA;
 
     if (tick % BMS_PERIOD_TICKS != 0)
     {
@@ -263,7 +257,7 @@ void DemoDataSource::stepGps()
     gps.ui8_hour = (uint8_t)((seconds / 3600u) % 24u);
     gps.ui8_minute = (uint8_t)((seconds / 60u) % 60u);
     gps.ui8_second = (uint8_t)(seconds % 60u);
-    gps.i32_vel_kmh_x1000 = data.powertrain.i32_vehicle_speed_kmh_x1000 / 1000 * 1003;  // slightly off the wheel speed
+    gps.i32_vel_kmh_x1000 = data.powertrain.i32_inverter_rpm * 24;   // single ratio: 6800 rpm ~ 163 km/h
     const uint32_t phase = tick % (50 * TICKS_PER_SECOND);
     gps.b_fix_valid = !(phase >= 40 * TICKS_PER_SECOND && phase < 44 * TICKS_PER_SECOND);  // 4 s outage
     if (gpsFixWasValid && !gps.b_fix_valid)
@@ -313,22 +307,20 @@ void DemoDataSource::stepFreshness()
     fresh.b_adc_data_fresh = true;
     fresh.b_vehicle_data_fresh = true;
     fresh.b_gps_data_fresh = true;
-    fresh.b_pack_current_fresh = true;
 
     const uint32_t phase = tick % STALE_WINDOW_TICKS;
     if (phase < STALE_START_TICK || phase >= STALE_START_TICK + STALE_DURATION_TICKS)
     {
         return;
     }
-    // One domain per 20 s window, in turn; the 7th window has none stale.
-    switch ((tick / STALE_WINDOW_TICKS) % 7)
+    // One domain per 20 s window, in turn; the 6th window has none stale.
+    switch ((tick / STALE_WINDOW_TICKS) % 6)
     {
     case 0: fresh.b_powertrain_data_fresh = false; break;
     case 1: fresh.b_bms_data_fresh = false; break;
     case 2: fresh.b_adc_data_fresh = false; break;
     case 3: fresh.b_vehicle_data_fresh = false; break;
     case 4: fresh.b_gps_data_fresh = false; break;
-    case 5: fresh.b_pack_current_fresh = false; break;
     default: break;
     }
 }

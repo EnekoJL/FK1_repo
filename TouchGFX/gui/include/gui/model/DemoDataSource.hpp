@@ -6,7 +6,7 @@
  *          One step per GUI tick (60 Hz). Simulated lap of ~21 s, repeated:
  *            - accelerations and braking (rpm 1500..6800, through the red zone),
  *              throttle with regen, torque, Id / Iq, Ud / Uq, motor current,
- *              pack current / sag, IVT-S charge counter,
+ *              battery current / sag (Sevcon), heatsink up to the derating red,
  *            - slow drift of pack voltage, temperatures, 12 V,
  *            - cell #7 sags under load (amber / red), pack NTC #3 runs hot,
  *              pack NTC #5 reads open for a while ("---"),
@@ -37,7 +37,6 @@ private:
     DashboardData_t data;
     uint32_t tick;
     int32_t throttle_percent_x10;  // smoothed throttle
-    int64_t charge_mAs;            // IVT-S charge counter, before rounding to As
     bool gpsFixWasValid;
 
     void stepPowertrain();

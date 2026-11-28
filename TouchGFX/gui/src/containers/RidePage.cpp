@@ -60,6 +60,9 @@ void RidePage::setup()
     setupLabel(motorTempLabel, T_LBL_MOTOR_TEMP, RIGHT_COLUMN_X, 100, 154, RGB_LABEL);
     motorTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 124, 154, 42, RGB_TEXT);
     add(motorTempText);
+    setupLabel(heatsinkTempLabel, T_LBL_INV_TEMP, RIGHT_COLUMN_X, 192, 154, RGB_LABEL);
+    heatsinkTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 216, 154, 42, RGB_TEXT);
+    add(heatsinkTempText);
 
     setupLabel(torqueLabel, T_LBL_TORQUE, MARGIN, 382, 80, RGB_LABEL);
     torqueBar.setup(TORQUE_BAR_X, TORQUE_BAR_Y, TORQUE_BAR_WIDTH, TORQUE_BAR_HEIGHT, Bar::HORIZONTAL,
@@ -76,6 +79,8 @@ void RidePage::setup()
 
     setupShiftFrame();
     showPowertrainStale();
+    speedText.showDashes();
+    speedText.setRgb(RGB_STALE);
     powerText.showDashes();
 }
 
@@ -96,7 +101,23 @@ void RidePage::setupShiftFrame()
 void RidePage::update(const DashboardData_t& data)
 {
     updatePowertrain(data);
+    updateSpeed(data);
     updatePower(data);
+}
+
+/** Speed = GPS ground speed (the Sevcon no longer sends one); "---" without fix. */
+void RidePage::updateSpeed(const DashboardData_t& data)
+{
+    if (data.fresh.b_gps_data_fresh && data.gps.b_fix_valid)
+    {
+        speedText.showNumber(data.gps.i32_vel_kmh_x1000, 1000, 0, "");
+        speedText.setRgb(RGB_TEXT);
+    }
+    else
+    {
+        speedText.showDashes();
+        speedText.setRgb(RGB_STALE);
+    }
 }
 
 void RidePage::updatePowertrain(const DashboardData_t& data)
@@ -111,16 +132,17 @@ void RidePage::updatePowertrain(const DashboardData_t& data)
     gauge.setStale(false);
     gauge.setTargetRpm(powertrain.i32_inverter_rpm);
 
-    speedText.showNumber(powertrain.i32_vehicle_speed_kmh_x1000, 1000, 0, "");
-    speedText.setRgb(RGB_TEXT);
-
     const int32_t throttle = powertrain.i16_throttle_percent_x10;
     throttleBar.setValue(throttle, RGB_ACCENT, RGB_REGEN);
     throttleText.showNumber(throttle, 10, 0, " %");
     throttleText.setRgb(throttle < 0 ? RGB_REGEN : RGB_TEXT);
 
     updateTorque(powertrain);
+    updateTemperatures(powertrain);
+}
 
+void RidePage::updateTemperatures(const DashboardPowertrain_t& powertrain)
+{
     if (DashboardFormat::isTempValid(powertrain.i32_motor_temp_cC))
     {
         motorTempText.showNumber(powertrain.i32_motor_temp_cC, 100, 0, " °C");
@@ -131,6 +153,16 @@ void RidePage::updatePowertrain(const DashboardData_t& data)
         motorTempText.showDashes();
         motorTempText.setRgb(RGB_STALE);
     }
+    if (DashboardFormat::isTempValid(powertrain.i32_heatsink_temp_cC))
+    {
+        heatsinkTempText.showNumber(powertrain.i32_heatsink_temp_cC, 100, 0, " °C");
+        heatsinkTempText.setRgb(DashboardFormat::rgbForHeatsinkTemp(powertrain.i32_heatsink_temp_cC));
+    }
+    else
+    {
+        heatsinkTempText.showDashes();
+        heatsinkTempText.setRgb(RGB_STALE);
+    }
 }
 
 void RidePage::showPowertrainStale()
@@ -139,8 +171,6 @@ void RidePage::showPowertrainStale()
     gauge.setStale(true);
     rpmText.showDashes();
     rpmText.setRgb(RGB_STALE);
-    speedText.showDashes();
-    speedText.setRgb(RGB_STALE);
     throttleBar.clear();
     throttleText.showDashes();
     throttleText.setRgb(RGB_STALE);
@@ -154,6 +184,8 @@ void RidePage::showPowertrainStale()
     torqueText.setRgb(RGB_STALE);
     motorTempText.showDashes();
     motorTempText.setRgb(RGB_STALE);
+    heatsinkTempText.showDashes();
+    heatsinkTempText.setRgb(RGB_STALE);
     setShiftFrame(false);
 }
 

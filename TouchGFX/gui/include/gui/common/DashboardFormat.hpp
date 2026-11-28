@@ -32,8 +32,10 @@ void fixedPoint(char* out, uint16_t size, int32_t value, int32_t divisor, uint8_
 bool isTempValid(int32_t temp_cC);
 
 /**
- * Pack power = BMS pack voltage x IVT-S current, in W (sign as the IVT-S
- * sends the current). Returns false when either input is stale or invalid.
+ * Battery power = DC bus voltage x battery current, both from the Sevcon
+ * (TPDO3, same frame), in W; discharge > 0 if the Sevcon sends discharge
+ * current as positive (sign to confirm on the bike). False when the
+ * powertrain data is stale.
  */
 bool computePackPower_W(const DashboardData_t& data, int32_t& power_W);
 
@@ -46,6 +48,7 @@ void coordinate(char* out, uint16_t size, int32_t value_udeg, bool isLatitude);
 /* Colour (0xRRGGBB) for a value, by the thresholds in DashboardLimits.hpp */
 uint32_t rgbForRpm(int32_t rpm);
 uint32_t rgbForMotorTemp(int32_t temp_cC);
+uint32_t rgbForHeatsinkTemp(int32_t temp_cC);
 uint32_t rgbForCellVoltage(int32_t cell_mV);
 uint32_t rgbForCellTemp(int32_t temp_cC);
 uint32_t rgbForPackVoltage(int32_t pack_mV);

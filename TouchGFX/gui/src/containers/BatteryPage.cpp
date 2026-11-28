@@ -177,9 +177,10 @@ void BatteryPage::updatePack(const DashboardData_t& data)
         showDashes(packVoltageText);
     }
 
-    if (data.fresh.b_pack_current_fresh && !data.pack_current.b_result_invalid)
+    // Battery current as the Sevcon measures it (no IVT-S on this bike)
+    if (data.fresh.b_powertrain_data_fresh)
     {
-        currentText.showNumber(data.pack_current.i32_pack_current_mA, 1000, 1, " A");
+        currentText.showNumber(data.powertrain.i32_inverter_battery_current_mA, 1000, 1, " A");
         currentText.setRgb(RGB_TEXT);
     }
     else

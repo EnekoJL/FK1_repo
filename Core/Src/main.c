@@ -94,7 +94,7 @@ SDRAM_HandleTypeDef hsdram1;
 osThreadId_t defaultTaskHandle;
 const osThreadAttr_t defaultTask_attributes = {
   .name = "defaultTask",
-  .stack_size = 256 * 4,
+  .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for TouchGFXTask */
@@ -129,7 +129,7 @@ const osThreadAttr_t Task_CAN_attributes = {
 osThreadId_t GPS_TaskHandle;
 const osThreadAttr_t GPS_Task_attributes = {
   .name = "GPS_Task",
-  .stack_size = 256 * 4,
+  .stack_size = 512 * 4,
   .priority = (osPriority_t) osPriorityNormal,
 };
 /* Definitions for Task_BMS */
@@ -797,12 +797,19 @@ static void MX_LTDC_Init(void)
   if (lcd_is_OTM8009A)
   {
     OTM8009A_Init(OTM8009A_FORMAT_RBG565, OTM8009A_ORIENTATION_PORTRAIT);
+#if DISPLAY_ROTATE_180
+    /* Mounted upside down: let the panel scan its memory mirrored in X and Y (main.h) */
+    HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_MADCTR, DISPLAY_MADCTL_ROTATE_180);
+#endif
 
     HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, OTM8009A_CMD_DISPOFF, 0x00);
   }
   else
   {
     NT35510_Init(NT35510_FORMAT_RBG565, NT35510_ORIENTATION_PORTRAIT);
+#if DISPLAY_ROTATE_180
+    HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, NT35510_CMD_MADCTL, DISPLAY_MADCTL_ROTATE_180);
+#endif
 
     HAL_DSI_ShortWrite(&hdsi, 0, DSI_DCS_SHORT_PKT_WRITE_P1, NT35510_CMD_DISPOFF, 0x00);
   }
@@ -1431,7 +1438,11 @@ void GPS_Start_Task(void *argument)
 {
   /* USER CODE BEGIN GPS_Start_Task */
   #if AMS_RUN_GPS_TASK   /* off in simulation: AMS_Sim_Task owns the GPS domain */
-  vd_GPS_Task_Init(&huart6);   /* USART6 PC6/PC7, DMA2 Stream1 */
+  #if GPS_UART_SELECT == 3
+  vd_GPS_Task_Init(&huart3);   /* USART3 = ST-LINK VCP: GPS emulator on the PC, IT reception */
+  #else
+  vd_GPS_Task_Init(&huart6);   /* USART6 PC6/PC7: GPS module, DMA2 Stream1 */
+  #endif
   vd_GPS_Manager_TaskProcess();
   #else
   osThreadExit();

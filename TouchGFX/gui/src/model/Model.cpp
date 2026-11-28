@@ -54,6 +54,7 @@ void Model::pollAuxButton()
 void Model::setDashboardData(const DashboardData_t& data)
 {
     dashboardData = data;
+    peakTracker.update(dashboardData);   // extremes since power-on (MAX page)
     if (modelListener != 0)
     {
         modelListener->dashboardDataChanged(dashboardData);

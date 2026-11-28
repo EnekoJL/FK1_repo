@@ -41,9 +41,6 @@
       <Text Id="CHIP_INV" Alignment="Center" TypographyId="Chip">
         <Translation Language="GB">INV</Translation>
       </Text>
-      <Text Id="CHIP_IVT" Alignment="Center" TypographyId="Chip">
-        <Translation Language="GB">IVT</Translation>
-      </Text>
       <Text Id="CHIP_FAULT" Alignment="Center" TypographyId="Chip">
         <Translation Language="GB">FAULT</Translation>
       </Text>
@@ -116,9 +113,6 @@
       <Text Id="LBL_MCU" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">MCU TEMP</Translation>
       </Text>
-      <Text Id="LBL_IVT_SHUNT" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">IVT-S SHUNT TEMP</Translation>
-      </Text>
       <Text Id="LBL_GPS" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">GPS</Translation>
       </Text>
@@ -176,15 +170,6 @@
       <Text Id="LBL_TORQUE_ACTUAL" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">TORQUE ACTUAL</Translation>
       </Text>
-      <Text Id="LBL_IVT_CURRENT" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">IVT-S CURRENT</Translation>
-      </Text>
-      <Text Id="LBL_IVT_CHARGE" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">IVT-S CHARGE</Translation>
-      </Text>
-      <Text Id="LBL_IVT_LOST" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">IVT-S LOST FRAMES</Translation>
-      </Text>
       <Text Id="LBL_SD" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">SD LOGGER</Translation>
       </Text>
@@ -205,6 +190,69 @@
       </Text>
       <Text Id="LBL_GPS_LOST" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">FIX LOSSES</Translation>
+      </Text>
+      <Text Id="LBL_INV_TEMP" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">INVERTER TEMP</Translation>
+      </Text>
+      <Text Id="LBL_MAX_PACK_V" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">PACK V MAX</Translation>
+      </Text>
+      <Text Id="LBL_MIN_PACK_V" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">PACK V MIN</Translation>
+      </Text>
+      <Text Id="LBL_MAX_CELL" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL MAX</Translation>
+      </Text>
+      <Text Id="LBL_MIN_CELL" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL MIN</Translation>
+      </Text>
+      <Text Id="LBL_MAX_PACK_TEMP" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">PACK TEMP MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_MOTOR_TEMP" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MOTOR TEMP MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_INV_TEMP" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">INVERTER TEMP MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_CELL_DELTA" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL DELTA MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_SPEED" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">SPEED MAX (GPS)</Translation>
+      </Text>
+      <Text Id="LBL_MAX_RPM" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">RPM MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_TORQUE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">TORQUE MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_MOTOR_I" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MOTOR I RMS MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_BATT_I" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">BATTERY I MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_REGEN_I" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">REGEN I MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_POWER" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">POWER MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_REGEN_P" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">REGEN POWER MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_ID" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">|Id| MAX</Translation>
+      </Text>
+      <Text Id="LBL_MAX_IQ" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">|Iq| MAX</Translation>
+      </Text>
+      <Text Id="LBL_MIN_12V" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">12 V MIN</Translation>
+      </Text>
+      <Text Id="LBL_BMS_OPENS" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">BMS_OK OPENED</Translation>
       </Text>
     </TextGroup>
   </Texts>

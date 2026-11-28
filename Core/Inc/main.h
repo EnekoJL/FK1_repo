@@ -115,6 +115,16 @@ void Error_Handler(void);
 /* USER CODE BEGIN Private defines */
 
 /**
+ * @brief  The dashboard is mounted upside down on the bike.
+ *         1 = image turned 180 deg by the LCD controller itself (MADCTL
+ *         MX | MY after the panel init in main.c, no CPU / GPU cost) and the
+ *         touch coordinates mirrored to match. 0 = normal (DISCO on the desk).
+ *         The PC simulator is never rotated.
+ */
+#define DISPLAY_ROTATE_180  1
+#define DISPLAY_MADCTL_ROTATE_180  0xC0u   /* MY | MX, portrait (MV = 0), same bits on OTM8009A and NT35510 */
+
+/**
  * @brief  LCD Display OTM8009A ID
  */
 #define LCD_ID ((uint32_t)0)

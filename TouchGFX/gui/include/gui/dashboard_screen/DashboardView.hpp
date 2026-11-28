@@ -9,10 +9,12 @@
 #include <gui/containers/BatteryPage.hpp>
 #include <gui/containers/PowertrainPage.hpp>
 #include <gui/containers/SystemPage.hpp>
+#include <gui/containers/StatsPage.hpp>
 
 /**
  * The only screen: a fixed HeaderBar on top and a SwipeContainer with the
- * pages RIDE, BATTERY, POWERTRAIN and SYSTEM. Only the visible page is updated.
+ * pages RIDE, BATTERY, POWERTRAIN, SYSTEM and MAX (extremes since power-on).
+ * Only the visible page is updated.
  * Page change: Aux button PG14 short press (Model -> goNextPage(), wraps),
  * the keys 'd' / 'a' in the simulator, or swipe.
  */
@@ -36,7 +38,8 @@ protected:
         PAGE_RIDE = 0,
         PAGE_BATTERY = 1,
         PAGE_POWERTRAIN = 2,
-        PAGE_SYSTEM = 3
+        PAGE_SYSTEM = 3,
+        PAGE_STATS = 4
     };
 
     /** CanvasWidgetRenderer buffer (Designer only adds one for screens with
@@ -50,6 +53,7 @@ protected:
     BatteryPage batteryPage;
     PowertrainPage powertrainPage;
     SystemPage systemPage;
+    StatsPage statsPage;
     uint8_t shownPage;
 
     void updateVisiblePage(const DashboardData_t& data);

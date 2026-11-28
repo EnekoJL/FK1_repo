@@ -12,21 +12,22 @@ stops the SD recording.
 
 ## Screens
 
-One screen (`Dashboard`) = fixed header + 4 pages in a `SwipeContainer`.
+One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
 
 | Page | Content |
 |---|---|
-| Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / IVT / FAULT / REC · page dots · GPS time (UTC) |
-| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · speed · throttle with regen zone · torque actual (bar) vs demand (white marker) · power · motor temperature |
-| 2. BATTERY | Pack V, IVT-S current, power, SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
-| 3. POWERTRAIN | CAN data. Inverter: Id / Iq target and actual, Ud / Uq, motor RMS current, motor temperature, DC bus voltage, battery current, torque demand / actual. IVT-S: current, charge counter (Ah), shunt temperature, lost frames |
+| Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / FAULT / REC (+ SIM with invented data) · page dots · GPS time (UTC) |
+| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle with regen zone · torque actual (bar) vs demand (white marker) · power · motor temperature · **inverter heatsink temperature** (red ≥ 80 °C = Sevcon derating) |
+| 2. BATTERY | Pack V, battery current and power (Sevcon), SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
+| 3. POWERTRAIN | CAN data from the Sevcon: Id / Iq target and actual, Ud / Uq, motor RMS current, motor temperature, DC bus voltage, battery current, torque demand / actual, heatsink temperature, power, throttle |
 | 4. SYSTEM | 12 V battery (PB1), MCU temperature, SD logger (OFF / NO CARD / REC), SD write errors / dropped records, Aux button hint · GPS: fix, speed, UTC time and date, latitude / longitude, fix losses |
+| 5. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box): pack V max / min, cell max / min (cell #), pack temperature max (NTC #), motor and inverter temperature max, cell delta max, GPS speed max, rpm max, torque max, motor RMS current max, battery current max, regen current max, power max, regen power max, largest \|Id\| and \|Iq\| (sign kept), 12 V min, how many times BMS_OK opened. `---` = not seen yet; same colours as the live values. Reset = power-cycle |
 
-| RIDE | BATTERY | POWERTRAIN | SYSTEM |
+| RIDE (inverter temp red) | BATTERY | POWERTRAIN | SYSTEM |
 |---|---|---|---|
 | ![RIDE](img/ride.png) | ![BATTERY](img/battery.png) | ![POWERTRAIN](img/powertrain.png) | ![SYSTEM](img/system_rec.png) |
-| **Inverter data stale** | **BMS data stale** | **BMS_OK open (PG10 LOW)** | **REC requested, no SD card** |
-| ![RIDE stale](img/ride_powertrain_stale.png) | ![BATTERY stale](img/battery_bms_stale.png) | ![BMS OPEN](img/battery_safety_open.png) | ![SYSTEM wait](img/system_wait.png) |
+| **MAX** | **MAX after a BMS_OK opening** | **Inverter data stale** | |
+| ![MAX](img/max.png) | ![MAX BMS opened](img/max_bms_opened.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | |
 
 ### Chips in the header
 
@@ -34,13 +35,13 @@ One screen (`Dashboard`) = fixed header + 4 pages in a `SwipeContainer`.
 |---|---|---|---|---|
 | GPS | fix | no fix | — | GPS data stale |
 | BMS | BMS data fresh and BMS_OK HIGH | — | **BMS_OK (PG10) LOW**: safety loop open | BMS data stale (and BMS_OK HIGH) |
-| INV / IVT | data fresh | IVT: result invalid | — | stale |
+| INV | Sevcon data fresh | — | — | stale |
 | FAULT | — | — | `ui32_fault_flags != 0` | no fault |
 | REC | — | **blinking**: recording requested, logger not running (no / bad card) | recording | off |
 
 ### Navigation: Aux button (PG14)
 
-* **Short press** → next page (after SYSTEM comes RIDE again).
+* **Short press** → next page (after MAX comes RIDE again).
 * **Hold 1 s** → start / stop SD recording (REC chip, SYSTEM page).
 * Simulator: keys **D** (next) / **A** (previous). Swipe also works, but it
   is not needed on the bike (gloves).
@@ -54,6 +55,11 @@ classifies it (`AMS_button_press`, 1 s), posts a short press to
 
 TouchGFX 4.27.0, canvas 800 × 480 landscape (panel 480 × 800 rotated),
 **RGB565 16 bpp**, software vector rendering + DMA2D.
+
+**Mounted upside down on the bike:** `DISPLAY_ROTATE_180` in `Core/Inc/main.h`
+(default 1) makes the LCD controller turn the image 180° (MADCTL MY | MX after
+the panel init in `main.c`, no CPU cost) and mirrors the touch. Set it to 0 to
+see the DISCO the right way up on the desk. The simulator is never rotated.
 
 1. After changing `Testing_FK1.touchgfx` or `assets/` (texts, fonts):
    `C:\TouchGFX\4.27.0\designer\tgfx.exe generate -p C:\TouchGFXProjects\Testing_FK1\TouchGFX\Testing_FK1.touchgfx`
@@ -77,9 +83,10 @@ Hand-written GUI code is in `gui/`, texts and fonts in `assets/`.
 | `gui/*/model/DashboardAdapter.*` | Target only: `AMS_Data_t` (+ BMS_OK, logger, Aux button) → `DashboardData_t`, never blocks |
 | `gui/include/gui/model/DashboardLimits.hpp` | Every threshold / scale, with its source |
 | `gui/*/model/DemoDataSource.*` | Deterministic demo data (simulator) |
+| `gui/*/model/PeakTracker.*` | Extremes since power-on for the MAX page (`DashboardData_t.peaks`), fed by `Model::setDashboardData()` |
 | `gui/*/model/Model.*`, `ModelListener.hpp` | `tick()`: demo or firmware at 20 Hz, Aux button → page; `setDashboardData()` |
 | `gui/*/dashboard_screen/DashboardView.*`, `DashboardPresenter.*` | Screen: header + `SwipeContainer`, canvas buffer, keys |
-| `gui/*/containers/HeaderBar.*`, `RidePage.*`, `BatteryPage.*`, `PowertrainPage.*`, `SystemPage.*` | Header and pages |
+| `gui/*/containers/HeaderBar.*`, `RidePage.*`, `BatteryPage.*`, `PowertrainPage.*`, `SystemPage.*`, `StatsPage.*` (MAX) | Header and pages |
 | `gui/*/containers/RpmGauge.*` | Rev counter (canvas `Circle` + `Line`, no images) |
 | `gui/*/common/ValueText.*`, `Bar.*`, `DashboardFormat.*`, `DashboardStyle.hpp` | Widgets and presentation rules |
 
@@ -94,8 +101,7 @@ copies field by field; names are the same on both sides.
 
 | `DashboardData_t` | Source |
 |---|---|
-| `powertrain.*` (rpm, speed, throttle, torque demand / actual, motor I RMS, motor temp, DC bus V, battery I, Id / Iq target and actual, Ud / Uq) | `AMS_Data_t.powertrain` (Sevcon TPDO1..4) |
-| `pack_current.*` (current, charge As, shunt temp, lost frames, result invalid) | `AMS_Data_t.pack_current` (IVT-S) |
+| `powertrain.*` (rpm, throttle, torque demand / actual, motor I RMS, motor temp, **heatsink temp** (TPDO4 `0x5100 4`), DC bus V, battery I, Id / Iq target and actual, Ud / Uq) | `AMS_Data_t.powertrain` (Sevcon TPDO1..4) |
 | `bms.*` (pack V, SOC placeholder, fault flags, PEC errors, cell stats, 28 cells, 5 NTCs) | `AMS_Data_t.bms` |
 | `thermal.*` | `AMS_Data_t.battery_stats.thermal` |
 | `sensors.i32_mcu_temp_cC` / `sensors.ui32_battery_12v_mV` | `AMS_Data_t.sensors` / `AMS_Data_t.vehicle` |
@@ -104,6 +110,7 @@ copies field by field; names are the same on both sides.
 | `system.b_record_armed` / `b_recording` | `b_UiEvents_IsRecordArmed()` / `b_Logger_IsRecording()` |
 | `system.ui8_sd_write_errors` / `ui32_sd_dropped_records` | `ui8_Logger_GetWriteErrors()` / `ui32_Logger_GetDroppedRecords()` |
 | `fresh.*` | `AMS_Data_t.safety` (Broker freshness) |
+| `peaks.*` | **Not from the firmware**: `PeakTracker` in the GUI, from each snapshot (20 Hz on the board: a spike shorter than 50 ms can be missed) |
 
 The Broker is read with `b_Broker_TryGet_AllData()` (try-lock, timeout 0): a
 domain whose mutex is busy keeps its last copy for one frame, the freshness
@@ -116,12 +123,15 @@ and the fault bits match the firmware.
 * **Stale domain → `---`** in the dim colour, never the last value. Pack
   voltage `---` in **red** (D.7.2.4).
 * **NTC = −27315 cC** (open / short) → `---`.
-* **IVT-S `b_result_invalid`** → current and power `---`, IVT chip amber.
 * **BMS OK (PG10)** is shown even with stale BMS data: it is the level of the
   pin, always current.
-* Power = BMS pack voltage × IVT-S current (IVT-S sign as mounted).
+* No IVT-S on this bike (2026-11-28): battery current and power come from the
+  Sevcon (TPDO3). Power = Sevcon DC bus voltage × Sevcon battery current;
+  discharge > 0 assumed (**sign to confirm on the bike**).
 * Cell / NTC numbers are 1-based (`#7` = id 6).
 * GPS speed and position are `---` without fix.
+* RIDE speed = GPS ground speed only: the Sevcon TPDO4 bytes 6–7 carry the
+  heatsink temperature now (AMS `957d9c1`), not the vehicle speed.
 
 ## Thresholds (`DashboardLimits.hpp`)
 
@@ -131,6 +141,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 |---|---|---|
 | RPM amber / red / scale | 4500 / 6000 / 7000 rpm | Motor guide §3.1 |
 | Motor temperature amber / red | 110 / 130 °C | 130 °C motor guide; 110 °C **assumption** |
+| Inverter heatsink amber / red | 70 / 80 °C | 80 °C = Sevcon derating (team, 2026-11-28); 70 °C **assumption** |
 | Torque bar | −50 … 100 Nm | 100 Nm motor guide; −50 Nm **assumption** |
 | Cell red / amber | ≤ 2.50 or ≥ 4.25 V / < 3.0 or > 4.2 V | BAK 50D2 datasheet (**check the 2025 pack cell**) |
 | Cell temperature amber / red | ≥ 45 / ≥ 60 °C | BAK Tcm / Tdm |
@@ -140,7 +151,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 
 Only the visible page is updated; texts redraw only when the shown text or
 colour changes; the gauge arc invalidates only the changed slice; no images.
-Target image: RAM 40.4 %, internal flash 14.3 %, QSPI 49 KB. **Frame rate not
+Target image: RAM 41.9 %, internal flash 14.4 %, QSPI 49 KB. **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 
@@ -149,5 +160,5 @@ scope).
 ~21 s lap repeated (red zone, regen braking, hairpin); cell #7 sags under load;
 NTC #3 runs hot, NTC #5 reads open 5 s every 40 s; GPS loses fix 4 s every
 50 s; every 20 s one domain goes stale for 3 s (powertrain, BMS, ADC, vehicle,
-GPS, pack current, none); SD: off → waiting for card (5–8 s) → REC (8–50 s)
+GPS, none); heatsink 45–85 °C over 110 s (red from 80 °C); SD: off → waiting for card (5–8 s) → REC (8–50 s)
 every 60 s; BMS_OK opens 6 s every 90 s (70–76 s).

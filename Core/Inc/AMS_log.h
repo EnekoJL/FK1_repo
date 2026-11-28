@@ -15,6 +15,8 @@
  *          with or without LiveLink. Same rate rule as before: never more than
  *          1 Hz from a real-time loop.
  *
+ *          Testing_FK1: AMS_CONSOLE_ENABLE (default 0) silences both.
+ *
  *          Host tests (TEST defined) map both to printf, so modules keep their
  *          tests without a console mock.
  */
@@ -27,12 +29,24 @@
 #define AMS_LOG_ERROR(...)  ((void)printf(__VA_ARGS__))
 #else
 #include "Middleware/AMS_Console.h"
-#if defined(DEBUG)
+/* Testing_FK1: master switch of the serial console (USART3). 0 = nothing is
+ * printed in any build (calls compile to nothing, arguments still
+ * type-checked). Set it to 1, or build with -DAMS_CONSOLE_ENABLE=1, to get
+ * the lines back while developing. */
+#ifndef AMS_CONSOLE_ENABLE
+#define AMS_CONSOLE_ENABLE  0
+#endif
+#define AMS_LOG_OFF_(...)   do { if (0) { vd_Console_Log(__VA_ARGS__); } } while (0)
+#if AMS_CONSOLE_ENABLE && defined(DEBUG)
 #define AMS_LOG(...)        vd_Console_Log(__VA_ARGS__)
 #else
-#define AMS_LOG(...)        do { if (0) { vd_Console_Log(__VA_ARGS__); } } while (0)
+#define AMS_LOG(...)        AMS_LOG_OFF_(__VA_ARGS__)
 #endif
+#if AMS_CONSOLE_ENABLE
 #define AMS_LOG_ERROR(...)  vd_Console_Log(__VA_ARGS__)
+#else
+#define AMS_LOG_ERROR(...)  AMS_LOG_OFF_(__VA_ARGS__)
+#endif
 #endif
 
 #endif /* AMS_LOG_H_ */

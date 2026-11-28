@@ -80,7 +80,8 @@ bool b_SimCan_EncodeSevcon(uint32_t ui32_id, const AMS_Powertrain_Data_t *p_pt,
             prv_write_le16(&aui8_out[0], prv_i16_milli_to_16th(p_pt->i32_ud_mV));
             prv_write_le16(&aui8_out[2], prv_i16_milli_to_16th(p_pt->i32_uq_mV));
             prv_write_le16(&aui8_out[4], prv_i16_throttle_to_q15(p_pt->i16_throttle_percent_x10));
-            prv_write_le16(&aui8_out[6], prv_i16_milli_to_16th(p_pt->i32_vehicle_speed_kmh_x1000));
+            /* Heatsink temperature: 1/16 degC on the wire (cC * 16 / 100 = cC * 4 / 25) */
+            prv_write_le16(&aui8_out[6], prv_i16_saturate(prv_i32_div_round(p_pt->i32_heatsink_temp_cC * 4, 25)));
             return true;
         default:
             return false;

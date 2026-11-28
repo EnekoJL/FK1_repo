@@ -16,7 +16,7 @@ const int16_t CHIP_WIDTH = 54;
 const int16_t CHIP_HEIGHT = 28;
 const int16_t CHIP_STEP = 58;
 const int16_t SIM_CHIP_X = CHIP_X - CHIP_STEP;  // left of GPS, right of the pack voltage text
-const int16_t DOT_X = 606;
+const int16_t DOT_X = 562;   // 5 dots end before the time (TIME_X)
 const int16_t DOT_STEP = 14;
 const int16_t DOT_RADIUS = 5;
 const int16_t TIME_X = 660;
@@ -55,7 +55,7 @@ void HeaderBar::setup()
 
 void HeaderBar::setupChips()
 {
-    static const TypedTextId CHIP_TEXT_IDS[CHIP_COUNT] = { T_CHIP_GPS, T_CHIP_BMS, T_CHIP_INV, T_CHIP_IVT, T_CHIP_FAULT, T_CHIP_REC };
+    static const TypedTextId CHIP_TEXT_IDS[CHIP_COUNT] = { T_CHIP_GPS, T_CHIP_BMS, T_CHIP_INV, T_CHIP_FAULT, T_CHIP_REC };
     for (int i = 0; i < CHIP_COUNT; i++)
     {
         const int16_t x = CHIP_X + i * CHIP_STEP;
@@ -147,13 +147,6 @@ void HeaderBar::updateChips(const DashboardData_t& data)
     }
     setChip(CHIP_BMS, bms);
     setChip(CHIP_INVERTER, data.fresh.b_powertrain_data_fresh ? CHIP_GOOD : CHIP_OFF);
-
-    ChipState ivt = CHIP_OFF;
-    if (data.fresh.b_pack_current_fresh)
-    {
-        ivt = data.pack_current.b_result_invalid ? CHIP_WARNING : CHIP_GOOD;
-    }
-    setChip(CHIP_IVT, ivt);
 
     if (simChipBox.isVisible() != data.system.b_sim_data)
     {

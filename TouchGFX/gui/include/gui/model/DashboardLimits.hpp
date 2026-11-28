@@ -18,6 +18,10 @@
 #define DASH_MOTOR_TEMP_MAX_cC     13000   /* red                                        */
 #define DASH_MOTOR_TEMP_WARN_cC    11000   /* amber. ASSUMPTION: 20 degC below the max   */
 
+/* Inverter heatsink temperature (Sevcon TPDO4, 0x5100 4) */
+#define DASH_HEATSINK_TEMP_MAX_cC   8000   /* red: the Sevcon starts derating (team)     */
+#define DASH_HEATSINK_TEMP_WARN_cC  7000   /* amber. ASSUMPTION: 10 degC below derating  */
+
 /* --- Motor torque: motor guide §3.1, 100 Nm peak --- */
 #define DASH_TORQUE_SCALE_MAX_mNm  100000
 #define DASH_TORQUE_SCALE_MIN_mNm  (-50000) /* regen side of the bar. ASSUMPTION        */

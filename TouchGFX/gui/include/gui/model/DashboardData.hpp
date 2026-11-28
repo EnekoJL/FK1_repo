@@ -13,7 +13,9 @@
  *          only when they are shown (gui/common/DashboardFormat.hpp).
  *
  *          Testing_FK1: 2025 BMS board (5 pack NTCs), no coolant / pump /
- *          suspension sensors. Field origin per sub-struct; full table in
+ *          suspension sensors, no IVT-S (battery current and power come from
+ *          the Sevcon). `peaks` is the only part computed by the GUI itself
+ *          (PeakTracker), not copied from the firmware. Field origin per sub-struct; full table in
  *          TouchGFX/docs/README.md.
  */
 #ifndef DASHBOARDDATA_HPP
@@ -37,7 +39,7 @@
 /** From AMS_Powertrain_Data_t (Sevcon Gen4 inverter, CAN2 TPDO1..4). */
 typedef struct {
     int32_t  i32_inverter_rpm;                /* motor speed, rpm (signed)                  */
-    int32_t  i32_vehicle_speed_kmh_x1000;     /* vehicle speed, km/h x1000                  */
+    int32_t  i32_heatsink_temp_cC;            /* inverter heatsink temperature, centi-degC  */
     int16_t  i16_throttle_percent_x10;        /* -1000..+1000 tenths of %, negative = regen */
     int32_t  i32_torque_demand_mNm;           /* torque demand, mNm                         */
     int32_t  i32_actual_torque_mNm;           /* actual motor torque, mNm                   */
@@ -52,15 +54,6 @@ typedef struct {
     int32_t  i32_ud_mV;                       /* d / q axis voltage, mV                     */
     int32_t  i32_uq_mV;
 } DashboardPowertrain_t;
-
-/** From AMS_PackCurrent_Data_t (Isabellenhuette IVT-S, CAN2). */
-typedef struct {
-    int32_t  i32_pack_current_mA;  /* pack current of record, mA, sign as the sensor sends it */
-    int32_t  i32_charge_As;        /* charge counter of the sensor, ampere-seconds            */
-    int16_t  i16_sensor_temp_cC;   /* shunt temperature inside the sensor, centi-degC          */
-    uint32_t ui32_frames_lost;     /* gaps in the current message counter since boot          */
-    bool     b_result_invalid;     /* sensor says: do not trust this value                     */
-} DashboardPackCurrent_t;
 
 /** From AMS_CellVoltageStats_t (AMS_BMS_Data_t.cell_stats). Ids are 0-based. */
 typedef struct {
@@ -130,19 +123,54 @@ typedef struct {
     bool b_adc_data_fresh;            /* MCU temperature                                  */
     bool b_vehicle_data_fresh;        /* 12 V                                             */
     bool b_gps_data_fresh;
-    bool b_pack_current_fresh;
 } DashboardFreshness_t;
+
+/** One extreme value seen since power-on. b_valid = false until the first
+ *  fresh reading: shown as "---". ui8_id = cell / NTC index (0-based) where
+ *  it applies. */
+typedef struct {
+    bool    b_valid;
+    int32_t i32_value;
+    uint8_t ui8_id;
+} DashboardPeak_t;
+
+/** Extremes since power-on (PeakTracker, GUI side, from the 20 Hz snapshots:
+ *  a spike shorter than 50 ms may be missed). For the quick look in the box.
+ *  Battery current / power: discharge > 0 (Sevcon sign, to confirm on the
+ *  bike); the regen ones keep the most negative value. */
+typedef struct {
+    DashboardPeak_t pack_voltage_max_mV;
+    DashboardPeak_t pack_voltage_min_mV;
+    DashboardPeak_t cell_max_mV;            /* with the cell id */
+    DashboardPeak_t cell_min_mV;            /* with the cell id */
+    DashboardPeak_t pack_temp_max_cC;       /* with the NTC id  */
+    DashboardPeak_t motor_temp_max_cC;
+    DashboardPeak_t heatsink_temp_max_cC;
+    DashboardPeak_t cell_delta_max_mV;      /* max - min cell at the same moment */
+    DashboardPeak_t speed_max_kmh_x1000;    /* GPS, with fix */
+    DashboardPeak_t rpm_max;
+    DashboardPeak_t torque_max_mNm;
+    DashboardPeak_t power_max_W;
+    DashboardPeak_t battery_current_max_mA;
+    DashboardPeak_t regen_current_max_mA;   /* most negative battery current */
+    DashboardPeak_t motor_current_max_mA;   /* RMS */
+    DashboardPeak_t regen_power_max_W;      /* most negative power */
+    DashboardPeak_t id_peak_mA;             /* largest |Id|, sign kept */
+    DashboardPeak_t iq_peak_mA;             /* largest |Iq|, sign kept */
+    DashboardPeak_t battery_12v_min_mV;
+    uint32_t        ui32_bms_ok_open_count; /* BMS_OK HIGH -> LOW transitions */
+} DashboardPeaks_t;
 
 /** Everything the dashboard shows. */
 typedef struct {
     DashboardPowertrain_t  powertrain;
-    DashboardPackCurrent_t pack_current;
     DashboardBms_t         bms;
     DashboardThermal_t     thermal;
     DashboardSensors_t     sensors;
     DashboardGps_t         gps;
     DashboardSystem_t      system;
     DashboardFreshness_t   fresh;
+    DashboardPeaks_t       peaks;
 } DashboardData_t;
 
 #endif // DASHBOARDDATA_HPP

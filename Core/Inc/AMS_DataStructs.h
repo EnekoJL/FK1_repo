@@ -111,15 +111,15 @@ typedef struct {
     /* TPDO3 (0x381): battery, motor current & temperature */
     uint32_t ui32_battery_voltage_mV;     /* Battery voltage (mV, 0x4602 17, uint16, scale 0.0625 V) */
     int32_t  i32_motor_current_rms_mA;    /* Motor RMS current (mA, 0x6078 0, scale 1 A) */
-    int32_t  i32_inverter_battery_current_mA; /* Battery current as the inverter measures it (mA, 0x5100 5-3, scale 0.0625 A).
+    int32_t  i32_inverter_battery_current_mA; /* Battery current as the inverter measures it (mA, 0x5100 2, scale 0.0625 A).
                                               * The pack current of record is the IVT-S (AMS_PackCurrent_Data_t). */
     int32_t  i32_motor_temp_cC;           /* Motor temperature (centi-C, 0x4600 3, scale 1 C) */
 
-    /* TPDO4 (0x481): d-q voltages, throttle & vehicle speed */
+    /* TPDO4 (0x481): d-q voltages, throttle & heatsink temperature */
     int32_t  i32_ud_mV;                   /* Direct-axis voltage (mV, 0x4600 9, scale 0.0625 V) */
     int32_t  i32_uq_mV;                   /* Quadrature-axis voltage (mV, 0x4600 10, scale 0.0625 V) */
     int16_t  i16_throttle_percent_x10;    /* Throttle (-1000..+1000 tenths of %, 0x2620 0, Q15 [-1..1]) */
-    int32_t  i32_vehicle_speed_kmh_x1000; /* Vehicle speed (km/h x1000, 0x2721 0, scale 0.0625 km/h) */
+    int32_t  i32_heatsink_temp_cC;        /* Heatsink / inverter temperature (centi-C, 0x5100 4, int16, scale 0.0625 C) */
 
     /* Which TPDOs have arrived at least once (CAN_SEVCON_SEEN_TPDOn bits,
      * AMS_CanConfig.h). A field whose TPDO bit is 0 was never received: its

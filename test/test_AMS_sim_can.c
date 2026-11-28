@@ -38,7 +38,7 @@ static AMS_Powertrain_Data_t prv_sample(void)
     pt.i32_ud_mV = -6250;
     pt.i32_uq_mV = 46872;
     pt.i16_throttle_percent_x10 = 731;
-    pt.i32_vehicle_speed_kmh_x1000 = 124987;
+    pt.i32_heatsink_temp_cC = 7012;
     return pt;
 }
 
@@ -74,7 +74,7 @@ void test_Sevcon_round_trip_through_the_real_parser(void)
     TEST_ASSERT_INT32_WITHIN(SIXTEENTH_mUNIT, in.i32_ud_mV, out.i32_ud_mV);
     TEST_ASSERT_INT32_WITHIN(SIXTEENTH_mUNIT, in.i32_uq_mV, out.i32_uq_mV);
     TEST_ASSERT_EQUAL_INT16(in.i16_throttle_percent_x10, out.i16_throttle_percent_x10);
-    TEST_ASSERT_INT32_WITHIN(SIXTEENTH_mUNIT, in.i32_vehicle_speed_kmh_x1000, out.i32_vehicle_speed_kmh_x1000);
+    TEST_ASSERT_INT32_WITHIN(4, in.i32_heatsink_temp_cC, out.i32_heatsink_temp_cC);                /* 1/16 degC = 6.25 cC */
     TEST_ASSERT_EQUAL_HEX8(0x0Fu, out.ui8_tpdo_seen_mask);
 }
 

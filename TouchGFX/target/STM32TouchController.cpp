@@ -93,6 +93,12 @@ bool STM32TouchController::sampleTouch(int32_t& x, int32_t& y)
             HAL_I2C_Mem_Read(&hi2c1, TS_I2C_ADDRESS, TS_P1_X_REG, 1, buf, 4, HAL_MAX_DELAY);
             x = ((TS_MSB_MASK & buf[0]) << 8) + buf[1];
             y = ((TS_MSB_MASK & buf[2]) << 8) + buf[3];
+#if DISPLAY_ROTATE_180
+            // Image turned 180 deg in the panel (main.h): mirror the touch too
+            // (raw coordinates are in the panel's native 480 x 800 portrait).
+            x = 479 - x;
+            y = 799 - y;
+#endif
         }
     }
     NVIC_EnableIRQ(EXTI9_5_IRQn);

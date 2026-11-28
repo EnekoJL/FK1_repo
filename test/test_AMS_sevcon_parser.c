@@ -132,37 +132,55 @@ void test_Tpdo3_decodes_negative_temp_and_regen_battery_current(void)
 }
 
 /* =========================================================================
- * TPDO4 (0x481): Ud, Uq (0.0625 V), Throttle (Q15 [-1,1]), Vehicle speed
+ * TPDO4 (0x481): Ud, Uq (0.0625 V), Throttle (Q15 [-1,1]), Heatsink temp (0.0625 C)
  * ========================================================================= */
 
-void test_Tpdo4_decodes_dq_voltages_throttle_and_signed_speed(void)
+void test_Tpdo4_decodes_dq_voltages_throttle_and_heatsink_temp(void)
 {
     uint8_t aui8_data[8] = {0};
     prv_put_le16(&aui8_data[0], -160);    /* -10.000 V -> -10000 mV */
     prv_put_le16(&aui8_data[2], 640);     /* +40.000 V -> +40000 mV */
     prv_put_le16(&aui8_data[4], 32767);   /* +1.0 -> +1000 tenths of % (+100.0 %) */
-    prv_put_le16(&aui8_data[6], 1600);    /* 100.000 km/h -> 100000 km/h x 1000 */
+    prv_put_le16(&aui8_data[6], 1600);    /* 1600 * 0.0625 C = 100.00 C -> 10000 cC */
 
     AMS_Powertrain_Data_t pt = {0};
     TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
     TEST_ASSERT_EQUAL_INT32(-10000, pt.i32_ud_mV);
     TEST_ASSERT_EQUAL_INT32(40000, pt.i32_uq_mV);
     TEST_ASSERT_EQUAL_INT16(1000, pt.i16_throttle_percent_x10);
-    TEST_ASSERT_EQUAL_INT32(100000, pt.i32_vehicle_speed_kmh_x1000);
+    TEST_ASSERT_EQUAL_INT32(10000, pt.i32_heatsink_temp_cC);
 }
 
-void test_Tpdo4_decodes_negative_throttle_and_reverse_speed(void)
+void test_Tpdo4_decodes_negative_throttle_and_negative_heatsink_temp(void)
 {
     uint8_t aui8_data[8] = {0};
     prv_put_le16(&aui8_data[0], 0);
     prv_put_le16(&aui8_data[2], 0);
     prv_put_le16(&aui8_data[4], INT16_MIN); /* -32768 * 1000 / 32767 == -1000 */
-    prv_put_le16(&aui8_data[6], -80);       /* -5.000 km/h -> -5000 */
+    prv_put_le16(&aui8_data[6], -320);      /* -320 * 0.0625 C = -20.00 C -> -2000 cC */
 
     AMS_Powertrain_Data_t pt = {0};
     TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
     TEST_ASSERT_EQUAL_INT16(-1000, pt.i16_throttle_percent_x10);
-    TEST_ASSERT_EQUAL_INT32(-5000, pt.i32_vehicle_speed_kmh_x1000);
+    TEST_ASSERT_EQUAL_INT32(-2000, pt.i32_heatsink_temp_cC);
+}
+
+void test_Tpdo4_heatsink_temp_int16_limits_and_fraction(void)
+{
+    uint8_t aui8_data[8] = {0};
+    AMS_Powertrain_Data_t pt = {0};
+
+    prv_put_le16(&aui8_data[6], 1);          /* 1 * 25 / 4 = 6 cC (0.06 C truncated) */
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
+    TEST_ASSERT_EQUAL_INT32(6, pt.i32_heatsink_temp_cC);
+
+    prv_put_le16(&aui8_data[6], INT16_MAX);  /* 32767 * 25 / 4 = 204793 cC */
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
+    TEST_ASSERT_EQUAL_INT32(204793, pt.i32_heatsink_temp_cC);
+
+    prv_put_le16(&aui8_data[6], INT16_MIN);  /* -32768 * 25 / 4 = -204800 cC */
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
+    TEST_ASSERT_EQUAL_INT32(-204800, pt.i32_heatsink_temp_cC);
 }
 
 /* =========================================================================
