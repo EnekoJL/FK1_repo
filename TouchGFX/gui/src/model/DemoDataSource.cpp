@@ -4,7 +4,7 @@
 namespace
 {
 const uint32_t TICKS_PER_SECOND = 60;
-const uint32_t BMS_PERIOD_TICKS = 15;          // BMS publishes at 4 Hz
+const uint32_t BMS_PERIOD_TICKS = 6;           // BMS publishes at 10 Hz
 const uint32_t STALE_WINDOW_TICKS = 20 * TICKS_PER_SECOND;
 const uint32_t STALE_START_TICK = 10 * TICKS_PER_SECOND;
 const uint32_t STALE_DURATION_TICKS = 3 * TICKS_PER_SECOND;

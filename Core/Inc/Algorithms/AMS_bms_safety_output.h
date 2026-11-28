@@ -25,7 +25,7 @@
  *            - Not latched, as in 2025: the first good sample after a trip
  *              puts the output back HIGH.
  *          Times are in ms (2025 counted 1 s loop cycles; this task runs at
- *          250 ms), wrap-around safe.
+ *          100 ms), wrap-around safe.
  */
 #ifndef ALGORITHMS_AMS_BMS_SAFETY_OUTPUT_H_
 #define ALGORITHMS_AMS_BMS_SAFETY_OUTPUT_H_

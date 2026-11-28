@@ -16,7 +16,7 @@
 
 TEST_SOURCE_FILE("Algorithms/AMS_bms_safety_output.c")
 
-#define PERIOD_MS  250u   /* BMS_TASK_PERIOD_MS */
+#define PERIOD_MS  100u   /* BMS_TASK_PERIOD_MS */
 
 static AMS_BmsSafetyOutput_t s_state;
 static uint32_t s_ui32_now_ms;

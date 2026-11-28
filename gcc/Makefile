@@ -237,6 +237,13 @@ board_c_files += \
     Middlewares/Third_Party/FatFs/src/option/syscall.c \
     Middlewares/Third_Party/FatFs/src/option/ccsbcs.c
 
+# USB mode (PC reads the microSD): CubeMX USB_DEVICE (MSC) + ST USB Device Library
+board_c_files += \
+    $(wildcard USB_DEVICE/App/*.c) \
+    $(wildcard USB_DEVICE/Target/*.c) \
+    $(wildcard Middlewares/ST/STM32_USB_Device_Library/Core/Src/*.c) \
+    $(wildcard Middlewares/ST/STM32_USB_Device_Library/Class/MSC/Src/*.c)
+
 board_cpp_files :=
 
 board_include_paths := \
@@ -252,7 +259,11 @@ board_include_paths := \
     Drivers_Vendor/dwt_delay \
     FATFS/App \
     FATFS/Target \
-    Middlewares/Third_Party/FatFs/src
+    Middlewares/Third_Party/FatFs/src \
+    USB_DEVICE/App \
+    USB_DEVICE/Target \
+    Middlewares/ST/STM32_USB_Device_Library/Core/Inc \
+    Middlewares/ST/STM32_USB_Device_Library/Class/MSC/Inc
 
 asm_source_files := $(makefile_path_relative)/startup_stm32f469xx.s
 

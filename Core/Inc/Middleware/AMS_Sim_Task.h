@@ -13,7 +13,7 @@
  *                   IVT-S temperature                 every 1 s
  *            - GPS domain + SD record 0x30            every 100 ms (10 Hz)
  *            - ADC + vehicle domains + SD record 0x20 every 250 ms (ADC1_UPDATE_HZ)
- *            - BMS domain + SD record 0x40            every 250 ms (BMS_TASK_PERIOD_MS)
+ *            - BMS domain + SD record 0x40            every 100 ms (BMS_TASK_PERIOD_MS)
  *          SD records follow the AMS_LogConfig.h rates, as in the real tasks.
  *
  *          Everything downstream is the real code: CAN task (parsers, CAN SD
@@ -35,7 +35,7 @@
 #define SIM_IVT_T_EVERY_N   100u                                          /**< 1 s */
 #define SIM_GPS_EVERY_N      10u                                          /**< 100 ms (10 Hz) */
 #define SIM_ADC_EVERY_N      ((1000u / ADC1_UPDATE_HZ) / SIM_TASK_PERIOD_MS)  /**< 250 ms, like ADC1 */
-#define SIM_BMS_EVERY_N      (BMS_TASK_PERIOD_MS / SIM_TASK_PERIOD_MS)        /**< 250 ms, like the BMS task */
+#define SIM_BMS_EVERY_N      (BMS_TASK_PERIOD_MS / SIM_TASK_PERIOD_MS)        /**< 100 ms, like the BMS task */
 
 _Static_assert(((1000u / ADC1_UPDATE_HZ) % SIM_TASK_PERIOD_MS) == 0u, "ADC period must be whole sim steps");
 _Static_assert((BMS_TASK_PERIOD_MS % SIM_TASK_PERIOD_MS) == 0u, "BMS period must be whole sim steps");

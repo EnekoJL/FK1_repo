@@ -45,7 +45,7 @@
 #define TASK_BMS_ENABLE          1  /**< LTC6813 BMS task (SPI2)    */
 
 #ifndef FEATURE_SIM_DATA_ENABLE
-#define FEATURE_SIM_DATA_ENABLE  1  /**< BENCH ONLY: invented data (AMS_Sim_Task) */
+#define FEATURE_SIM_DATA_ENABLE  0  /**< BENCH ONLY: invented data (AMS_Sim_Task) */
 #endif
 
 #ifndef GPS_UART_SELECT

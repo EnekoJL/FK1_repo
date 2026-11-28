@@ -39,6 +39,11 @@ static const AMS_IO_OutputCfg_t IO_OUTPUT_TABLE[IO_OUT_COUNT] = {
     /* Safety outputs: HIGH = OK. Inactive (LOW) is the safe state. */
     [IO_OUT_BMS_OK]     = { BMS_OK_GPIO_Port,    BMS_OK_Pin,    true },
     [IO_OUT_CHARGE_OK]  = { CHARGE_OK_GPIO_Port, CHARGE_OK_Pin, true },
+    /* Discovery LEDs LD1..LD4: lit when the pin is LOW */
+    [IO_OUT_LED_GREEN]  = { LED1_GPIO_Port, LED1_Pin, false },
+    [IO_OUT_LED_ORANGE] = { LED2_GPIO_Port, LED2_Pin, false },
+    [IO_OUT_LED_RED]    = { LED3_GPIO_Port, LED3_Pin, false },
+    [IO_OUT_LED_BLUE]   = { LED4_GPIO_Port, LED4_Pin, false },
 };
 
 typedef struct {

@@ -5,8 +5,9 @@
  *
  *          Testing_FK1 tables (trimmed copy of AMS_GitHub): two inputs, the
  *          blue user button PA0 (active HIGH, no pull, 30 ms) and the Aux
- *          button PG14 (active LOW, pull-up, 30 ms), and two outputs,
- *          BMS_OK PG10 / CHARGE_OK PG11 (active HIGH, LOW = safe).
+ *          button PG14 (active LOW, pull-up, 30 ms), and six outputs,
+ *          BMS_OK PG10 / CHARGE_OK PG11 (active HIGH, LOW = safe) and the
+ *          Discovery LEDs LD1..LD4 PG6 / PD4 / PD5 / PK3 (active LOW).
  *          GPIOx point at the stub_GPIOx structs below (see the stub main.h).
  *          Every HAL expectation ignores the port argument and checks pin +
  *          level only (all pins differ). b_IO_VerifyConfig() reads
@@ -46,12 +47,16 @@ static void prv_expect_aux(GPIO_PinState e_level)
     HAL_GPIO_ReadPin_IgnoreArg_GPIOx();
 }
 
-/* vd_IO_Init: both safety outputs LOW, then each button is read once
- * (table order: PA0, then PG14) */
+/* vd_IO_Init: both safety outputs LOW, the four LEDs off (HIGH), then each
+ * button is read once (table order: PA0, then PG14) */
 static void prv_init_with_buttons(GPIO_PinState e_user, GPIO_PinState e_aux)
 {
     prv_expect_write(BMS_OK_Pin, GPIO_PIN_RESET);
     prv_expect_write(CHARGE_OK_Pin, GPIO_PIN_RESET);
+    prv_expect_write(LED1_Pin, GPIO_PIN_SET);
+    prv_expect_write(LED2_Pin, GPIO_PIN_SET);
+    prv_expect_write(LED3_Pin, GPIO_PIN_SET);
+    prv_expect_write(LED4_Pin, GPIO_PIN_SET);
     prv_expect_user(e_user);
     prv_expect_aux(e_aux);
     vd_IO_Init();
@@ -96,6 +101,14 @@ void test_SetActive_charge_ok_is_active_high(void)
 {
     prv_expect_write(CHARGE_OK_Pin, GPIO_PIN_SET);
     vd_IO_SetActive(IO_OUT_CHARGE_OK, true);
+}
+
+void test_SetActive_led_is_active_low(void)
+{
+    prv_expect_write(LED4_Pin, GPIO_PIN_RESET);
+    vd_IO_SetActive(IO_OUT_LED_BLUE, true);
+    prv_expect_write(LED4_Pin, GPIO_PIN_SET);
+    vd_IO_SetActive(IO_OUT_LED_BLUE, false);
 }
 
 void test_Toggle_toggles_the_mapped_pin(void)
@@ -236,8 +249,10 @@ static void prv_ports_as_cubemx(void)
     stub_GPIOD = (GPIO_TypeDef){ 0 };
     stub_GPIOG = (GPIO_TypeDef){ 0 };
     stub_GPIOK = (GPIO_TypeDef){ 0 };
-    stub_GPIOG.MODER = MODER_OUTPUT(10U) | MODER_OUTPUT(11U);
+    stub_GPIOG.MODER = MODER_OUTPUT(10U) | MODER_OUTPUT(11U) | MODER_OUTPUT(6U);   /* + LED1 */
     stub_GPIOG.PUPDR = PUPDR_PULLUP(14U);
+    stub_GPIOD.MODER = MODER_OUTPUT(4U) | MODER_OUTPUT(5U);                         /* LED2, LED3 */
+    stub_GPIOK.MODER = MODER_OUTPUT(3U);                                             /* LED4 */
 }
 
 void test_VerifyConfig_passes_when_registers_match_tables(void)
@@ -249,7 +264,7 @@ void test_VerifyConfig_passes_when_registers_match_tables(void)
 void test_VerifyConfig_ignores_other_pins_on_the_same_port(void)
 {
     prv_ports_as_cubemx();
-    stub_GPIOG.MODER |= MODER_OUTPUT(6U) | MODER_OUTPUT(12U);   /* LED1, MCU_ACTIVE (TouchGFX) */
+    stub_GPIOG.MODER |= MODER_OUTPUT(12U);   /* MCU_ACTIVE (TouchGFX) */
     TEST_ASSERT_TRUE(b_IO_VerifyConfig());
 }
 
@@ -257,6 +272,13 @@ void test_VerifyConfig_fails_when_bms_ok_is_not_output_mode(void)
 {
     prv_ports_as_cubemx();
     stub_GPIOG.MODER &= ~MODER_OUTPUT(10U);
+    TEST_ASSERT_FALSE(b_IO_VerifyConfig());
+}
+
+void test_VerifyConfig_fails_when_a_led_is_not_output_mode(void)
+{
+    prv_ports_as_cubemx();
+    stub_GPIOK.MODER &= ~MODER_OUTPUT(3U);
     TEST_ASSERT_FALSE(b_IO_VerifyConfig());
 }
 

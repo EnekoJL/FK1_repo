@@ -245,7 +245,7 @@ typedef struct {
  *          - thermal: real as of AMS_BMS_Task existing — folds
  *            AMS_BMS_Data_t.i16_pack_ntc_cC[] (the 10 pack NTCs; the
  *            balancing-area and critical-point NTCs are not cells and stay
- *            out of the cell statistics), written every ~250ms.
+ *            out of the cell statistics), written every ~100 ms.
  */
 typedef struct {
     uint32_t ui32_session_discharged_mAh;
@@ -368,7 +368,7 @@ typedef struct {
  *          - Per-cell voltages, NTC temperatures by role (10 pack +
  *            balancing area + critical point, see AMS_BmsConfig.h),
  *            cell-voltage dispersion, PEC error count, fault flags: real,
- *            written every BMS_Task cycle (~250ms).
+ *            written every BMS_Task cycle (100 ms).
  *          - balance: prepared only (always OFF, mask 0) until the
  *            balancing logic exists.
  *          - i32_pack_current_mA / ui16_soc_percent_x10: still placeholders.
@@ -382,7 +382,7 @@ typedef struct {
  *            write into THIS struct. AMS_BMS_Task already owns
  *            AMS_BMS_Data_t as sole writer (one-writer-per-struct, see
  *            docs/architecture/Data_Broker.md) and overwrites the whole snapshot,
- *            i32_pack_current_mA included, every ~250ms — a second writer
+ *            i32_pack_current_mA included, every ~100 ms — a second writer
  *            here reproduces the exact Vehicle_Data_t lost-update race
  *            that struct was split to fix. Give pack current its own
  *            domain/mutex written only by AMS_CAN_Task (or fold it into

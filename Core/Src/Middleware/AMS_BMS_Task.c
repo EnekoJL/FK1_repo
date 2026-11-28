@@ -3,7 +3,8 @@
  * @brief   RTOS task for the LTC6813 battery pack BMS. Single writer of
  *          AMS_BMS_Data_t.
  *
- * Every ~250ms (same cadence as Test_4_09_2025's bms_loop()), a list of
+ * Every 100 ms (BMS_TASK_PERIOD_MS; Test_4_09_2025's bms_loop() ran every
+ * ~250 ms; 10 Hz since 2026-11-28, a read takes ~8 ms), a list of
  * prv_ steps:
  *   1. b_BMS_Driver_ReadRawCodes() -> raw LTC6813 codes (Drivers_Custom, SPI only).
  *      A failed read (PEC error) skips the cycle and counts in ui16_pec_errors.
@@ -57,7 +58,7 @@ void vd_BMS_Task_Init(SPI_HandleTypeDef *phspi)
 static uint16_t s_ui16_pec_errors = 0u;
 
 /* Console messages only on state changes (entering / leaving a failure),
- * never every 250 ms cycle: project rule, console <= 1 Hz in real-time loops. */
+ * never every 100 ms cycle: project rule, console <= 1 Hz in real-time loops. */
 static bool s_b_reads_failing  = false;
 static bool s_b_voltage_faulty = false;
 
@@ -168,7 +169,7 @@ static void prv_publish(const AMS_BMS_Data_t *p_snapshot)
 static void prv_log_snapshot(const AMS_BMS_Data_t *p_snapshot)
 {
     if (!b_LogDecim_Tick(&s_log_bms)) {
-        return;   /* LOG_RATE_BMS_HZ below the 4 Hz task rate */
+        return;   /* LOG_RATE_BMS_HZ below the 10 Hz task rate */
     }
     const LogPayloadBms_t log_bms = LogPayload_FromBms(p_snapshot);
     (void)b_Logger_WriteEvent(LOG_SRC_BMS_SPI, &log_bms, (uint8_t)sizeof(log_bms));
@@ -180,6 +181,9 @@ void vd_BMS_Manager_TaskProcess(void)
 
     vd_BmsSafetyOut_Init(&s_safety_out);   /* BMS_OK LOW until a good sample */
 
+    /* Fixed rate: the next read starts BMS_TASK_PERIOD_MS after the previous
+     * one started (osDelay would add the ~8 ms read time to every period). */
+    uint32_t ui32_next_ms = osKernelGetTickCount();
     for (;;) {
         AMS_BMS_Data_t    snapshot = {0};
         AMS_BmsRawCodes_t raw;
@@ -195,6 +199,10 @@ void vd_BMS_Manager_TaskProcess(void)
             prv_count_pec_error();
             prv_update_safety_output(NULL);   /* a failed read counts as a voltage fault */
         }
-        osDelay(BMS_TASK_PERIOD_MS);
+        ui32_next_ms += BMS_TASK_PERIOD_MS;
+        if ((int32_t)(osKernelGetTickCount() - ui32_next_ms) >= 0) {
+            ui32_next_ms = osKernelGetTickCount() + 1u;   /* overran a whole period: resync, no burst */
+        }
+        (void)osDelayUntil(ui32_next_ms);
     }
 }

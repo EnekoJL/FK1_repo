@@ -23,7 +23,7 @@
 #define ADC2_TRIGGER_HZ         1000u  /**< TIM8 TRGO: 180 MHz / 180 / 1000      */
 #define ADC1_UPDATE_HZ          (ADC1_TRIGGER_HZ / ADC_SAMPLE_COUNT)  /**< 4 Hz: 12 V, MCU, VDDA, coolant */
 #define ADC2_UPDATE_HZ          (ADC2_TRIGGER_HZ / ADC_SAMPLE_COUNT)  /**< 100 Hz: suspension, pump pot  */
-#define BMS_TASK_PERIOD_MS      250u   /**< AMS_BMS_Task cycle: one LTC6813 read = 4 Hz */
+#define BMS_TASK_PERIOD_MS      100u   /**< AMS_BMS_Task cycle: one LTC6813 read (28 cells + aux, ~8 ms) = 10 Hz */
 #define ALGORITHMS_TASK_PERIOD_MS 10u  /**< AMS_Algorithms_Task cycle (button sampling) */
 
 /* --- ADC1 DMA scan layout (TIM2 TRGO, 40 Hz) ---

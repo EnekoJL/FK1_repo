@@ -22,6 +22,7 @@
 #include "cmsis_os.h"
 #include "app_touchgfx.h"
 #include "fatfs.h"
+#include "usb_device.h"
 
 /* Private includes ----------------------------------------------------------*/
 /* USER CODE BEGIN Includes */
@@ -43,6 +44,7 @@
 #include "Middleware/AMS_BMS_Task.h"
 #include "Middleware/AMS_Sim_Task.h"
 #include "Drivers_Custom/AMS_io_driver.h"
+#include "Middleware/AMS_Recovery_Mode.h"
 /* USER CODE END Includes */
 
 /* Private typedef -----------------------------------------------------------*/
@@ -222,7 +224,18 @@ int main(void)
   SystemClock_Config();
 
   /* USER CODE BEGIN SysInit */
-
+  /* USB mode (PC reads the microSD on CN13): hold PA0 or PG14 for 3 s at
+   * power-on. Checked HERE, before DSI / LTDC / SDRAM / QSPI / TouchGFX, so
+   * it works without the display: the screen stays black (LCD_RST LOW) and
+   * the status is on the LEDs. No FreeRTOS call may come before this.
+   * MX_GPIO_Init() runs again just below in a normal boot (harmless). */
+  MX_GPIO_Init();
+  if (b_RecoveryMode_WaitForBootHold()) {
+    HAL_NVIC_DisableIRQ(EXTI9_5_IRQn);   /* touch IRQ (PJ5): its callback expects TouchGFX / RTOS */
+    MX_DMA_Init();                       /* the SDIO MSP links its DMA streams */
+    MX_SDIO_SD_Init();                   /* only fills hsd.Init; BSP_SD_Init() runs later */
+    vd_RecoveryMode_Run();               /* never returns (exit = system reset) */
+  }
   /* USER CODE END SysInit */
 
   /* Initialize all configured peripherals */
@@ -1168,6 +1181,9 @@ static void MX_GPIO_Init(void)
   /*Configure GPIO pin Output Level */
   HAL_GPIO_WritePin(BMS_SPI_CS_GPIO_Port, BMS_SPI_CS_Pin, GPIO_PIN_SET);
 
+  /*Configure GPIO pin Output Level */
+  HAL_GPIO_WritePin(OTG_FS1_PowerSwitchOn_GPIO_Port, OTG_FS1_PowerSwitchOn_Pin, GPIO_PIN_RESET);
+
   /*Configure GPIO pin : Aux_Button_Pin */
   GPIO_InitStruct.Pin = Aux_Button_Pin;
   GPIO_InitStruct.Mode = GPIO_MODE_INPUT;
@@ -1240,6 +1256,13 @@ static void MX_GPIO_Init(void)
   GPIO_InitStruct.Pull = GPIO_NOPULL;
   GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
   HAL_GPIO_Init(BMS_SPI_CS_GPIO_Port, &GPIO_InitStruct);
+
+  /*Configure GPIO pin : OTG_FS1_PowerSwitchOn_Pin */
+  GPIO_InitStruct.Pin = OTG_FS1_PowerSwitchOn_Pin;
+  GPIO_InitStruct.Mode = GPIO_MODE_OUTPUT_PP;
+  GPIO_InitStruct.Pull = GPIO_NOPULL;
+  GPIO_InitStruct.Speed = GPIO_SPEED_FREQ_LOW;
+  HAL_GPIO_Init(OTG_FS1_PowerSwitchOn_GPIO_Port, &GPIO_InitStruct);
 
   /* EXTI interrupt init*/
   HAL_NVIC_SetPriority(EXTI9_5_IRQn, 5, 0);
@@ -1360,7 +1383,12 @@ void HAL_CAN_ErrorCallback(CAN_HandleTypeDef *hcan)
 /* USER CODE END Header_StartDefaultTask */
 void StartDefaultTask(void *argument)
 {
+  /* init code for USB_DEVICE */
+  MX_USB_DEVICE_Init();
   /* USER CODE BEGIN 5 */
+  /* The MX_USB_DEVICE_Init() call just above is where CubeMX generates it;
+   * it does nothing in a normal boot (guard in usb_device.c): USB only runs
+   * in USB mode (Middleware/AMS_Recovery_Mode.c). */
   /* Algorithms task: battery stats, telemetry, Aux button (PG14). */
   vd_Algorithms_Task_Init();
   vd_Algorithms_Manager_TaskProcess();

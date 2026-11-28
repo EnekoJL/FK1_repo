@@ -111,6 +111,16 @@ void Error_Handler(void);
 #define BMS_SPI_MISO_GPIO_Port GPIOB
 #define BMS_SPI_MOSI_Pin GPIO_PIN_15
 #define BMS_SPI_MOSI_GPIO_Port GPIOB
+#define OTG_FS1_PowerSwitchOn_Pin GPIO_PIN_2
+#define OTG_FS1_PowerSwitchOn_GPIO_Port GPIOB
+#define VBUS_FS1_Pin GPIO_PIN_9
+#define VBUS_FS1_GPIO_Port GPIOA
+#define USB_FS1_ID_Pin GPIO_PIN_10
+#define USB_FS1_ID_GPIO_Port GPIOA
+#define USB_FS1_N_Pin GPIO_PIN_11
+#define USB_FS1_N_GPIO_Port GPIOA
+#define USB_FS1_P_Pin GPIO_PIN_12
+#define USB_FS1_P_GPIO_Port GPIOA
 
 /* USER CODE BEGIN Private defines */
 

@@ -140,7 +140,7 @@ typedef struct __attribute__((packed)) {
  *  voltages and the 12 NTC temperatures, raw, nothing else. Every derived
  *  figure (pack voltage, min/max, mean, dispersion, trends) is computed on
  *  the PC from these values, not on the MCU. Units mirror AMS_BMS_Data_t.
- *  80 bytes (+ 8 header) at 4 Hz = ~350 B/s. */
+ *  80 bytes (+ 8 header) at 10 Hz = ~880 B/s. */
 /** Pack-NTC slots in the BMS record. Kept at the AMS_GitHub value (10) so the
  *  AMS log decoder reads Testing_FK1 files unchanged: the first
  *  BMS_NTC_PACK_COUNT slots are real, the rest hold BMS_NTC_ERROR_SENTINEL_cC. */

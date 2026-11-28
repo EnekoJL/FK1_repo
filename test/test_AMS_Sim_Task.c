@@ -119,7 +119,7 @@ void test_Rates_match_the_real_producers(void)
     TEST_ASSERT_EQUAL_INT(10, s_gps);
     TEST_ASSERT_EQUAL_INT(4, s_adc);
     TEST_ASSERT_EQUAL_INT(4, s_vehicle);
-    TEST_ASSERT_EQUAL_INT(4, s_bms);
+    TEST_ASSERT_EQUAL_INT((int)(1000u / BMS_TASK_PERIOD_MS), s_bms);   /* 10 Hz */
     TEST_ASSERT_EQUAL_UINT32(100u, Sim_GetState().ui32_cycles);
     TEST_ASSERT_EQUAL_UINT32(1000u, Sim_GetState().lap.ui32_time_ms);
     TEST_ASSERT_EQUAL_UINT32(261u, Sim_GetState().ui32_can_frames);   /* 50 x 5 + 10 As + 1 T */

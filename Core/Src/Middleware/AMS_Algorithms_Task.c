@@ -32,7 +32,7 @@
  *          slower than this loop polls, so it's a non-issue there.
  *
  *          THERMAL (4th section, below) reads AMS_BMS_Data_t.i16_pack_ntc_cC[] (10 pack NTCs),
- *          written by AMS_BMS_Task every ~250ms — real as of that task
+ *          written by AMS_BMS_Task every 100 ms — real as of that task
  *          existing, no longer a placeholder like CURRENT/SOC above.
  *
  *          Sections, in loop order: 1 Current, 2 Charge/SOC, 4 Thermal (one

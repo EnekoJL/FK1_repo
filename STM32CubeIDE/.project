@@ -400,6 +400,41 @@
 			<locationURI>PARENT-1-PROJECT_LOC/FATFS</locationURI>
 		</link>
 		<link>
+			<name>Drivers/STM32F4xx_HAL_Driver/stm32f4xx_hal_pcd.c</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pcd.c</locationURI>
+		</link>
+		<link>
+			<name>Drivers/STM32F4xx_HAL_Driver/stm32f4xx_hal_pcd_ex.c</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_hal_pcd_ex.c</locationURI>
+		</link>
+		<link>
+			<name>Drivers/STM32F4xx_HAL_Driver/stm32f4xx_ll_usb.c</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/Drivers/STM32F4xx_HAL_Driver/Src/stm32f4xx_ll_usb.c</locationURI>
+		</link>
+		<link>
+			<name>Application/User/USB_DEVICE/App</name>
+			<type>2</type>
+			<locationURI>PARENT-1-PROJECT_LOC/USB_DEVICE/App</locationURI>
+		</link>
+		<link>
+			<name>Application/User/USB_DEVICE/Target</name>
+			<type>2</type>
+			<locationURI>PARENT-1-PROJECT_LOC/USB_DEVICE/Target</locationURI>
+		</link>
+		<link>
+			<name>Middlewares/USB_Device_Library/Core</name>
+			<type>2</type>
+			<locationURI>PARENT-1-PROJECT_LOC/Middlewares/ST/STM32_USB_Device_Library/Core/Src</locationURI>
+		</link>
+		<link>
+			<name>Middlewares/USB_Device_Library/MSC</name>
+			<type>2</type>
+			<locationURI>PARENT-1-PROJECT_LOC/Middlewares/ST/STM32_USB_Device_Library/Class/MSC/Src</locationURI>
+		</link>
+		<link>
 			<name>Middlewares/FatFs</name>
 			<type>2</type>
 			<locationURI>PARENT-1-PROJECT_LOC/Middlewares/Third_Party/FatFs/src</locationURI>

@@ -47,13 +47,18 @@ typedef enum {
 } AMS_IO_Input_t;
 
 /** Discrete outputs. One row each in IO_OUTPUT_TABLE. Inactive == safe.
- *  Testing_FK1: only the BMS safety outputs (no LED manager, no LED_BLINK). */
+ *  Testing_FK1: the BMS safety outputs and the 4 Discovery LEDs, which only
+ *  the USB mode drives (Middleware/AMS_Recovery_Mode.c; no LED manager). */
 typedef enum {
     IO_OUT_BMS_OK = 0,    /**< PG10 BMS_OK safety signal, active HIGH = everything OK.
                            *   Inactive (LOW) = fault / safety loop open. Owner: AMS_BMS_Task
                            *   (decision: Algorithms/AMS_bms_safety_output.c). */
     IO_OUT_CHARGE_OK,     /**< PG11 CHARGE_OK, active HIGH = charging allowed. Same level as
                            *   BMS_OK (as in ProgramaAlcaniz_2025). Owner: AMS_BMS_Task. */
+    IO_OUT_LED_GREEN,     /**< PG6  LD1, active LOW. USB mode: PC configured the drive. */
+    IO_OUT_LED_ORANGE,    /**< PD4  LD2, active LOW. USB mode: boot hold / SD activity. */
+    IO_OUT_LED_RED,       /**< PD5  LD3, active LOW. USB mode: no card / SD or clock error. */
+    IO_OUT_LED_BLUE,      /**< PK3  LD4, active LOW. USB mode: blinking = in USB mode. */
     IO_OUT_COUNT
 } AMS_IO_Output_t;
 

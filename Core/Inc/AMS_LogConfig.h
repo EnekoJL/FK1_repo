@@ -33,7 +33,7 @@
 
 #define LOG_PRODUCER_ADC_HZ         ADC1_UPDATE_HZ                     /**< 4 Hz   */
 #define LOG_PRODUCER_SUSPENSION_HZ  ADC2_UPDATE_HZ                     /**< 100 Hz */
-#define LOG_PRODUCER_BMS_HZ         (1000u / BMS_TASK_PERIOD_MS)       /**< 4 Hz   */
+#define LOG_PRODUCER_BMS_HZ         (1000u / BMS_TASK_PERIOD_MS)       /**< 10 Hz  */
 #define LOG_PRODUCER_PUMP_HZ        (1000u / ALGORITHMS_TASK_PERIOD_MS)/**< 100 Hz */
 
 /* =========================================================================
@@ -45,7 +45,7 @@
 /** 0x21 suspension record (front + rear travel only), for damper analysis. */
 #define LOG_RATE_SUSPENSION_HZ      100u
 /** 0x40 BMS record (28 cells + 12 NTC raw). Only with TASK_BMS_ENABLE 1. */
-#define LOG_RATE_BMS_HZ             4u
+#define LOG_RATE_BMS_HZ             10u
 /** 0x50 pump record: at this rate AND at once on every duty / mode change. */
 #define LOG_RATE_PUMP_HZ            1u
 /** 0x30 GPS RMC record: keep 1 of every N RMC sentences (1 = all of them). */
@@ -75,7 +75,7 @@ _Static_assert(LOG_RATE_IS_VALID(LOG_PRODUCER_ADC_HZ, LOG_RATE_ADC_HZ),
 _Static_assert(LOG_RATE_IS_VALID(LOG_PRODUCER_SUSPENSION_HZ, LOG_RATE_SUSPENSION_HZ),
                "LOG_RATE_SUSPENSION_HZ must be 0 or divide 100 Hz: 1, 2, 4, 5, 10, 20, 25, 50, 100");
 _Static_assert(LOG_RATE_IS_VALID(LOG_PRODUCER_BMS_HZ, LOG_RATE_BMS_HZ),
-               "LOG_RATE_BMS_HZ must be 0 or divide the BMS task rate (4 Hz): 1, 2, 4");
+               "LOG_RATE_BMS_HZ must be 0 or divide the BMS task rate (10 Hz): 1, 2, 5, 10");
 _Static_assert(LOG_RATE_IS_VALID(LOG_PRODUCER_PUMP_HZ, LOG_RATE_PUMP_HZ),
                "LOG_RATE_PUMP_HZ must be 0 or divide 100 Hz: 1, 2, 4, 5, 10, 20, 25, 50, 100");
 _Static_assert(LOG_GPS_EVERY_N_RMC <= 65535u, "LOG_GPS_EVERY_N_RMC: 0 = off, 1 = every RMC, N = 1 of N");
