@@ -9,11 +9,11 @@ placeholders: fill them in with the real data. Images in [`img/`](img/).
 |---|---|
 | Name | Circuito FK1 |
 | Location | Ctra. Comarcal 602, km 48, Villaverde de Medina (Valladolid) |
-| Layout ridden | **TODO** (the circuit has several layouts) |
-| Lap length | **TODO** m |
+| Layout ridden | **Trazado 3** (Layout 3) |
+| Lap length | **2950 m** |
 | Corners | **TODO** (left: TODO, right: TODO) |
 | Direction | **TODO** (clockwise / anticlockwise) |
-| Longest straight | **TODO** m |
+| Longest straight | ~600 m (user estimate, 2026-11-29) |
 | Start / finish line (GPS) | **TODO** lat, **TODO** lon (two points across the track) |
 | Surface / width | **TODO** |
 | Track rules (noise, max speed, flags) | **TODO** |
@@ -26,6 +26,9 @@ placeholders: fill them in with the real data. Images in [`img/`](img/).
 | 2 | TODO | TODO | TODO | TODO |
 
 ## Ride plan
+
+Detailed test plan (runs, DCFs, energy budget, run sheet), in Spanish:
+[`FK1_test_plan.md`](FK1_test_plan.md). The table below is the short version.
 
 | Run | Goal | Laps | Throttle / power limit | What to watch on the dashboard |
 |---|---|---|---|---|

@@ -84,6 +84,17 @@ after every change (state, learnings, next steps). Project overview:
   follows. Safety trip times are in ms, unchanged (8 s / 20 s). Not on the board yet.
 * **Time base (user asked):** every SD record = FreeRTOS tick when its task wrote it;
   one clock for all sources. GPS shows first only because it starts first.
+* **Ride test plan (2026-11-29, not committed):** `docs/circuit/FK1_test_plan.md`
+  (Spanish, approved with the plan: it is for the team / rider / professor; linked from FK1.md). Base DCF =
+  CFD_Sevcon `Motorland_Carrera2_100..150_30` (Im min -250 A, Ls 60.02 uH, 4641sub2B 40 %);
+  new 35 kW 4611 map, crown 64 first (crowns 72/64/58/51/48, crown change 15 min);
+  150 Nm map 4615 (Sevcon button) only for the race start. Battery 80 Ah, charger
+  15 A. Test 0 = capacity cycle before the ride. Source for the motor: root
+  `TFE_MaxMiretDelgado_Resumen_ES.md` (untracked). Open questions in section 9 of the plan;
+  it is closed section by section with the user. Ride date: **Saturday 2026-12-12**, Trazado 3
+  (2950 m, ~600 m straight). Test 0: bidirectional supply, 25 A, down to 2.6 V cell min
+  (Ah from the supply meter; firmware BMS trips at 2.7 V = open question P13). Section 2.1 =
+  Dec-12 weather 2016-2025 (ERA5 via Open-Meteo archive API, script was in the scratchpad).
 * **Not verified:** CAN, GPS, SD, LTC6813, PG10, PA0 / PG14 buttons on the
   board, frame rate; a real SIM recording decoded by FK1_Telemetry.
 * **Git:** branch `main`, remote `origin` = private GitHub repo
