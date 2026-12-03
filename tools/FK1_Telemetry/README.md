@@ -60,7 +60,7 @@ A cell is empty when the firmware sent "no data" (open NTC, sensor not fitted).
 | `adc.csv` | 0x20 | 4 Hz | 12 V battery, VDDA, MCU temperature (+ AMS fields not fitted on FK1) |
 | `bms.csv` | 0x40 | 10 Hz (4 Hz in files before 2026-11-28) | pack V, cell min / max / delta / ids, 28 cells (V), 5 NTCs (°C) |
 | `can_raw.csv` | 0x10 | every frame | ID, DLC, bytes (hex) |
-| `inverter.csv` | 0x10, Sevcon 0x181–0x481 | 200 rows/s | rpm, torque, currents, voltages, motor °C, throttle %, heatsink °C (TPDO4 bytes 6–7; files from firmware before 2026-11-28 have the vehicle speed there) |
+| `inverter.csv` | 0x10, Sevcon 0x181–0x481 | 200 rows/s | rpm, torque, currents, voltages, motor °C, throttle %, heatsink °C (TPDO4 byte 6, int8, 7-byte frame like the real Gen4; older SIM files with an 8-byte TPDO4 decode bytes 6–7 as int16 1/16 °C, and files before 2026-11-28 have the vehicle speed there) |
 | `ivt.csv` | 0x10, IVT-S 0x521/0x525/0x527 | ~61 rows/s | pack current (A), shunt °C, charge (As / Ah), lost frames, error bits |
 | `logger_stats.csv` | 0xF0 | after each SD sync | dropped records, worst write / sync ms |
 

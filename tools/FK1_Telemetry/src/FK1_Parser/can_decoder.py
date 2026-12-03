@@ -20,6 +20,12 @@ IVT_RESULT_T = 0x525
 IVT_RESULT_AS = 0x527
 
 SEVCON_IDS = (SEVCON_TPDO1, SEVCON_TPDO2, SEVCON_TPDO3, SEVCON_TPDO4)
+# Mapped payload length of each TPDO (AMS_CanConfig.h CAN_SEVCON_TPDOn_DLC).
+# Another length = another mapping: not decoded (the firmware counts BAD_DLC).
+SEVCON_DLC = {SEVCON_TPDO1: 8, SEVCON_TPDO2: 8, SEVCON_TPDO3: 8, SEVCON_TPDO4: 7}
+# Files recorded in SIM mode before 2026-12-03 carry an 8-byte TPDO4 (heatsink
+# int16 in 1/16 degC): still decoded so the old recordings stay readable.
+SEVCON_TPDO4_LEGACY_DLC = 8
 IVT_IDS = (IVT_RESULT_I, IVT_RESULT_T, IVT_RESULT_AS)
 IVT_MUX = {IVT_RESULT_I: 0x00, IVT_RESULT_T: 0x04, IVT_RESULT_AS: 0x06}
 
@@ -48,7 +54,10 @@ class SevconDecoder:
         self.state: Dict[str, object] = {c: "" for c in INVERTER_COLUMNS}
 
     def decode(self, can_id: int, data: bytes) -> Optional[Dict[str, object]]:
-        if can_id not in SEVCON_IDS or len(data) < 8:
+        if can_id not in SEVCON_IDS:
+            return None
+        legacy_tpdo4 = can_id == SEVCON_TPDO4 and len(data) == SEVCON_TPDO4_LEGACY_DLC
+        if len(data) != SEVCON_DLC[can_id] and not legacy_tpdo4:
             return None
         s = self.state
         if can_id == SEVCON_TPDO1:
@@ -63,12 +72,18 @@ class SevconDecoder:
             s.update(tpdo=3, battery_voltage_V=_sixteenth(volt), motor_current_rms_A=i_rms,
                      inverter_battery_current_A=_sixteenth(i_batt), motor_temp_C=temp)
         else:
-            # Bytes 6-7: heatsink temperature, object 0x5100 4, int16 in 1/16 degC
-            # (AMS 957d9c1; before it they carried the vehicle speed in 1/16 km/h,
-            # so files recorded with older firmware show the speed in this column).
-            ud, uq, throttle, heatsink = struct.unpack_from("<hhhh", data)
+            # 7 bytes on the real Gen4 (bench 2026-12-03, AMS 498c110): byte 6 =
+            # heatsink temperature, object 0x5100 4, int8 in whole degC.
+            ud, uq, throttle = struct.unpack_from("<hhh", data)
+            if legacy_tpdo4:
+                # Old SIM files: bytes 6-7 int16 in 1/16 degC (AMS 957d9c1); before
+                # 2026-11-28 they carried the vehicle speed in 1/16 km/h instead.
+                (raw,) = struct.unpack_from("<h", data, 6)
+                heatsink = _sixteenth(raw)
+            else:
+                (heatsink,) = struct.unpack_from("<b", data, 6)
             s.update(tpdo=4, ud_V=_sixteenth(ud), uq_V=_sixteenth(uq),
-                     throttle_pct=round(throttle * 100.0 / 32767.0, 2), heatsink_temp_C=_sixteenth(heatsink))
+                     throttle_pct=round(throttle * 100.0 / 32767.0, 2), heatsink_temp_C=heatsink)
         return dict(s)
 
 

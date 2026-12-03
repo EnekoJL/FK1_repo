@@ -21,7 +21,8 @@
  *
  * @param  ui32_id   Standard 11-bit CAN identifier.
  * @param  p_data    Payload (at least ui8_dlc bytes).
- * @param  ui8_dlc   Payload length; a TPDO needs CAN_SEVCON_TPDO_DLC.
+ * @param  ui8_dlc   Payload length; must be exactly CAN_SEVCON_TPDOn_DLC of
+ *                   that TPDO (another length = another mapping).
  * @param  p_out     Accumulated powertrain state.
  * @return CAN_PARSE_OK, or why nothing was written (UNKNOWN_ID, BAD_DLC,
  *         INVALID_ARG). *p_out is untouched on any failure.

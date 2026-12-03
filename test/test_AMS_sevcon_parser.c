@@ -132,55 +132,81 @@ void test_Tpdo3_decodes_negative_temp_and_regen_battery_current(void)
 }
 
 /* =========================================================================
- * TPDO4 (0x481): Ud, Uq (0.0625 V), Throttle (Q15 [-1,1]), Heatsink temp (0.0625 C)
+ * TPDO4 (0x481, 7 bytes): Ud, Uq (0.0625 V), Throttle (Q15 [-1,1]),
+ *                         Heatsink temp (int8, 1 C)
  * ========================================================================= */
 
 void test_Tpdo4_decodes_dq_voltages_throttle_and_heatsink_temp(void)
 {
-    uint8_t aui8_data[8] = {0};
-    prv_put_le16(&aui8_data[0], -160);    /* -10.000 V -> -10000 mV */
-    prv_put_le16(&aui8_data[2], 640);     /* +40.000 V -> +40000 mV */
-    prv_put_le16(&aui8_data[4], 32767);   /* +1.0 -> +1000 tenths of % (+100.0 %) */
-    prv_put_le16(&aui8_data[6], 1600);    /* 1600 * 0.0625 C = 100.00 C -> 10000 cC */
+    /* Same golden frame as tools/SEVCON_CAN_emulator tests/test_tpdo_codec.py:
+     * Ud -160 -> -10 V | Uq 640 -> +40 V | throttle 32767 -> +100.0 % | 0x64 = 100 C */
+    const uint8_t aui8_data[7] = {0x60U, 0xFFU, 0x80U, 0x02U, 0xFFU, 0x7FU, 0x64U};
 
     AMS_Powertrain_Data_t pt = {0};
-    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 7U, &pt));
     TEST_ASSERT_EQUAL_INT32(-10000, pt.i32_ud_mV);
     TEST_ASSERT_EQUAL_INT32(40000, pt.i32_uq_mV);
     TEST_ASSERT_EQUAL_INT16(1000, pt.i16_throttle_percent_x10);
     TEST_ASSERT_EQUAL_INT32(10000, pt.i32_heatsink_temp_cC);
 }
 
-void test_Tpdo4_decodes_negative_throttle_and_negative_heatsink_temp(void)
+/* Frame captured on the real Gen4 at rest (bench 2026-12-03, 18 C ambient). */
+void test_Tpdo4_bench_frame_of_the_real_inverter(void)
 {
-    uint8_t aui8_data[8] = {0};
-    prv_put_le16(&aui8_data[0], 0);
-    prv_put_le16(&aui8_data[2], 0);
-    prv_put_le16(&aui8_data[4], INT16_MIN); /* -32768 * 1000 / 32767 == -1000 */
-    prv_put_le16(&aui8_data[6], -320);      /* -320 * 0.0625 C = -20.00 C -> -2000 cC */
+    const uint8_t aui8_data[7] = {0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x00U, 0x12U};
 
     AMS_Powertrain_Data_t pt = {0};
-    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 7U, &pt));
+    TEST_ASSERT_EQUAL_INT32(0, pt.i32_ud_mV);
+    TEST_ASSERT_EQUAL_INT32(0, pt.i32_uq_mV);
+    TEST_ASSERT_EQUAL_INT16(0, pt.i16_throttle_percent_x10);
+    TEST_ASSERT_EQUAL_INT32(1800, pt.i32_heatsink_temp_cC);
+    TEST_ASSERT_EQUAL_HEX8(CAN_SEVCON_SEEN_TPDO4, pt.ui8_tpdo_seen_mask);
+}
+
+void test_Tpdo4_decodes_negative_throttle_and_negative_heatsink_temp(void)
+{
+    uint8_t aui8_data[7] = {0};
+    prv_put_le16(&aui8_data[4], INT16_MIN); /* -32768 * 1000 / 32767 == -1000 */
+    aui8_data[6] = 0xECU;                   /* int8 -20 C -> -2000 cC */
+
+    AMS_Powertrain_Data_t pt = {0};
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 7U, &pt));
     TEST_ASSERT_EQUAL_INT16(-1000, pt.i16_throttle_percent_x10);
     TEST_ASSERT_EQUAL_INT32(-2000, pt.i32_heatsink_temp_cC);
 }
 
-void test_Tpdo4_heatsink_temp_int16_limits_and_fraction(void)
+void test_Tpdo4_heatsink_temp_int8_limits(void)
 {
-    uint8_t aui8_data[8] = {0};
+    uint8_t aui8_data[7] = {0};
     AMS_Powertrain_Data_t pt = {0};
 
-    prv_put_le16(&aui8_data[6], 1);          /* 1 * 25 / 4 = 6 cC (0.06 C truncated) */
-    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
-    TEST_ASSERT_EQUAL_INT32(6, pt.i32_heatsink_temp_cC);
+    aui8_data[6] = 0x7FU;                    /* +127 C */
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 7U, &pt));
+    TEST_ASSERT_EQUAL_INT32(12700, pt.i32_heatsink_temp_cC);
 
-    prv_put_le16(&aui8_data[6], INT16_MAX);  /* 32767 * 25 / 4 = 204793 cC */
-    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
-    TEST_ASSERT_EQUAL_INT32(204793, pt.i32_heatsink_temp_cC);
+    aui8_data[6] = 0x80U;                    /* -128 C: MSB set -> signed, not 128 */
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 7U, &pt));
+    TEST_ASSERT_EQUAL_INT32(-12800, pt.i32_heatsink_temp_cC);
 
-    prv_put_le16(&aui8_data[6], INT16_MIN);  /* -32768 * 25 / 4 = -204800 cC */
-    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
-    TEST_ASSERT_EQUAL_INT32(-204800, pt.i32_heatsink_temp_cC);
+    aui8_data[6] = 0xFFU;                    /* -1 C */
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 7U, &pt));
+    TEST_ASSERT_EQUAL_INT32(-100, pt.i32_heatsink_temp_cC);
+}
+
+/* A TPDO4 of any other length is another mapping (e.g. the old int16 heatsink
+ * draft with 8 bytes): rejected, never decoded with the wrong layout. */
+void test_Tpdo4_rejects_any_length_but_7(void)
+{
+    const uint8_t aui8_data[8] = {0x11U, 0x11U, 0x11U, 0x11U, 0x11U, 0x11U, 0x11U, 0x11U};
+    AMS_Powertrain_Data_t pt = {0};
+
+    TEST_ASSERT_EQUAL(CAN_PARSE_BAD_DLC, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
+    TEST_ASSERT_EQUAL(CAN_PARSE_BAD_DLC, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 6U, &pt));
+    TEST_ASSERT_EQUAL(CAN_PARSE_BAD_DLC, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 0U, &pt));
+    TEST_ASSERT_EQUAL_INT32(0, pt.i32_ud_mV);
+    TEST_ASSERT_EQUAL_INT32(0, pt.i32_heatsink_temp_cC);
+    TEST_ASSERT_EQUAL_HEX8(0x00U, pt.ui8_tpdo_seen_mask);
 }
 
 /* =========================================================================
@@ -213,6 +239,7 @@ void test_Apply_rejects_each_failure_with_its_reason_and_keeps_the_output(void)
     TEST_ASSERT_EQUAL(CAN_PARSE_INVALID_ARG, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO1, aui8_data, 8U, NULL));
     TEST_ASSERT_EQUAL(CAN_PARSE_BAD_DLC,     e_SevconParser_Apply(CAN_ID_SEVCON_TPDO1, aui8_data, 7U, &pt));
     TEST_ASSERT_EQUAL(CAN_PARSE_BAD_DLC,     e_SevconParser_Apply(CAN_ID_SEVCON_TPDO2, aui8_data, 0U, &pt));
+    TEST_ASSERT_EQUAL(CAN_PARSE_BAD_DLC,     e_SevconParser_Apply(CAN_ID_SEVCON_TPDO3, aui8_data, 7U, &pt));
     TEST_ASSERT_EQUAL(CAN_PARSE_UNKNOWN_ID,  e_SevconParser_Apply(0x580U, aui8_data, 8U, &pt));
     TEST_ASSERT_EQUAL(CAN_PARSE_UNKNOWN_ID,  e_SevconParser_Apply(0x521U, aui8_data, 6U, &pt));
 
@@ -229,7 +256,7 @@ void test_Seen_mask_marks_each_tpdo_that_arrived(void)
     TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO3, aui8_data, 8U, &pt));
     TEST_ASSERT_EQUAL_HEX8(0x04U, pt.ui8_tpdo_seen_mask);
     TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO1, aui8_data, 8U, &pt));
-    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 8U, &pt));
+    TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_data, 7U, &pt));
     TEST_ASSERT_EQUAL_HEX8(0x0DU, pt.ui8_tpdo_seen_mask);
     TEST_ASSERT_EQUAL(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO2, aui8_data, 8U, &pt));
     TEST_ASSERT_EQUAL_HEX8(0x0FU, pt.ui8_tpdo_seen_mask);

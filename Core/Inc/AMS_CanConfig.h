@@ -19,8 +19,15 @@
 #define CAN_ID_SEVCON_TPDO1      0x181U  /**< Target Id/Iq, Id/Iq (A, 0.0625/LSB)       */
 #define CAN_ID_SEVCON_TPDO2      0x281U  /**< Velocity (RPM), torque demand/actual (Nm) */
 #define CAN_ID_SEVCON_TPDO3      0x381U  /**< Battery V, motor I RMS, batt I, motor T   */
-#define CAN_ID_SEVCON_TPDO4      0x481U  /**< Ud, Uq, throttle, vehicle speed           */
-#define CAN_SEVCON_TPDO_DLC      8U      /**< Every TPDO carries 8 bytes */
+#define CAN_ID_SEVCON_TPDO4      0x481U  /**< Ud, Uq, throttle, heatsink temperature    */
+/* Payload length of each TPDO = its PDO mapping (1A00h..1A03h). A frame of
+ * any other length is a different mapping: rejected as BAD_DLC, never
+ * decoded with the wrong layout. TPDO4 has 7 bytes on our Gen4 (bench
+ * 2026-12-03): the heatsink temperature is a single byte. */
+#define CAN_SEVCON_TPDO1_DLC     8U
+#define CAN_SEVCON_TPDO2_DLC     8U
+#define CAN_SEVCON_TPDO3_DLC     8U
+#define CAN_SEVCON_TPDO4_DLC     7U
 
 /* Bits of AMS_Powertrain_Data_t.ui8_tpdo_seen_mask: a field is a real reading
  * only once the TPDO that carries it has arrived at least once. */
@@ -92,7 +99,7 @@
 typedef enum {
     CAN_PARSE_OK = 0,        /**< Frame decoded into the output */
     CAN_PARSE_UNKNOWN_ID,    /**< ID not handled by this parser: output untouched */
-    CAN_PARSE_BAD_DLC,       /**< Payload shorter than the frame needs: output untouched */
+    CAN_PARSE_BAD_DLC,       /**< Payload length wrong for that frame (Sevcon: not the mapped length, IVT-S: too short): output untouched */
     CAN_PARSE_BAD_CONTENT,   /**< Right size, impossible content (e.g. unknown mux): output untouched */
     CAN_PARSE_INVALID_ARG    /**< NULL pointer: output untouched */
 } CanParseResult_t;

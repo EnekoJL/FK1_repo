@@ -47,7 +47,10 @@ after every change (state, learnings, next steps). Project overview:
   the AMS_Parser idea extended to every FK1 record (gps, adc, bms, inverter,
   ivt, can_raw, logger_stats). 13 pytest tests; `test_log_format.py` checks the
   Python layouts against `AMS_log_format.h` and `AMS_BmsConfig.h`.
-  2026-11-28: TPDO4 bytes 6–7 decoded as `heatsink_temp_C`; every run also
+  2026-11-28: TPDO4 bytes 6–7 decoded as `heatsink_temp_C`; 2026-12-03: the
+  real Gen4 sends TPDO4 with 7 bytes, byte 6 = heatsink int8 °C (AMS
+  `763c51c`, ported to parser, sim and decoder; 8-byte TPDO4 of old SIM files
+  still decodes as int16 1/16 °C); every run also
   writes `studio/` (adc_sensors / bms_battery / inverter_can.csv) for AMS
   Telemetry Studio (`AMS_GitHub/tools/AMS_Telemetry`, `python3 run.py`): drop
   the .bin + those 3 together (the .bin alone = GPS + Motorland sample data!).
@@ -204,6 +207,9 @@ after every change (state, learnings, next steps). Project overview:
     (`git -C ~/workdir/AMS_GitHub log HEAD..origin/<branch>`). 2026-11-28:
     `957d9c1` turned TPDO4 bytes 6–7 from vehicle speed into heatsink
     temperature; ported here (parser + test from AMS as is, struct by hand).
+    2026-12-03: AMS `dev` @ `763c51c` (tested on the real Gen4): TPDO4 = 7
+    bytes, heatsink int8 °C, exact DLC per TPDO. Ported the same way;
+    `ui8_SimCan_EncodeSevcon` now returns the frame length.
 15. No IVT-S on the bike (user, 2026-11-28): firmware IVT code kept, GUI uses
     the Sevcon battery current / DC bus for current and power; IVT chip and
     POWERTRAIN IVT block removed. RIDE speed = GPS only.

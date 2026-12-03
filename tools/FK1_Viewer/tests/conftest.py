@@ -41,7 +41,7 @@ def build_bin(path: Path, bursts: int = 500, gps_fix: bool = True, sim: bool = T
         w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x281, struct.pack("<ihh", rpm, 800, 784)), t + 1)
         # TPDO3: 90 V (1440/16), I rms 120 A, battery current 50 A (800/16), motor 61 degC
         w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x381, struct.pack("<Hhhh", 1440, 120, 800, 61)), t + 2)
-        w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x481, struct.pack("<hhhh", 160, 320, 16384, 720)), t + 3)
+        w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x481, struct.pack("<hhhb", 160, 320, 16384, 45)), t + 3)
         if (t - T0_MS) // 100 >= gps_i:
             w.add(fmt.LogSourceId.GPS_RMC, gps_payload(gps_i, gps_fix and gps_i >= NO_FIX_GPS), t + 4)
             gps_i += 1

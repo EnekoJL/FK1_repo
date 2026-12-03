@@ -119,7 +119,7 @@ typedef struct {
     int32_t  i32_ud_mV;                   /* Direct-axis voltage (mV, 0x4600 9, scale 0.0625 V) */
     int32_t  i32_uq_mV;                   /* Quadrature-axis voltage (mV, 0x4600 10, scale 0.0625 V) */
     int16_t  i16_throttle_percent_x10;    /* Throttle (-1000..+1000 tenths of %, 0x2620 0, Q15 [-1..1]) */
-    int32_t  i32_heatsink_temp_cC;        /* Heatsink / inverter temperature (centi-C, 0x5100 4, int16, scale 0.0625 C) */
+    int32_t  i32_heatsink_temp_cC;        /* Heatsink / inverter temperature (centi-C, 0x5100 4, int8, scale 1 C; whole degrees) */
 
     /* Which TPDOs have arrived at least once (CAN_SEVCON_SEEN_TPDOn bits,
      * AMS_CanConfig.h). A field whose TPDO bit is 0 was never received: its

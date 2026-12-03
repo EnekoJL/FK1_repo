@@ -59,9 +59,10 @@ static void prv_publish_can(void)
 
     if ((s_sim.ui32_cycles % SIM_CAN_EVERY_N) == 0u) {
         for (uint32_t ui32_i = 0u; ui32_i < 4u; ui32_i++) {
-            uint8_t aui8_data[CAN_SEVCON_TPDO_DLC];
-            if (b_SimCan_EncodeSevcon(aui32_tpdo_ids[ui32_i], &pt, aui8_data)) {
-                prv_post_frame(aui32_tpdo_ids[ui32_i], aui8_data, (uint8_t)CAN_SEVCON_TPDO_DLC);
+            uint8_t aui8_data[CAN_MAX_DLC];
+            const uint8_t ui8_dlc = ui8_SimCan_EncodeSevcon(aui32_tpdo_ids[ui32_i], &pt, aui8_data);
+            if (ui8_dlc > 0U) {
+                prv_post_frame(aui32_tpdo_ids[ui32_i], aui8_data, ui8_dlc);
             }
         }
         prv_post_ivt(PRV_IVT_I, CAN_ID_IVT_RESULT_I, CAN_IVT_MUX_CURRENT, i32_current_mA);

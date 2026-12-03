@@ -34,8 +34,8 @@ def session(tmp_path):
     w.add(fmt.LogSourceId.BMS_SPI, bms, 5030)
     # Sevcon TPDO2: 5208 rpm, demand 60 Nm (960 / 16), actual -12.5 Nm (-200 / 16)
     w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x281, struct.pack("<ihh", 5208, 960, -200)), 5040)
-    # Sevcon TPDO4: throttle Q15 0.5 -> 50 %, heatsink 70 degC (1120 / 16)
-    w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x481, struct.pack("<hhhh", 16, 32, 16384, 1120)), 5041)
+    # Sevcon TPDO4 (7 bytes, Gen4): throttle Q15 0.5 -> 50 %, heatsink int8 70 degC
+    w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x481, struct.pack("<hhhb", 16, 32, 16384, 70)), 5041)
     # IVT-S current -301.234 A, counter 5, then counter 7 (one frame lost)
     w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x521, bytes([0x00, 0x05]) + struct.pack(">i", -301234)), 5042)
     w.add(fmt.LogSourceId.CAN_INVERTER, _can(0x521, bytes([0x00, 0x07]) + struct.pack(">i", 1500)), 5062)

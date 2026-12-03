@@ -130,8 +130,9 @@ and the fault bits match the firmware.
   discharge > 0 assumed (**sign to confirm on the bike**).
 * Cell / NTC numbers are 1-based (`#7` = id 6).
 * GPS speed and position are `---` without fix.
-* RIDE speed = GPS ground speed only: the Sevcon TPDO4 bytes 6–7 carry the
-  heatsink temperature now (AMS `957d9c1`), not the vehicle speed.
+* RIDE speed = GPS ground speed only: the Sevcon TPDO4 carries the heatsink
+  temperature (byte 6, int8 whole °C, 7-byte frame; AMS `957d9c1` +
+  `763c51c`), not the vehicle speed.
 
 ## Thresholds (`DashboardLimits.hpp`)
 

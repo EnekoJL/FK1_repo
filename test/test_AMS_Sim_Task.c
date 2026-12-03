@@ -66,7 +66,7 @@ static bool prv_post(uint32_t ui32_id, const uint8_t *p_data, uint8_t ui8_dlc, i
         case CAN_ID_SEVCON_TPDO1: s_tpdo[0]++; TEST_ASSERT_EQUAL_UINT8(8u, ui8_dlc); break;
         case CAN_ID_SEVCON_TPDO2: s_tpdo[1]++; TEST_ASSERT_EQUAL_UINT8(8u, ui8_dlc); break;
         case CAN_ID_SEVCON_TPDO3: s_tpdo[2]++; TEST_ASSERT_EQUAL_UINT8(8u, ui8_dlc); break;
-        case CAN_ID_SEVCON_TPDO4: s_tpdo[3]++; TEST_ASSERT_EQUAL_UINT8(8u, ui8_dlc); break;
+        case CAN_ID_SEVCON_TPDO4: s_tpdo[3]++; TEST_ASSERT_EQUAL_UINT8(7u, ui8_dlc); break;   /* Gen4: 7 bytes */
         case CAN_ID_IVT_RESULT_I:
             s_ivt_i++;
             TEST_ASSERT_EQUAL_UINT8(6u, ui8_dlc);

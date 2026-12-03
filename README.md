@@ -8,7 +8,7 @@ image with:
   firmware — 5 pages (RIDE, BATTERY, POWERTRAIN, SYSTEM, MAX), button navigation (blue PA0 or Aux PG14), REC indicator
   ([`TouchGFX/docs/README.md`](TouchGFX/docs/README.md));
 * from **AMS_GitHub** (`isabellenhute_can` @ `d8229fe` + the Sevcon heatsink
-  commit `957d9c1`): CAN2 reception (Sevcon inverter; the IVT-S code is kept
+  commit `957d9c1` + the TPDO4 7-byte fix of `dev` @ `763c51c`): CAN2 reception (Sevcon inverter; the IVT-S code is kept
   but **the bike has no IVT-S**, nothing on screen uses it), GPS, SD binary
   logger, Data Broker, BMS task (LTC6813), 12 V ADC, button handling (PA0 + PG14),
   **USB mode** (the PC reads the microSD on CN13, works without the display);
@@ -61,8 +61,8 @@ Changes made to the AMS copies:
 | `AMS_DataBroker.c/.h` | `b_Broker_TryGet_AllData()`: non-blocking read for the GUI |
 | `AMS_task_config.h` | ADC, SD, CAN, GPS, **BMS = 1**; `FEATURE_SIM_DATA_ENABLE` (bench simulation, 0); `GPS_UART_SELECT` (6 = GPS module, 3 = PC emulator) |
 | `AMS_sim_lap.c/.h`, `AMS_Sim_Task.c/.h` (from AMS history, adapted) | Bench simulation: an FK1 lap with powertrain, battery, GPS, 12 V (section below) |
-| `AMS_sevcon_parser.c`, `AMS_DataStructs.h` (AMS `957d9c1`, Cervera) | TPDO4 bytes 6–7 = **heatsink temperature** (`0x5100 4`, 1/16 °C → `i32_heatsink_temp_cC`) instead of the vehicle speed; TPDO3 battery current = `0x5100 2` |
-| `AMS_sim_can.c/.h` (**new**, pure, tested) | Builds the Sevcon / IVT-S frames for the simulation (inverse of the parsers) |
+| `AMS_sevcon_parser.c`, `AMS_CanConfig.h`, `AMS_DataStructs.h` (AMS `957d9c1` + `763c51c`, real Gen4 2026-12-03) | TPDO4 is **7 bytes**: byte 6 = **heatsink temperature** (`0x5100 4`, int8 whole °C → `i32_heatsink_temp_cC`); every TPDO must have its exact length (8, 8, 8, 7) or it is `BAD_DLC`; TPDO3 battery current = `0x5100 2` |
+| `AMS_sim_can.c/.h` (**new**, pure, tested) | Builds the Sevcon / IVT-S frames for the simulation (inverse of the parsers; TPDO4 with 7 bytes like the Gen4) |
 | `AMS_CAN_Task.c/.h` | **Every received frame goes to the SD** (record 0x10, raw); `vd_CAN_Task_InitNoBus()` and `b_CAN_RxQueue_Post()` for the simulation |
 | `AMS_Version.h` | `FW_BUILD_FLAG_SIM_DATA` in the file header of every SD file made in simulation |
 | `AMS_Recovery_Mode.c/.h`, `AMS_recovery.c/.h`, `AMS_sd_block.c/.h`, `USB_DEVICE/`, ST USB Device Library | USB mode (section below). PLLSAI 192 / P 4 (PLLM 8 here); no TIM tick change (TIM6 already at 4); MSC inquiry "FK1 Dash SD" |

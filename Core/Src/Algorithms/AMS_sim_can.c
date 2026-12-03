@@ -13,6 +13,11 @@ static int16_t prv_i16_saturate(int32_t i32_value)
     return (int16_t)((i32_value > INT16_MAX) ? INT16_MAX : ((i32_value < INT16_MIN) ? INT16_MIN : i32_value));
 }
 
+static int8_t prv_i8_saturate(int32_t i32_value)
+{
+    return (int8_t)((i32_value > INT8_MAX) ? INT8_MAX : ((i32_value < INT8_MIN) ? INT8_MIN : i32_value));
+}
+
 /** Integer division rounded half away from zero. */
 static int32_t prv_i32_div_round(int32_t i32_num, int32_t i32_den)
 {
@@ -49,11 +54,11 @@ static void prv_write_le32(uint8_t *p_out, int32_t i32_value)
     p_out[3] = (uint8_t)(ui32_raw >> 24U);
 }
 
-bool b_SimCan_EncodeSevcon(uint32_t ui32_id, const AMS_Powertrain_Data_t *p_pt,
-                           uint8_t aui8_out[CAN_SEVCON_TPDO_DLC])
+uint8_t ui8_SimCan_EncodeSevcon(uint32_t ui32_id, const AMS_Powertrain_Data_t *p_pt,
+                                uint8_t aui8_out[CAN_MAX_DLC])
 {
     if ((p_pt == NULL) || (aui8_out == NULL)) {
-        return false;
+        return 0U;
     }
     switch (ui32_id) {
         case CAN_ID_SEVCON_TPDO1:
@@ -61,12 +66,12 @@ bool b_SimCan_EncodeSevcon(uint32_t ui32_id, const AMS_Powertrain_Data_t *p_pt,
             prv_write_le16(&aui8_out[2], prv_i16_milli_to_16th(p_pt->i32_target_iq_mA));
             prv_write_le16(&aui8_out[4], prv_i16_milli_to_16th(p_pt->i32_id_mA));
             prv_write_le16(&aui8_out[6], prv_i16_milli_to_16th(p_pt->i32_iq_mA));
-            return true;
+            return (uint8_t)CAN_SEVCON_TPDO1_DLC;
         case CAN_ID_SEVCON_TPDO2:
             prv_write_le32(&aui8_out[0], p_pt->i32_inverter_rpm);
             prv_write_le16(&aui8_out[4], prv_i16_milli_to_16th(p_pt->i32_torque_demand_mNm));
             prv_write_le16(&aui8_out[6], prv_i16_milli_to_16th(p_pt->i32_actual_torque_mNm));
-            return true;
+            return (uint8_t)CAN_SEVCON_TPDO2_DLC;
         case CAN_ID_SEVCON_TPDO3: {
             /* Battery voltage is unsigned on the wire (uint16, 1/16 V) */
             const int32_t i32_v_raw = prv_i32_div_round((int32_t)p_pt->ui32_battery_voltage_mV * 2, 125);
@@ -74,17 +79,17 @@ bool b_SimCan_EncodeSevcon(uint32_t ui32_id, const AMS_Powertrain_Data_t *p_pt,
             prv_write_le16(&aui8_out[2], prv_i16_saturate(prv_i32_div_round(p_pt->i32_motor_current_rms_mA, 1000)));
             prv_write_le16(&aui8_out[4], prv_i16_milli_to_16th(p_pt->i32_inverter_battery_current_mA));
             prv_write_le16(&aui8_out[6], prv_i16_saturate(prv_i32_div_round(p_pt->i32_motor_temp_cC, 100)));
-            return true;
+            return (uint8_t)CAN_SEVCON_TPDO3_DLC;
         }
         case CAN_ID_SEVCON_TPDO4:
             prv_write_le16(&aui8_out[0], prv_i16_milli_to_16th(p_pt->i32_ud_mV));
             prv_write_le16(&aui8_out[2], prv_i16_milli_to_16th(p_pt->i32_uq_mV));
             prv_write_le16(&aui8_out[4], prv_i16_throttle_to_q15(p_pt->i16_throttle_percent_x10));
-            /* Heatsink temperature: 1/16 degC on the wire (cC * 16 / 100 = cC * 4 / 25) */
-            prv_write_le16(&aui8_out[6], prv_i16_saturate(prv_i32_div_round(p_pt->i32_heatsink_temp_cC * 4, 25)));
-            return true;
+            /* Heatsink temperature: int8, whole degC, 7-byte frame (Gen4 bench 2026-12-03) */
+            aui8_out[6] = (uint8_t)prv_i8_saturate(prv_i32_div_round(p_pt->i32_heatsink_temp_cC, 100));
+            return (uint8_t)CAN_SEVCON_TPDO4_DLC;
         default:
-            return false;
+            return 0U;
     }
 }
 

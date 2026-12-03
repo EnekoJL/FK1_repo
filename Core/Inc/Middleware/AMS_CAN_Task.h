@@ -40,7 +40,7 @@ typedef struct {
     uint32_t ui32_sevcon_pdo;    /**< Inverter TPDOs decoded */
     uint32_t ui32_ivt_results;   /**< IVT-S result frames decoded (I, T, As) */
     uint32_t ui32_unknown_id;    /**< ID not in the bus map */
-    uint32_t ui32_bad_dlc;       /**< Known ID, payload too short */
+    uint32_t ui32_bad_dlc;       /**< Known ID, payload length is not its mapped one */
     uint32_t ui32_bad_content;   /**< Right size, impossible content (e.g. IVT-S mux not current) */
     uint32_t ui32_broker_fails;  /**< Broker write timed out */
     uint32_t ui32_fifo0_overruns; /**< bxCAN RX FIFO0 overrun events (3 mailboxes

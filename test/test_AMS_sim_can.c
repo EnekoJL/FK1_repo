@@ -49,9 +49,10 @@ static AMS_Powertrain_Data_t prv_round_trip(const AMS_Powertrain_Data_t *p_in)
     AMS_Powertrain_Data_t out;
     (void)memset(&out, 0, sizeof(out));
     for (int i = 0; i < 4; i++) {
+        static const uint8_t aui8_dlc[4] = { 8u, 8u, 8u, 7u };   /* TPDO4: 7 bytes on the Gen4 */
         uint8_t aui8_frame[8];
-        TEST_ASSERT_TRUE(b_SimCan_EncodeSevcon(aui32_ids[i], p_in, aui8_frame));
-        TEST_ASSERT_EQUAL_INT(CAN_PARSE_OK, e_SevconParser_Apply(aui32_ids[i], aui8_frame, 8u, &out));
+        TEST_ASSERT_EQUAL_UINT8(aui8_dlc[i], ui8_SimCan_EncodeSevcon(aui32_ids[i], p_in, aui8_frame));
+        TEST_ASSERT_EQUAL_INT(CAN_PARSE_OK, e_SevconParser_Apply(aui32_ids[i], aui8_frame, aui8_dlc[i], &out));
     }
     return out;
 }
@@ -74,7 +75,7 @@ void test_Sevcon_round_trip_through_the_real_parser(void)
     TEST_ASSERT_INT32_WITHIN(SIXTEENTH_mUNIT, in.i32_ud_mV, out.i32_ud_mV);
     TEST_ASSERT_INT32_WITHIN(SIXTEENTH_mUNIT, in.i32_uq_mV, out.i32_uq_mV);
     TEST_ASSERT_EQUAL_INT16(in.i16_throttle_percent_x10, out.i16_throttle_percent_x10);
-    TEST_ASSERT_INT32_WITHIN(4, in.i32_heatsink_temp_cC, out.i32_heatsink_temp_cC);                /* 1/16 degC = 6.25 cC */
+    TEST_ASSERT_INT32_WITHIN(50, in.i32_heatsink_temp_cC, out.i32_heatsink_temp_cC);               /* int8, 1 degC */
     TEST_ASSERT_EQUAL_HEX8(0x0Fu, out.ui8_tpdo_seen_mask);
 }
 
@@ -86,8 +87,8 @@ void test_Throttle_round_trips_exactly_over_the_whole_range(void)
         uint8_t aui8_frame[8];
         AMS_Powertrain_Data_t out;
         (void)memset(&out, 0, sizeof(out));
-        TEST_ASSERT_TRUE(b_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO4, &in, aui8_frame));
-        TEST_ASSERT_EQUAL_INT(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_frame, 8u, &out));
+        TEST_ASSERT_EQUAL_UINT8(7u, ui8_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO4, &in, aui8_frame));
+        TEST_ASSERT_EQUAL_INT(CAN_PARSE_OK, e_SevconParser_Apply(CAN_ID_SEVCON_TPDO4, aui8_frame, 7u, &out));
         TEST_ASSERT_EQUAL_INT16(i16_x10, out.i16_throttle_percent_x10);
     }
 }
@@ -102,13 +103,36 @@ void test_Out_of_range_values_saturate_instead_of_wrapping(void)
     TEST_ASSERT_TRUE(out.i32_id_mA < -2000000);
 }
 
+/* Heatsink on the wire: int8 whole degC, rounded, saturated at -128 / +127. */
+void test_Heatsink_temp_is_int8_whole_degrees_rounded_and_saturated(void)
+{
+    AMS_Powertrain_Data_t in = prv_sample();
+    uint8_t aui8_frame[8];
+
+    in.i32_heatsink_temp_cC = 7051;     /* 70.51 C -> 71 */
+    TEST_ASSERT_EQUAL_UINT8(7u, ui8_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO4, &in, aui8_frame));
+    TEST_ASSERT_EQUAL_HEX8(71u, aui8_frame[6]);
+
+    in.i32_heatsink_temp_cC = -2000;    /* -20 C */
+    (void)ui8_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO4, &in, aui8_frame);
+    TEST_ASSERT_EQUAL_HEX8(0xECu, aui8_frame[6]);
+
+    in.i32_heatsink_temp_cC = 20000;    /* 200 C: beyond int8 */
+    (void)ui8_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO4, &in, aui8_frame);
+    TEST_ASSERT_EQUAL_HEX8(0x7Fu, aui8_frame[6]);
+
+    in.i32_heatsink_temp_cC = -20000;
+    (void)ui8_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO4, &in, aui8_frame);
+    TEST_ASSERT_EQUAL_HEX8(0x80u, aui8_frame[6]);
+}
+
 void test_Unknown_id_or_null_writes_nothing(void)
 {
     const AMS_Powertrain_Data_t in = prv_sample();
     uint8_t aui8_frame[8] = { 0xAAu, 0xAAu, 0xAAu, 0xAAu, 0xAAu, 0xAAu, 0xAAu, 0xAAu };
-    TEST_ASSERT_FALSE(b_SimCan_EncodeSevcon(0x521u, &in, aui8_frame));
-    TEST_ASSERT_FALSE(b_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO1, NULL, aui8_frame));
-    TEST_ASSERT_FALSE(b_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO1, &in, NULL));
+    TEST_ASSERT_EQUAL_UINT8(0u, ui8_SimCan_EncodeSevcon(0x521u, &in, aui8_frame));
+    TEST_ASSERT_EQUAL_UINT8(0u, ui8_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO1, NULL, aui8_frame));
+    TEST_ASSERT_EQUAL_UINT8(0u, ui8_SimCan_EncodeSevcon(CAN_ID_SEVCON_TPDO1, &in, NULL));
     TEST_ASSERT_EACH_EQUAL_HEX8(0xAAu, aui8_frame, 8u);
 }
 

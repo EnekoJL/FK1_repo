@@ -9,7 +9,7 @@
  *          into the real CAN task queue, so the parsers, the Broker and the
  *          SD log see exactly what the bike would send. Round trip through
  *          the real parsers: exact up to the wire resolution (1/16 A, V,
- *          Nm, km/h; 1 A; 1 degC).
+ *          Nm; 1 A; 1 degC).
  */
 #ifndef ALGORITHMS_AMS_SIM_CAN_H_
 #define ALGORITHMS_AMS_SIM_CAN_H_
@@ -20,13 +20,15 @@
 #include "AMS_CanConfig.h"
 
 /**
- * @brief Sevcon TPDO payload (8 bytes, little endian) for ui32_id
- *        (CAN_ID_SEVCON_TPDO1..4) from the powertrain values. Values beyond
- *        the wire range are saturated.
- * @return false (and aui8_out untouched) for an unknown ID or NULL.
+ * @brief Sevcon TPDO payload (little endian) for ui32_id
+ *        (CAN_ID_SEVCON_TPDO1..4) from the powertrain values, with the
+ *        mapped length of that TPDO (CAN_SEVCON_TPDOn_DLC: 8, 8, 8, 7).
+ *        Values beyond the wire range are saturated.
+ * @return payload length written; 0 (and aui8_out untouched) for an
+ *         unknown ID or NULL.
  */
-bool b_SimCan_EncodeSevcon(uint32_t ui32_id, const AMS_Powertrain_Data_t *p_pt,
-                           uint8_t aui8_out[CAN_SEVCON_TPDO_DLC]);
+uint8_t ui8_SimCan_EncodeSevcon(uint32_t ui32_id, const AMS_Powertrain_Data_t *p_pt,
+                                uint8_t aui8_out[CAN_MAX_DLC]);
 
 /**
  * @brief IVT-S result payload (6 bytes, big endian value): DB0 = mux,
