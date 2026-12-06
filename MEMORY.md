@@ -139,7 +139,10 @@ after every change (state, learnings, next steps). Project overview:
   Model ignores the zeroed start snapshot (`hasData()`), else a
   `BMS OK OPEN` was held 3 s at boot. New `TouchGFX/tools/gui_host_tests.sh`
   (82 checks: formats, colour limits, alerts, themes). On a bench without
-  the BMS the banner always shows `BMS OK OPEN`. Agent review (same day): CPU cost
+  the BMS the banner always shows `BMS OK OPEN`.
+  Then (user): RIDE right-column labels shortened to BATTERY / MOTOR /
+  SEVCON / AUX BATTERY (own `LBL_RIDE_*` texts; POWERTRAIN keeps MOTOR TEMP /
+  INVERTER TEMP), column 120 px wide at x 664, dial centred (x 400). Agent review (same day): CPU cost
   negligible (FILES page ~0.5 ms per update only while visible, now
   skipped with one `memcmp` when the list is unchanged; critical sections
   < 1 µs; boot scan ~5–25 ms per 100 files, logger thread only). Open,

@@ -10,11 +10,12 @@ using namespace DashboardStyle;
 
 namespace
 {
-/* Dial between the throttle column and the right column (x 112..620),
- * touching the top of the page (torque bar removed 2026-12-06, user). */
-const int16_t GAUGE_CENTER_X = 366;
+/* Dial centred on the screen (x 146..654), touching the top of the page
+ * (torque bar removed; short right-column labels, user 2026-12-06). */
+const int16_t GAUGE_CENTER_X = SCREEN_WIDTH / 2;
 const int16_t GAUGE_CENTER_Y = 256;
-const int16_t RIGHT_COLUMN_X = 630;
+const int16_t RIGHT_COLUMN_WIDTH = 120;
+const int16_t RIGHT_COLUMN_X = SCREEN_WIDTH - MARGIN - RIGHT_COLUMN_WIDTH;
 const int16_t THROTTLE_BAR_Y = 84;
 const int16_t THROTTLE_BAR_HEIGHT = 296;
 const int16_t THROTTLE_REGEN_PIXELS = 100;  // throttle bar: 100 px regen, 196 px drive
@@ -56,17 +57,17 @@ void RidePage::setup()
     add(throttleBar);
     setupLabel(regenLabel, T_LBL_REGEN, MARGIN, THROTTLE_BAR_Y + THROTTLE_BAR_HEIGHT + 6, 100, RGB_REGEN);
 
-    setupLabel(batteryTempLabel, T_LBL_BATT_TEMP, RIGHT_COLUMN_X, 8, 154, RGB_LABEL);
-    batteryTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 32, 154, 42, RGB_TEXT);
+    setupLabel(batteryTempLabel, T_LBL_RIDE_BATTERY, RIGHT_COLUMN_X, 8, RIGHT_COLUMN_WIDTH, RGB_LABEL);
+    batteryTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 32, RIGHT_COLUMN_WIDTH, 42, RGB_TEXT);
     add(batteryTempText);
-    setupLabel(motorTempLabel, T_LBL_MOTOR_TEMP, RIGHT_COLUMN_X, 100, 154, RGB_LABEL);
-    motorTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 124, 154, 42, RGB_TEXT);
+    setupLabel(motorTempLabel, T_LBL_RIDE_MOTOR, RIGHT_COLUMN_X, 100, RIGHT_COLUMN_WIDTH, RGB_LABEL);
+    motorTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 124, RIGHT_COLUMN_WIDTH, 42, RGB_TEXT);
     add(motorTempText);
-    setupLabel(heatsinkTempLabel, T_LBL_INV_TEMP, RIGHT_COLUMN_X, 192, 154, RGB_LABEL);
-    heatsinkTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 216, 154, 42, RGB_TEXT);
+    setupLabel(heatsinkTempLabel, T_LBL_RIDE_SEVCON, RIGHT_COLUMN_X, 192, RIGHT_COLUMN_WIDTH, RGB_LABEL);
+    heatsinkTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 216, RIGHT_COLUMN_WIDTH, 42, RGB_TEXT);
     add(heatsinkTempText);
-    setupLabel(battery12vLabel, T_LBL_12V, RIGHT_COLUMN_X, 284, 154, RGB_LABEL);
-    battery12vText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 308, 154, 42, RGB_TEXT);
+    setupLabel(battery12vLabel, T_LBL_RIDE_AUX, RIGHT_COLUMN_X, 284, RIGHT_COLUMN_WIDTH, RGB_LABEL);
+    battery12vText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 308, RIGHT_COLUMN_WIDTH, 42, RGB_TEXT);
     add(battery12vText);
 
     setupShiftFrame();

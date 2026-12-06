@@ -152,9 +152,6 @@
       <Text Id="LBL_SD" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">SD LOGGER</Translation>
       </Text>
-      <Text Id="LBL_12V" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">12 V BATTERY</Translation>
-      </Text>
       <Text Id="LBL_SD_ERRORS" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">SD ERRORS / DROPPED</Translation>
       </Text>
@@ -176,11 +173,20 @@
       <Text Id="LBL_FILES_NONE" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">NO LOG FILES</Translation>
       </Text>
+      <Text Id="LBL_RIDE_BATTERY" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">BATTERY</Translation>
+      </Text>
+      <Text Id="LBL_RIDE_MOTOR" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">MOTOR</Translation>
+      </Text>
+      <Text Id="LBL_RIDE_SEVCON" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">SEVCON</Translation>
+      </Text>
+      <Text Id="LBL_RIDE_AUX" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">AUX BATTERY</Translation>
+      </Text>
       <Text Id="LBL_INV_TEMP" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">INVERTER TEMP</Translation>
-      </Text>
-      <Text Id="LBL_BATT_TEMP" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">BATTERY TEMP</Translation>
       </Text>
       <Text Id="LBL_MAX_PACK_V" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">PACK V MAX</Translation>
