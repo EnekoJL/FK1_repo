@@ -7,6 +7,9 @@
  *          is released into main: do not edit them by hand. Rules (what is a
  *          major / minor / patch change, release steps):
  *          docs/guides/Versioning.md. History: CHANGELOG.md.
+ *          Testing_FK1: mirror of the AMS_GitHub `dev` version this
+ *          image is built from (no version.py here: change the four lines
+ *          by hand when FK1 takes a newer AMS release).
  *
  *          Shown in the SD file header and the LiveLink hello (record 0x01)
  *          and, in the Debug build, on the boot console line.
@@ -15,9 +18,9 @@
 #define AMS_VERSION_H_
 
 #define FW_VERSION_MAJOR   0u
-#define FW_VERSION_MINOR   1u
+#define FW_VERSION_MINOR   3u
 #define FW_VERSION_PATCH   0u
-#define FW_VERSION_STRING  "0.1.0"
+#define FW_VERSION_STRING  "0.3.0"
 
 #include "AMS_task_config.h"   /* FEATURE_SIM_DATA_ENABLE */
 

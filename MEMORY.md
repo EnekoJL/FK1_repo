@@ -163,6 +163,9 @@ after every change (state, learnings, next steps). Project overview:
   pink glint, `ARABA MOTORSPORT` + green line + `v<FW_VERSION_STRING>`,
   then (user: "un pelín más rápido", "lo del fucsia sobra") pink glint
   removed and 6.2 s → 4.2 s; only green used,
+  and (user) the version shown is the AMS_GitHub `dev` one: FK1
+  `AMS_Version.h` 0.1.0 → **0.3.0** (FK1 already had the 0.3.0 Sevcon
+  TPDO4 fix; also changes the version bytes of the SD file header),
   fade to black.
   Procedural (4 ARGB8888 images in QSPI made by `TouchGFX/tools/make_logo_assets.py`
   from `logos/AMS Logo Blanco.png`, canvas rings, pure `SplashTimeline`

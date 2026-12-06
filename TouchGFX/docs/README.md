@@ -48,7 +48,7 @@ dashboard (no replay).
 | 0.0 s | Black |
 | 0.2 s | The **green contour** of the bike and the AMS letters is traced clockwise from 12 o'clock (green outline image uncovered by a shrinking black canvas pie) |
 | 1.3 s | The logo fills in white while the contour fades |
-| 1.8 s | `ARABA MOTORSPORT` slides up, a green line grows from the centre, then the firmware version `v0.1.0` (`FW_VERSION_STRING` of `Core/Inc/AMS_Version.h`) |
+| 1.8 s | `ARABA MOTORSPORT` slides up, a green line grows from the centre, then the firmware version `v0.3.0` (`FW_VERSION_STRING` of `Core/Inc/AMS_Version.h`) |
 | 3.8 s | Fade to black → dashboard at 4.2 s |
 
 Team colour (user, 2026-12-06): **Kawasaki green `#66CC33`**
