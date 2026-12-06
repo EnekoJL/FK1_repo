@@ -186,11 +186,12 @@ uint32_t rgbForRpm(int32_t rpm)
 
 uint32_t rgbForMotorTemp(int32_t temp_cC)
 {
-    if (temp_cC >= DASH_MOTOR_TEMP_MAX_cC)
+    const int32_t temp_C = scaled(temp_cC, 100, 0);
+    if (temp_C > DASH_MOTOR_TEMP_RED_ABOVE_C)
     {
         return DashboardStyle::RGB_DANGER;
     }
-    if (temp_cC >= DASH_MOTOR_TEMP_WARN_cC)
+    if (temp_C > DASH_MOTOR_TEMP_WARN_ABOVE_C)
     {
         return DashboardStyle::RGB_WARNING;
     }
@@ -199,11 +200,12 @@ uint32_t rgbForMotorTemp(int32_t temp_cC)
 
 uint32_t rgbForHeatsinkTemp(int32_t temp_cC)
 {
-    if (temp_cC >= DASH_HEATSINK_TEMP_MAX_cC)
+    const int32_t temp_C = scaled(temp_cC, 100, 0);
+    if (temp_C >= DASH_HEATSINK_TEMP_RED_FROM_C)
     {
         return DashboardStyle::RGB_DANGER;
     }
-    if (temp_cC >= DASH_HEATSINK_TEMP_WARN_cC)
+    if (temp_C > DASH_HEATSINK_TEMP_WARN_ABOVE_C)
     {
         return DashboardStyle::RGB_WARNING;
     }
@@ -225,11 +227,12 @@ uint32_t rgbForCellVoltage(int32_t cell_mV)
 
 uint32_t rgbForCellTemp(int32_t temp_cC)
 {
-    if (temp_cC >= DASH_CELL_DISCHARGE_MAX_TEMP_cC)
+    const int32_t temp_C = scaled(temp_cC, 100, 0);
+    if (temp_C >= DASH_BATT_TEMP_RED_FROM_C)
     {
         return DashboardStyle::RGB_DANGER;
     }
-    if (temp_cC >= DASH_CELL_CHARGE_MAX_TEMP_cC)
+    if (temp_C > DASH_BATT_TEMP_WARN_ABOVE_C)
     {
         return DashboardStyle::RGB_WARNING;
     }

@@ -14,13 +14,20 @@
 #define DASH_RPM_MAJOR_TICK_rpm     1000
 #define DASH_RPM_MINOR_TICK_rpm      500
 
-/* --- Motor temperature: motor guide §3.1, KTY84-130, max 130 degC --- */
-#define DASH_MOTOR_TEMP_MAX_cC     13000   /* red                                        */
-#define DASH_MOTOR_TEMP_WARN_cC    11000   /* amber. ASSUMPTION: 20 degC below the max   */
+/* --- Temperature colours (user, 2026-12-06). Compared in whole degC, the
+ *     value as it is shown (rounded), so the colour matches the digits.
+ *     "ABOVE" = from the next degree; "FROM" = at that degree and up. --- */
+/* Motor (Sevcon TPDO3). Motor guide §3.1: KTY84-130, absolute max 130 degC */
+#define DASH_MOTOR_TEMP_WARN_ABOVE_C     100   /* white <= 100, amber 101..115            */
+#define DASH_MOTOR_TEMP_RED_ABOVE_C      115   /* red >= 116                              */
 
-/* Inverter heatsink temperature (Sevcon TPDO4, 0x5100 4) */
-#define DASH_HEATSINK_TEMP_MAX_cC   8000   /* red: the Sevcon starts derating (team)     */
-#define DASH_HEATSINK_TEMP_WARN_cC  7000   /* amber. ASSUMPTION: 10 degC below derating  */
+/* Inverter heatsink (Sevcon TPDO4, 0x5100 4). Sevcon derates from 80 degC (team) */
+#define DASH_HEATSINK_TEMP_WARN_ABOVE_C   60   /* white <= 60, amber 61..79               */
+#define DASH_HEATSINK_TEMP_RED_FROM_C     80   /* red >= 80                               */
+
+/* Battery (pack NTCs). BAK datasheet: Tcm 45 / Tdm 60 degC, these are stricter */
+#define DASH_BATT_TEMP_WARN_ABOVE_C       40   /* white <= 40, amber 41..54               */
+#define DASH_BATT_TEMP_RED_FROM_C         55   /* red >= 55                               */
 
 /* --- Motor torque: motor guide §3.1, 100 Nm peak --- */
 #define DASH_TORQUE_SCALE_MAX_mNm  100000
@@ -33,11 +40,6 @@
 #define DASH_CELL_CHARGE_LIMIT_mV      4200  /* Ucl: amber above                         */
 #define DASH_CELL_ABS_MAX_mV           4250  /* Uup: red at or above                     */
 #define DASH_CELL_LOW_WARN_mV          3000  /* amber below. ASSUMPTION                  */
-
-/* --- Cell temperature: BAK datasheet §4 (AMS_BmsConfig.h) --- */
-#define DASH_CELL_DISCHARGE_MAX_TEMP_cC  6000  /* Tdm: red at or above                   */
-#define DASH_CELL_CHARGE_MAX_TEMP_cC     4500  /* Tcm: amber at or above (ASSUMPTION:
-                                                  used as early warning while riding)    */
 
 /* --- Pack voltage: 28S (AMS_BmsConfig.h) and MotoStudent D.1.1.1 --- */
 #define DASH_PACK_SERIES_CELLS          28

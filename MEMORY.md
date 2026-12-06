@@ -123,7 +123,10 @@ after every change (state, learnings, next steps). Project overview:
   went to RIDE, below INVERTER TEMP, amber ≤ 10.0 V / red < 9.0 V, also on
   MAX 12 V min, same day, user request). POWERTRAIN grouped like MAX
   (user option A): motor pink / battery blue / temperatures violet / dq
-  teal (2 rows); group colours and grid shared in `DashboardStyle`. Agent review (same day): CPU cost
+  teal (2 rows); group colours and grid shared in `DashboardStyle`.
+  Temperature colours (user, same day, whole °C as shown): battery
+  ≤ 40 white / 41–54 amber / ≥ 55 red; motor ≤ 100 / 101–115 / ≥ 116;
+  inverter ≤ 60 / 61–79 / ≥ 80 (`DashboardLimits.hpp`, every page). Agent review (same day): CPU cost
   negligible (FILES page ~0.5 ms per update only while visible, now
   skipped with one `memcmp` when the list is unchanged; critical sections
   < 1 µs; boot scan ~5–25 ms per 100 files, logger thread only). Open,
