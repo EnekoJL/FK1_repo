@@ -46,22 +46,26 @@ dashboard (no replay).
 | Time | What moves |
 |---|---|
 | 0.0 s | Black |
-| 0.4 s | Two cyan rings draw the wheels clockwise from the top (canvas `Circle`, like the rev counter) |
-| 1.6 s | The bike is revealed left → right behind a cyan light edge; the rings fade |
-| 2.6 s | A cyan glint crosses the bike (band under an inverse logo mask) |
-| 3.4 s | `ARABA MOTORSPORT` slides up, cyan line grows from the centre, `FK1 · v0.1.0` (`FW_VERSION_STRING` of `Core/Inc/AMS_Version.h`) |
+| 0.3 s | The **green contour** of the bike and the AMS letters is traced clockwise from 12 o'clock (green outline image uncovered by a shrinking black canvas pie) |
+| 1.6 s | The logo fills in white while the contour fades |
+| 2.4 s | A **pink glint** crosses the bike (band under an inverse logo mask) |
+| 3.3 s | `ARABA MOTORSPORT` slides up, a green line grows from the centre, then the firmware version `v0.1.0` (`FW_VERSION_STRING` of `Core/Inc/AMS_Version.h`) |
 | 5.6 s | Fade to black → dashboard at 6.2 s |
+
+Team colours (user, 2026-12-06): **Kawasaki green `#66CC33`** and **racing
+fuchsia `#FF1A8C`** (`SplashView.hpp` `TEAM_GREEN` / `TEAM_PINK`, same values
+in `make_logo_assets.py`); the logo stays white. Only the splash uses them.
 
 **Why code and not a GIF / video:** one 800 × 480 frame is 768 KB, so 6 s at
 30 fps would be ~138 MB (QSPI = 16 MB); the F469 has no hardware JPEG, so
 MJPEG video decodes at a few fps on the CPU. The animation moves 4 images
-(logo, inverse mask, glint, light edge; 1.5 MB ARGB8888 in QSPI) and canvas
-rings with integer easing, at 60 fps. Times are in frames (60 per second): a
+(logo, green outline, inverse mask, pink glint; 2.1 MB ARGB8888 in QSPI) and
+one canvas pie with integer easing, at 60 fps. Times are in frames (60 per second): a
 board slower than 60 fps would stretch it.
 
 * Images: `python3 TouchGFX/tools/make_logo_assets.py` builds
-  `assets/images/splash_*.png` from `logos/AMS Logo Blanco.png` and prints the
-  wheel circles (copy them into `SplashView.hpp`); then generate.
+  `assets/images/splash_*.png` from `logos/AMS Logo Blanco.png` (sizes it
+  prints must match `SplashView.hpp`); then generate.
 * Timeline and easing: `gui/*/common/SplashTimeline.*` (pure, host-tested).
 * Designer generates a `goto` only for the start screen, so
   `FrontendApplication::gotoDashboardScreenNoTransition()` is hand-written.
@@ -233,7 +237,7 @@ Only the visible page is updated; texts redraw only when the shown text or
 colour changes; the gauge arc invalidates only the changed slice; no images
 on the dashboard (the splash has 4, in QSPI).
 Target image (2026-12-06, with the splash): RAM 44.3 %, internal flash 15.1 %,
-QSPI 1.5 MB (9.2 %). **Frame rate not
+QSPI 2.1 MB (12.7 %). **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 

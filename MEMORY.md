@@ -155,17 +155,21 @@ after every change (state, learnings, next steps). Project overview:
 * **Boot animation (2026-12-06, branch `feat/splash-animation`, user
   decisions):** new start screen `Splash`, 6.2 s, always played in full (no
   skip, Aux ignored, no pack voltage on it), then the dashboard on RIDE.
-  Style "wheels + reveal": cyan rings draw both wheels, the white logo is
-  revealed left → right behind a cyan light edge, cyan glint, `ARABA
-  MOTORSPORT` + cyan line + `FK1 · v<FW_VERSION_STRING>`, fade to black.
+  First version (cyan rings on the wheels) rejected by the user ("muy
+  simple", rings did not fit the logo); four mock-ups in `logos/propuestas/`
+  (not in git), user chose **contour trace** + white logo + team colours
+  **Kawasaki green #66CC33 / racing fuchsia #FF1A8C** + **version only (no
+  FK1)**: green contour of bike + letters traced clockwise, white fill,
+  pink glint, `ARABA MOTORSPORT` + green line + `v<FW_VERSION_STRING>`,
+  fade to black.
   Procedural (4 ARGB8888 images in QSPI made by `TouchGFX/tools/make_logo_assets.py`
   from `logos/AMS Logo Blanco.png`, canvas rings, pure `SplashTimeline`
   with integer easing): a GIF / video does not fit (138 MB for 6 s at
   30 fps; no hardware JPEG). Preview `TouchGFX/docs/img/splash.gif` from
   simulator captures. `AMS_Version.h` now C++-safe (static asserts) and the
   simulator includes `../Core/Inc`. 116 GUI host checks, 453 Ceedling tests,
-  simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 1.5 MB
-  (9.2 %). **Not on the board yet** (smoothness at 60 fps, total time).
+  simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 2.1 MB
+  (12.7 %). **Not on the board yet** (smoothness at 60 fps, total time).
 * **Verified on the board 2026-12-03 (user: "funciona bien"):** BMS
   (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB
   mode (recovery), SD recording, the whole dashboard and the Aux button PG14.

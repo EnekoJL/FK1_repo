@@ -238,10 +238,10 @@ static void test_splash_timeline()
     CHECK(lerp(0, 255, 1200) == 255);     /* clamped */
 
     /* Order of the story and the hand-over at 6.2 s. */
-    CHECK(WHEELS.endTick == REVEAL.startTick);
-    CHECK(REVEAL.endTick == GLINT.startTick);
-    CHECK(ARCS_FADE.endTick <= REVEAL.endTick);
-    CHECK(GLINT.endTick == TITLE.startTick);
+    CHECK(TRACE.endTick < FILL.startTick);
+    CHECK(FILL.endTick == GLINT.startTick);
+    CHECK(GLINT.endTick < TITLE.startTick);
+    CHECK(TITLE.startTick < LINE.startTick);
     CHECK(SUBTITLE.endTick < FADE_OUT.startTick);
     CHECK(FADE_OUT.endTick == END_TICK);
     CHECK(END_TICK == (TICKS_PER_SECOND * 62) / 10);

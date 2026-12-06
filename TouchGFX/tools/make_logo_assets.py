@@ -3,70 +3,62 @@
 
 Input : logos/AMS Logo Blanco.png (white logo on transparent, 1075x614)
 Output: TouchGFX/assets/images/
-          splash_logo.png   the logo scaled to LOGO_WIDTH (white + alpha)
-          splash_mask.png   its inverse: black where the logo is transparent
-                            (outside the bike and inside the AMS letters),
-                            so the glint drawn under it shows only on the bike
-          splash_glint.png  a slanted soft band (cyan + alpha) for the glint
-          splash_edge.png   the vertical light edge that leads the reveal
-Prints the wheel circles in logo pixels (copy them into SplashView.hpp).
+          splash_logo.png     the logo scaled to LOGO_WIDTH (white + alpha)
+          splash_outline.png  its contour (bike + AMS letters) in team green,
+                              OUTLINE_MARGIN px larger on every side
+          splash_mask.png     the inverse logo: black where the logo is
+                              transparent (outside the bike and inside the
+                              letters), so the glint under it shows only on
+                              the bike
+          splash_glint.png    a slanted soft band (team pink + alpha)
 
-Run from the repo root after changing the logo or LOGO_WIDTH:
+Run from the repo root after changing the logo, LOGO_WIDTH or the colours:
     python3 TouchGFX/tools/make_logo_assets.py
-Needs Pillow + numpy. TouchGFX converts the PNGs to ARGB8888 in QSPI.
+then `tgfx generate`. Needs Pillow + numpy. TouchGFX stores the PNGs as
+ARGB8888 in QSPI. Sizes printed here must match SplashView.hpp.
 """
 import sys
 from pathlib import Path
 
 import numpy as np
-from PIL import Image
+from PIL import Image, ImageFilter
 
 ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "logos" / "AMS Logo Blanco.png"
 OUT = ROOT / "TouchGFX" / "assets" / "images"
 
+# Team colours (user, 2026-12-06): Kawasaki green, racing fuchsia.
+# Same values as SplashView.hpp TEAM_GREEN / TEAM_PINK.
+TEAM_GREEN = (0x66, 0xCC, 0x33)
+TEAM_PINK = (0xFF, 0x1A, 0x8C)
+
 LOGO_WIDTH = 520          # px on the 800x480 screen
+OUTLINE_MARGIN = 4        # px around the logo in splash_outline.png
+OUTLINE_FILTER = 7        # px (source resolution) of dilation / erosion
 GLINT_WIDTH = 160         # px, image width of the glint band
-GLINT_CORE = 56          # px, half width of the band (alpha falls to 0 there)
+GLINT_CORE = 56           # px, half width of the band (alpha falls to 0 there)
 GLINT_SLANT = 0.35        # x shift per y pixel (band leans right at the top)
-ACCENT = (0x00, 0xC8, 0xFF)  # DashboardStyle::RGB_ACCENT
-GLINT_MAX_ALPHA = 130
-EDGE_WIDTH = 48           # px, light edge image width (core in the middle)
-EDGE_OVERHANG = 12        # px above and below the logo
+GLINT_MAX_ALPHA = 190
 
 
-def fit_circle(points):
-    """Least-squares circle through edge points -> (cx, cy, r)."""
-    pts = np.asarray(points, dtype=float)
-    x, y = pts[:, 0], pts[:, 1]
-    a = np.c_[2 * x, 2 * y, np.ones(len(x))]
-    c = np.linalg.lstsq(a, x * x + y * y, rcond=None)[0]
-    return c[0], c[1], float(np.sqrt(c[2] + c[0] ** 2 + c[1] ** 2))
+def solid_rgba(alpha, rgb):
+    rgba = np.zeros(alpha.shape + (4,), dtype=np.uint8)
+    rgba[..., :3] = rgb
+    rgba[..., 3] = alpha
+    return Image.fromarray(rgba, "RGBA")
 
 
-def wheel_circles(alpha):
-    """Outer edge of each wheel: leftmost / rightmost pixel per row and
-    lowest pixel per column, in the lower part of the logo."""
-    h, w = alpha.shape
-    solid = alpha > 128
-    split = w // 2
-    left, right = [], []
-    for y in range(int(h * 0.54), int(h * 0.98)):
-        row = np.nonzero(solid[y, :split])[0]
-        if len(row):
-            left.append((row.min(), y))
-        row = np.nonzero(solid[y, split:])[0]
-        if len(row):
-            right.append((split + row.max(), y))
-    for x in range(int(w * 0.03), int(w * 0.31)):
-        col = np.nonzero(solid[:, x])[0]
-        if len(col):
-            left.append((x, col.max()))
-    for x in range(int(w * 0.74), int(w * 0.98)):
-        col = np.nonzero(solid[:, x])[0]
-        if len(col):
-            right.append((x, col.max()))
-    return fit_circle(left), fit_circle(right)
+def outline(src_alpha, scale):
+    """Contour band (dilated - eroded alpha) at the source resolution, then
+    scaled like the logo, with OUTLINE_MARGIN px of room on every side."""
+    margin_src = int(round(OUTLINE_MARGIN / scale))
+    padded = Image.new("L", (src_alpha.width + 2 * margin_src, src_alpha.height + 2 * margin_src), 0)
+    padded.paste(src_alpha, (margin_src, margin_src))
+    grown = np.asarray(padded.filter(ImageFilter.MaxFilter(OUTLINE_FILTER)), dtype=float)
+    shrunk = np.asarray(padded.filter(ImageFilter.MinFilter(OUTLINE_FILTER)), dtype=float)
+    band = Image.fromarray(np.clip(grown - shrunk, 0, 255).astype(np.uint8), "L")
+    size = (LOGO_WIDTH + 2 * OUTLINE_MARGIN, round(src_alpha.height * scale) + 2 * OUTLINE_MARGIN)
+    return np.asarray(band.resize(size, Image.LANCZOS))
 
 
 def glint_band(height):
@@ -75,27 +67,7 @@ def glint_band(height):
     centre = GLINT_WIDTH / 2 + (height / 2 - ys) * GLINT_SLANT
     dist = np.abs(xs - centre)
     alpha = np.clip(1.0 - dist / GLINT_CORE, 0.0, 1.0) ** 2.2 * GLINT_MAX_ALPHA
-    rgba = np.zeros((height, GLINT_WIDTH, 4), dtype=np.uint8)
-    rgba[..., 0], rgba[..., 1], rgba[..., 2] = ACCENT
-    rgba[..., 3] = alpha.astype(np.uint8)
-    return Image.fromarray(rgba, "RGBA")
-
-
-def light_edge(height):
-    """Vertical light line: white-cyan 3 px core + cyan glow fading sideways
-    and towards both ends."""
-    ys, xs = np.mgrid[0:height, 0:EDGE_WIDTH].astype(float)
-    dist = np.abs(xs - (EDGE_WIDTH - 1) / 2)
-    glow = np.exp(-((dist / 9.0) ** 2)) * 150
-    core = np.clip(1.6 - dist, 0.0, 1.0) * 255
-    ends = np.clip(np.minimum(ys, height - 1 - ys) / (EDGE_OVERHANG * 2.0), 0.0, 1.0)
-    alpha = np.maximum(glow, core) * ends
-    white = np.clip(1.6 - dist, 0.0, 1.0)[..., None]
-    rgb = np.array(ACCENT, dtype=float) * (1 - white) + 255 * white
-    rgba = np.zeros((height, EDGE_WIDTH, 4), dtype=np.uint8)
-    rgba[..., :3] = rgb.astype(np.uint8)
-    rgba[..., 3] = alpha.astype(np.uint8)
-    return Image.fromarray(rgba, "RGBA")
+    return solid_rgba(alpha.astype(np.uint8), TEAM_PINK)
 
 
 def main():
@@ -104,26 +76,17 @@ def main():
     src = Image.open(SRC).convert("RGBA")
     scale = LOGO_WIDTH / src.width
     size = (LOGO_WIDTH, round(src.height * scale))
-    logo = src.resize(size, Image.LANCZOS)
-    alpha = np.asarray(logo)[..., 3]
+    alpha = np.asarray(src.resize(size, Image.LANCZOS))[..., 3]
 
-    rgba = np.zeros((size[1], size[0], 4), dtype=np.uint8)
-    rgba[..., :3] = 255
-    rgba[..., 3] = alpha
     OUT.mkdir(parents=True, exist_ok=True)
-    Image.fromarray(rgba, "RGBA").save(OUT / "splash_logo.png")
-
-    mask = np.zeros_like(rgba)
-    mask[..., 3] = 255 - alpha
-    Image.fromarray(mask, "RGBA").save(OUT / "splash_mask.png")
-
+    solid_rgba(alpha, (255, 255, 255)).save(OUT / "splash_logo.png")
+    solid_rgba(255 - alpha, (0, 0, 0)).save(OUT / "splash_mask.png")
+    band = outline(src.getchannel("A"), scale)
+    solid_rgba(band, TEAM_GREEN).save(OUT / "splash_outline.png")
     glint_band(size[1]).save(OUT / "splash_glint.png")
-    light_edge(size[1] + 2 * EDGE_OVERHANG).save(OUT / "splash_edge.png")
 
-    full_alpha = np.asarray(src)[..., 3]
-    print(f"logo {size[0]}x{size[1]}")
-    for name, (cx, cy, r) in zip(("left", "right"), wheel_circles(full_alpha)):
-        print(f"{name} wheel: centre ({cx * scale:.1f}, {cy * scale:.1f}) radius {r * scale:.1f}")
+    print(f"logo {size[0]}x{size[1]}, outline {band.shape[1]}x{band.shape[0]} "
+          f"(margin {OUTLINE_MARGIN}), glint {GLINT_WIDTH}x{size[1]}")
 
 
 if __name__ == "__main__":

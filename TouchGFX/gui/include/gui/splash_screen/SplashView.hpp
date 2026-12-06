@@ -28,24 +28,26 @@ public:
     virtual void handleTickEvent();
 
 protected:
+    /* Team colours (user, 2026-12-06); same values in make_logo_assets.py. */
+    static const uint32_t TEAM_GREEN = 0x66CC33;   /* Kawasaki green   */
+    static const uint32_t TEAM_PINK = 0xFF1A8C;    /* racing fuchsia   */
+
     /* Logo on the screen (make_logo_assets.py: LOGO_WIDTH 520 -> 520 x 297). */
     static const int16_t LOGO_WIDTH = 520;
     static const int16_t LOGO_HEIGHT = 297;
     static const int16_t LOGO_X = (800 - LOGO_WIDTH) / 2;
     static const int16_t LOGO_Y = 34;
 
-    /* Wheel circles in logo pixels (printed by make_logo_assets.py). */
-    static const int16_t LEFT_WHEEL_CX = 92;
-    static const int16_t LEFT_WHEEL_CY = 200;
-    static const int16_t LEFT_WHEEL_R = 94;
-    static const int16_t RIGHT_WHEEL_CX = 436;
-    static const int16_t RIGHT_WHEEL_CY = 213;
-    static const int16_t RIGHT_WHEEL_R = 83;
-    static const int16_t ARC_GAP = 7;     /* ring just outside the tyre */
-    static const int16_t ARC_WIDTH = 4;
+    /* splash_outline.png: the logo contour, OUTLINE_MARGIN px larger per side. */
+    static const int16_t OUTLINE_MARGIN = 4;
+    static const int16_t OUTLINE_WIDTH = LOGO_WIDTH + 2 * OUTLINE_MARGIN;
+    static const int16_t OUTLINE_HEIGHT = LOGO_HEIGHT + 2 * OUTLINE_MARGIN;
+    /* Centre of the clockwise trace sweep, in outline pixels, and a radius
+     * that reaches every corner of the outline image. */
+    static const int16_t TRACE_CX = OUTLINE_WIDTH / 2;
+    static const int16_t TRACE_CY = 160;
+    static const int16_t TRACE_RADIUS = 312;
 
-    static const int16_t EDGE_WIDTH = 48;     /* splash_edge.png */
-    static const int16_t EDGE_OVERHANG = 12;
     static const int16_t GLINT_WIDTH = 160;   /* splash_glint.png */
 
     static const int16_t TITLE_Y = 351;
@@ -58,12 +60,14 @@ protected:
     static const uint32_t CANVAS_BUFFER_SIZE = 8000;
     uint8_t canvasBuffer[CANVAS_BUFFER_SIZE];
 
-    touchgfx::Circle wheelArc[2];
-    touchgfx::PainterRGB565 wheelPainter[2];
+    /* Trace: the green outline, hidden by a black pie (the part not traced
+     * yet) that shrinks clockwise. The window clips the pie. */
+    touchgfx::Container traceWindow;
+    touchgfx::Image outline;
+    touchgfx::Circle traceCover;
+    touchgfx::PainterRGB565 traceCoverPainter;
 
-    touchgfx::Container logoWindow;   /* clips the logo while it is revealed */
     touchgfx::Image logo;
-    touchgfx::Image edge;
 
     touchgfx::Container glintWindow;  /* glint + inverse mask, only in GLINT */
     touchgfx::Image glint;
@@ -80,9 +84,10 @@ protected:
     uint16_t tick;
     bool handedOver;
 
-    void setupWheel(uint8_t index, int16_t cx, int16_t cy, int16_t radius);
-    void animateWheels();
-    void animateReveal();
+    void setupTrace();
+    void setupTexts();
+    void animateTrace();
+    void animateFill();
     void animateGlint();
     void animateTexts();
     void animateFadeOut();

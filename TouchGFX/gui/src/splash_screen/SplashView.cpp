@@ -16,6 +16,7 @@ using DashboardStyle::color;
 namespace
 {
 const uint8_t ALPHA_OPAQUE = 255;
+const int16_t FULL_TURN_DEG = 360;
 
 uint8_t alphaFor(uint16_t p)
 {
@@ -30,41 +31,19 @@ SplashView::SplashView()
     CanvasWidgetRenderer::setupBuffer(canvasBuffer, CANVAS_BUFFER_SIZE);
 }
 
-void SplashView::setupWheel(uint8_t index, int16_t cx, int16_t cy, int16_t radius)
-{
-    const int16_t ringRadius = radius + ARC_GAP;
-    const int16_t half = ringRadius + ARC_WIDTH;
-    Circle& arc = wheelArc[index];
-    arc.setPosition(LOGO_X + cx - half, LOGO_Y + cy - half, 2 * half, 2 * half);
-    arc.setCircle(half, half, ringRadius);
-    arc.setLineWidth(ARC_WIDTH);
-    arc.setArc(0, 0);
-    arc.setCapPrecision(180);
-    wheelPainter[index].setColor(color(DashboardStyle::RGB_ACCENT));
-    arc.setPainter(wheelPainter[index]);
-    arc.setVisible(false);
-    add(arc);
-}
-
 void SplashView::setupScreen()
 {
     SplashViewBase::setupScreen();
     __background.setColor(color(DashboardStyle::RGB_BACKGROUND));
     background.setColor(color(DashboardStyle::RGB_BACKGROUND));
 
-    setupWheel(0, LEFT_WHEEL_CX, LEFT_WHEEL_CY, LEFT_WHEEL_R);
-    setupWheel(1, RIGHT_WHEEL_CX, RIGHT_WHEEL_CY, RIGHT_WHEEL_R);
+    setupTrace();
 
-    logoWindow.setPosition(LOGO_X, LOGO_Y, 0, LOGO_HEIGHT);
     logo.setBitmap(Bitmap(BITMAP_SPLASH_LOGO_ID));
-    logo.setXY(0, 0);
-    logoWindow.add(logo);
-    add(logoWindow);
-
-    edge.setBitmap(Bitmap(BITMAP_SPLASH_EDGE_ID));
-    edge.setXY(LOGO_X - EDGE_WIDTH / 2, LOGO_Y - EDGE_OVERHANG);
-    edge.setVisible(false);
-    add(edge);
+    logo.setXY(LOGO_X, LOGO_Y);
+    logo.setAlpha(0);
+    logo.setVisible(false);
+    add(logo);
 
     glintWindow.setPosition(LOGO_X, LOGO_Y, LOGO_WIDTH, LOGO_HEIGHT);
     glint.setBitmap(Bitmap(BITMAP_SPLASH_GLINT_ID));
@@ -76,6 +55,35 @@ void SplashView::setupScreen()
     glintWindow.setVisible(false);
     add(glintWindow);
 
+    setupTexts();
+
+    fadeOut.setPosition(0, 0, 800, 480);
+    fadeOut.setColor(color(DashboardStyle::RGB_BACKGROUND));
+    fadeOut.setAlpha(0);
+    fadeOut.setVisible(false);
+    add(fadeOut);
+}
+
+/* Green outline under a filled black pie that covers all of it at first. */
+void SplashView::setupTrace()
+{
+    traceWindow.setPosition(LOGO_X - OUTLINE_MARGIN, LOGO_Y - OUTLINE_MARGIN, OUTLINE_WIDTH, OUTLINE_HEIGHT);
+    outline.setBitmap(Bitmap(BITMAP_SPLASH_OUTLINE_ID));
+    outline.setXY(0, 0);
+    traceWindow.add(outline);
+
+    traceCover.setPosition(TRACE_CX - TRACE_RADIUS, TRACE_CY - TRACE_RADIUS, 2 * TRACE_RADIUS, 2 * TRACE_RADIUS);
+    traceCover.setCircle(TRACE_RADIUS, TRACE_RADIUS, TRACE_RADIUS);
+    traceCover.setLineWidth(0);   /* filled: a pie slice */
+    traceCover.setArc(0, FULL_TURN_DEG);
+    traceCoverPainter.setColor(color(DashboardStyle::RGB_BACKGROUND));
+    traceCover.setPainter(traceCoverPainter);
+    traceWindow.add(traceCover);
+    add(traceWindow);
+}
+
+void SplashView::setupTexts()
+{
     title.setTypedText(TypedText(T_SPLASH_TITLE));
     title.setColor(color(DashboardStyle::RGB_TEXT));
     title.resizeToCurrentText();
@@ -84,7 +92,7 @@ void SplashView::setupScreen()
     add(title);
 
     line.setPosition(800 / 2, LINE_Y, 0, LINE_HEIGHT);
-    line.setColor(color(DashboardStyle::RGB_ACCENT));
+    line.setColor(color(TEAM_GREEN));
     add(line);
 
     Unicode::strncpy(subtitleBuffer, FW_VERSION_STRING, SUBTITLE_BUFFER_SIZE);
@@ -96,12 +104,6 @@ void SplashView::setupScreen()
     subtitle.setXY((800 - subtitle.getWidth()) / 2, SUBTITLE_Y);
     subtitle.setAlpha(0);
     add(subtitle);
-
-    fadeOut.setPosition(0, 0, 800, 480);
-    fadeOut.setColor(color(DashboardStyle::RGB_BACKGROUND));
-    fadeOut.setAlpha(0);
-    fadeOut.setVisible(false);
-    add(fadeOut);
 }
 
 void SplashView::tearDownScreen()
@@ -116,8 +118,8 @@ void SplashView::handleTickEvent()
         return;
     }
     tick++;
-    animateWheels();
-    animateReveal();
+    animateTrace();
+    animateFill();
     animateGlint();
     animateTexts();
     animateFadeOut();
@@ -128,70 +130,43 @@ void SplashView::handleTickEvent()
     }
 }
 
-/* Cyan rings draw both wheels clockwise from the top, then fade away
- * while the bike is revealed over them. */
-void SplashView::animateWheels()
+/* The black pie shrinks clockwise from 12 o'clock and uncovers the contour
+ * of the bike and the letters. */
+void SplashView::animateTrace()
 {
-    if (tick < WHEELS.startTick || tick > ARCS_FADE.endTick)
+    if (tick < TRACE.startTick || tick > TRACE.endTick)
     {
         return;
     }
-    const int16_t angle = static_cast<int16_t>(lerp(0, 360, easeInOutCubic(progress(tick, WHEELS))));
-    const uint8_t alpha = static_cast<uint8_t>(ALPHA_OPAQUE - alphaFor(progress(tick, ARCS_FADE)));
-    for (uint8_t i = 0; i < 2; i++)
+    const int16_t angle = static_cast<int16_t>(lerp(0, FULL_TURN_DEG, easeInOutCubic(progress(tick, TRACE))));
+    if (angle >= FULL_TURN_DEG)
     {
-        Circle& arc = wheelArc[i];
-        if (alpha == 0)
-        {
-            arc.setVisible(false);
-            arc.invalidate();
-            continue;
-        }
-        arc.setVisible(angle > 0);
-        if (arc.getAlpha() != alpha)
-        {
-            arc.setAlpha(alpha);
-            arc.invalidate();
-        }
-        if (tick <= WHEELS.endTick)
-        {
-            arc.updateArc(0, static_cast<int>(angle));
-        }
+        traceCover.setVisible(false);
+        traceCover.invalidate();
+        return;
     }
+    traceCover.updateArc(static_cast<int>(angle), static_cast<int>(FULL_TURN_DEG));
 }
 
-/* Logo revealed left -> right by growing the clipping window; the light edge
- * rides on its border and fades out at the end. */
-void SplashView::animateReveal()
+/* The white logo fades in over the contour, which fades out. */
+void SplashView::animateFill()
 {
-    if (tick < REVEAL.startTick || tick > REVEAL.endTick + 1)
+    if (tick < FILL.startTick || tick > FILL.endTick)
     {
         return;
     }
-    const uint16_t p = progress(tick, REVEAL);
-    const int16_t oldWidth = logoWindow.getWidth();
-    const int16_t width = static_cast<int16_t>(lerp(0, LOGO_WIDTH, easeInOutCubic(p)));
-    if (width != oldWidth)
+    const uint16_t p = easeInOutCubic(progress(tick, FILL));
+    logo.setVisible(true);
+    logo.setAlpha(alphaFor(p));
+    outline.setAlpha(static_cast<uint8_t>(ALPHA_OPAQUE - alphaFor(p)));
+    if (p >= PROGRESS_MAX)
     {
-        logoWindow.setWidth(width);
-        Rect strip(oldWidth, 0, width - oldWidth, LOGO_HEIGHT);
-        logoWindow.invalidateRect(strip);
+        traceWindow.setVisible(false);
     }
-
-    const bool showEdge = (p < PROGRESS_MAX);
-    edge.invalidate();
-    edge.setVisible(showEdge);
-    if (showEdge)
-    {
-        edge.moveTo(LOGO_X + width - EDGE_WIDTH / 2, LOGO_Y - EDGE_OVERHANG);
-        /* Fades over the last 15 % of the wipe. */
-        const uint16_t tail = (p > 850) ? static_cast<uint16_t>((p - 850) * PROGRESS_MAX / 150) : 0;
-        edge.setAlpha(static_cast<uint8_t>(ALPHA_OPAQUE - alphaFor(tail)));
-        edge.invalidate();
-    }
+    traceWindow.invalidate();
 }
 
-/* A cyan band sweeps over the bike. The inverse mask above it hides the band
+/* A pink band sweeps over the bike. The inverse mask above it hides the band
  * outside the bike and inside the AMS letters. */
 void SplashView::animateGlint()
 {
@@ -214,8 +189,8 @@ void SplashView::animateGlint()
     glintWindow.invalidateRect(band);
 }
 
-/* Team name slides up and fades in, the cyan line grows from the centre,
- * then "FK1 . vX.Y.Z". */
+/* Team name slides up and fades in, the green line grows from the centre,
+ * then the firmware version. */
 void SplashView::animateTexts()
 {
     if (tick >= TITLE.startTick && tick <= TITLE.endTick)

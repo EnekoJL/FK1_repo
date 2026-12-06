@@ -245,7 +245,7 @@
         <Translation Language="GB">A R A B A   M O T O R S P O R T</Translation>
       </Text>
       <Text Id="SPLASH_SUBTITLE" Alignment="Center" TypographyId="SplashSub">
-        <Translation Language="GB">FK1  ·  v&lt;&gt;</Translation>
+        <Translation Language="GB">v&lt;&gt;</Translation>
       </Text>
     </TextGroup>
   </Texts>
