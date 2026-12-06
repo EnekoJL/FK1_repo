@@ -129,9 +129,17 @@ after every change (state, learnings, next steps). Project overview:
   inverter ≤ 60 / 61–79 / ≥ 80 (`DashboardLimits.hpp`, every page).
   RIDE: torque bar removed (user: "solo quitar y agrandar"), dial x 1.16
   (outer radius 250, centre 366 / 256), rpm 112 pt, speed 70 pt, dial
-  numerals 28 pt, throttle % moved above its bar. **Next (user, later):**
-  rider warnings for temperatures / errors on RIDE, and a light / dark
-  theme of the dashboard. Agent review (same day): CPU cost
+  numerals 28 pt, throttle % moved above its bar. Then (user, same day): **rider alert banner** in the header (red,
+  2 Hz blink, over chips + dots, 3 s minimum, `+N`): BMS_OK open, BMS cell
+  voltage / temperature fault, battery / motor / inverter temperature red,
+  12 V red (amber and stale: no alert); pure `DashboardAlerts`. **Light /
+  dark theme** by tapping the header (key T in the simulator): `RGB_*` are
+  roles, `DashboardStyle::color()` maps them (`DashboardStyle.cpp`), the
+  screen is rebuilt on the same page (Model keeps the page); boots dark.
+  Model ignores the zeroed start snapshot (`hasData()`), else a
+  `BMS OK OPEN` was held 3 s at boot. New `TouchGFX/tools/gui_host_tests.sh`
+  (82 checks: formats, colour limits, alerts, themes). On a bench without
+  the BMS the banner always shows `BMS OK OPEN`. Agent review (same day): CPU cost
   negligible (FILES page ~0.5 ms per update only while visible, now
   skipped with one `memcmp` when the list is unchanged; critical sections
   < 1 µs; boot scan ~5–25 ms per 100 files, logger thread only). Open,

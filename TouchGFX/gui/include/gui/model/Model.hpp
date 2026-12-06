@@ -48,9 +48,29 @@ public:
         return dashboardData;
     }
 
+    /** false until the first snapshot: the zeroed start data must not be
+     *  shown (it would raise a "BMS OK OPEN" alert held for 3 s at boot). */
+    bool hasData() const
+    {
+        return dataReceived;
+    }
+
     /** Page navigation: Aux button on the board, keys in the simulator, swipe. */
     void goNextScreen();
     void goPreviousScreen();
+
+    /** Light <-> dark (DashboardStyle). The presenter then rebuilds the screen. */
+    void toggleTheme();
+
+    /** Page shown, kept here so a theme change (screen rebuilt) stays on it. */
+    uint8_t getPage() const
+    {
+        return page;
+    }
+    void setPage(uint8_t newPage)
+    {
+        page = newPage;
+    }
 
 protected:
     ModelListener* modelListener;
@@ -60,6 +80,8 @@ private:
 
     DashboardData_t dashboardData;
     PeakTracker peakTracker;
+    uint8_t page;
+    bool dataReceived;
 #if DASHBOARD_DEMO_DATA
     DemoDataSource demoSource;
 #else

@@ -12,7 +12,7 @@ const uint8_t PAGE_ANIMATION_TICKS = 16;
 } // namespace
 
 DashboardView::DashboardView()
-    : shownPage(PAGE_RIDE)
+    : shownPage(PAGE_RIDE), headerTapCallback(this, &DashboardView::onHeaderTap)
 {
     CanvasWidgetRenderer::setupBuffer(canvasBuffer, CANVAS_BUFFER_SIZE);
 }
@@ -20,8 +20,11 @@ DashboardView::DashboardView()
 void DashboardView::setupScreen()
 {
     DashboardViewBase::setupScreen();
+    __background.setColor(DashboardStyle::color(DashboardStyle::RGB_BACKGROUND));
+    background.setColor(DashboardStyle::color(DashboardStyle::RGB_BACKGROUND));
 
     header.setup();
+    header.setTapAction(headerTapCallback);
     add(header);
 
     ridePage.setup();
@@ -37,8 +40,15 @@ void DashboardView::setupScreen()
     pages.add(filesPage);
     pages.setSwipeCutoff(SWIPE_CUTOFF_PX);
     pages.setEndSwipeElasticWidth(SWIPE_ELASTIC_PX);
-    pages.setSelectedPage(PAGE_RIDE);
+    shownPage = presenter->getSavedPage();   // same page after a theme change
+    pages.setSelectedPage(shownPage);
+    header.setSelectedPage(shownPage);
     add(pages);
+}
+
+void DashboardView::onHeaderTap()
+{
+    presenter->requestToggleTheme();
 }
 
 void DashboardView::tearDownScreen()
@@ -53,6 +63,7 @@ void DashboardView::handleTickEvent()
     {
         // Page changed (swipe or button): show it with the latest data at once.
         shownPage = selected;
+        presenter->savePage(selected);
         header.setSelectedPage(selected);
         updateVisiblePage(presenter->getDashboardData());
     }
@@ -73,6 +84,10 @@ void DashboardView::handleKeyEvent(uint8_t key)
     else if (key == 'a' || key == 'A')
     {
         presenter->requestPreviousScreen();
+    }
+    else if (key == 't' || key == 'T')
+    {
+        presenter->requestToggleTheme();
     }
 }
 

@@ -18,6 +18,8 @@
  * Only the visible page is updated.
  * Page change: Aux button PG14 short press (Model -> goNextPage(), wraps),
  * the keys 'd' / 'a' in the simulator, or swipe.
+ * Theme: a tap on the header (key 't' in the simulator) switches light / dark;
+ * the screen is rebuilt on the same page (Model keeps the page).
  */
 class DashboardView : public DashboardViewBase
 {
@@ -56,6 +58,9 @@ protected:
     StatsPage statsPage;
     FilesPage filesPage;
     uint8_t shownPage;
+    touchgfx::Callback<DashboardView> headerTapCallback;
+
+    void onHeaderTap();
 
     void updateVisiblePage(const DashboardData_t& data);
 };

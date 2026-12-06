@@ -1,5 +1,6 @@
 #include <gui/dashboard_screen/DashboardView.hpp>
 #include <gui/dashboard_screen/DashboardPresenter.hpp>
+#include <gui/common/FrontendApplication.hpp>
 
 DashboardPresenter::DashboardPresenter(DashboardView& v)
     : view(v)
@@ -8,7 +9,10 @@ DashboardPresenter::DashboardPresenter(DashboardView& v)
 
 void DashboardPresenter::activate()
 {
-    view.showData(model->getDashboardData());
+    if (model->hasData())   // after a theme change; at boot the first snapshot comes with the next tick
+    {
+        view.showData(model->getDashboardData());
+    }
 }
 
 void DashboardPresenter::deactivate()
@@ -43,4 +47,21 @@ void DashboardPresenter::requestNextScreen()
 void DashboardPresenter::requestPreviousScreen()
 {
     model->goPreviousScreen();
+}
+
+void DashboardPresenter::requestToggleTheme()
+{
+    model->toggleTheme();
+    // Same screen again: every widget is created with the new theme's colours.
+    static_cast<FrontendApplication*>(touchgfx::Application::getInstance())->gotoDashboardScreenNoTransition();
+}
+
+uint8_t DashboardPresenter::getSavedPage() const
+{
+    return model->getPage();
+}
+
+void DashboardPresenter::savePage(uint8_t page)
+{
+    model->setPage(page);
 }

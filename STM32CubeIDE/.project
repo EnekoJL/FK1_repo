@@ -445,9 +445,19 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/common/Bar.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/gui/DashboardAlerts.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/common/DashboardAlerts.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/gui/DashboardFormat.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/common/DashboardFormat.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/gui/DashboardStyle.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/common/DashboardStyle.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/gui/FrontendApplication.cpp</name>

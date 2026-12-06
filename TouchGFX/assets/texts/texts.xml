@@ -20,6 +20,9 @@
       <Text Id="WC_VALUE_L" Alignment="Left" TypographyId="Value">
         <Translation Language="GB">&lt;&gt;</Translation>
       </Text>
+      <Text Id="WC_VALUE_C" Alignment="Center" TypographyId="Value">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
       <Text Id="WC_VALUE_R" Alignment="Right" TypographyId="Value">
         <Translation Language="GB">&lt;&gt;</Translation>
       </Text>

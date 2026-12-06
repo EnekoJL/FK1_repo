@@ -16,18 +16,18 @@ One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
 
 | Page | Content |
 |---|---|
-| Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / FAULT / REC (+ SIM with invented data) · page dots · GPS time in **Spanish local time** (UTC + `DASH_LOCAL_UTC_OFFSET_h`, now 1 = winter; set 2 by hand in summer) |
+| Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / FAULT / REC (+ SIM with invented data) · page dots · **rider alert banner** over the chips and dots (below) · GPS time in **Spanish local time** (UTC + `DASH_LOCAL_UTC_OFFSET_h`, now 1 = winter; set 2 by hand in summer) |
 | 1. RIDE | **Big** rev counter 0–7000 rpm (outer radius 250 px, centre x 366, rpm / speed digits 112 / 70 pt; torque bar removed 2026-12-06, torque is on POWERTRAIN) (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle (% on top, bar with regen zone below) · right column, top to bottom: **battery temp** (hottest pack NTC), **motor temp**, **inverter heatsink temp** (colours: table below), **12 V battery** (PB1, amber ≤ 10.0 V / red < 9.0 V, `---` when the ADC vehicle data is stale; added 2026-12-06). Power is on BATTERY and POWERTRAIN |
 | 2. BATTERY | Pack V, battery current and power (Sevcon), SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
 | 3. POWERTRAIN | CAN data from the Sevcon, one row per colour group, same colours and grid as MAX (2026-12-06): **motor** pink (throttle, torque demand / actual, motor RMS current) · **battery** blue (DC bus voltage, battery current, power) · **temperatures** violet (motor, inverter heatsink) · **dq control** teal, 2 rows (Id / Iq target and actual, Ud / Uq). Group colours: `DashboardStyle` `RGB_GROUP_*` |
 | 4. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box), 17 values in 5 rows, one colour per group (6 px stripe on the left + label colour; never green / amber / red, which are for the values): **battery** blue (pack V max / min, cell max / min with cell #, cell delta max, 12 V min) · **temperatures** violet (pack max with NTC #, motor, inverter) · **motor** pink (GPS speed, rpm, torque, power) · **currents** teal (battery I max, regen I max, largest \|Id\| and \|Iq\| with the sign kept). `---` = not seen yet; values in the same colours as the live ones. Reset = power-cycle |
 | 5. FILES | The **8 newest log files** on the SD card (`.bin`), newest first: date and start time in **local time** (the name is UTC; same `DASH_LOCAL_UTC_OFFSET_h` as the clock, day rollover included), duration, size (KB / MB, 1 MB = 1024 × 1024 B). The file being recorded on top, **red, "REC"**, size and duration growing. Duration: exact = FAT modification time − start in the name (2 s steps; needs a fresh GPS time when the file was written, else `~`), **grey `~`** = estimated from the size at 6 KB/s (files written before 2026-12-06, or without GPS date), `---` = unknown (empty). `SESSION #007` = `session_007.bin` (no GPS time). Footer: SD logger OFF / NO CARD / REC, SD errors / dropped records, files on the card. The card folder is read at power-on and again at every recording start (a swapped card is seen then). Rows are rebuilt only when the list changes (one `memcmp` per frame otherwise). Replaces SYSTEM (removed 2026-12-06: 12 V and MCU temperature not shown; 12 V min stays on MAX) |
 
-| RIDE (battery temp red, 12 V) | BATTERY | POWERTRAIN | MAX |
+| RIDE | BATTERY | POWERTRAIN | MAX |
 |---|---|---|---|
 | ![RIDE](img/ride.png) | ![BATTERY](img/battery.png) | ![POWERTRAIN](img/powertrain.png) | ![MAX](img/max.png) |
-| **FILES (recording)** | **Inverter data stale** | | |
-| ![FILES](img/files_rec.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | | |
+| **FILES (recording)** | **Inverter data stale** | **RIDE, alert banner** | **RIDE, light theme** |
+| ![FILES](img/files_rec.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | ![RIDE alert](img/ride_alert.png) | ![RIDE light](img/ride_light.png) |
 
 The BATTERY capture is from 2026-11-28 (header clock still in UTC there).
 
@@ -40,6 +40,37 @@ The BATTERY capture is from 2026-11-28 (header clock still in UTC there).
 | INV | Sevcon data fresh | — | — | stale |
 | FAULT | — | — | `ui32_fault_flags != 0` | no fault |
 | REC | — | **blinking**: recording requested, logger not running (no / bad card) | recording | off |
+
+### Rider alerts (header banner)
+
+While an alert is active a red banner, blinking at 2 Hz, covers the chips and
+page dots (pack voltage and clock stay). Only the most important alert is
+written; `+N` = N more are active. It stays at least 3 s after its cause is
+gone (`DASH_ALERT_MIN_SHOW_TICKS`), so it does not flicker. Pure logic in
+`gui/*/common/DashboardAlerts.*` (host-tested).
+
+| Priority | Text | When |
+|---|---|---|
+| 1 | `BMS OK OPEN` | BMS_OK (PG10) LOW, also with stale BMS data, or BMS fault bit `SAFETY_OPEN` |
+| 2 | `CELL VOLTAGE FAULT` | BMS fault bit, fresh BMS data |
+| 3 | `BMS TEMP FAULT` | BMS fault bit, fresh BMS data |
+| 4 | `BATTERY HOT 56 °C` | hottest pack NTC red (≥ 55 °C) |
+| 5 | `MOTOR HOT 112 °C` | motor temperature red (≥ 111 °C) |
+| 6 | `INVERTER HOT 81 °C` | heatsink red (≥ 80 °C) |
+| 7 | `12 V LOW 8.7 V` | 12 V red (< 9.0 V) |
+
+Same limits as the red colour of the values (one source: `rgbFor*` +
+`DashboardLimits.hpp`). Amber values and stale data (`---`) raise no alert
+(user, 2026-12-06). **On a bench without the BMS, BMS_OK stays LOW, so
+`BMS OK OPEN` is always shown.**
+
+### Light / dark theme
+
+**Tap the header** (or key **T** in the simulator) to switch. Always boots in
+dark (nothing stored in flash). Every colour goes through
+`DashboardStyle::color()`, which maps each `RGB_*` role to its light colour
+(`DashboardStyle.cpp`); the switch rebuilds the screen on the same page (the
+Model keeps the page, the data and the MAX extremes).
 
 ### Navigation: Aux button (PG14)
 
@@ -90,7 +121,9 @@ Hand-written GUI code is in `gui/`, texts and fonts in `assets/`.
 | `gui/*/dashboard_screen/DashboardView.*`, `DashboardPresenter.*` | Screen: header + `SwipeContainer`, canvas buffer, keys |
 | `gui/*/containers/HeaderBar.*`, `RidePage.*`, `BatteryPage.*`, `PowertrainPage.*`, `StatsPage.*` (MAX), `FilesPage.*` | Header and pages |
 | `gui/*/containers/RpmGauge.*` | Rev counter (canvas `Circle` + `Line`, no images) |
-| `gui/*/common/ValueText.*`, `Bar.*`, `DashboardFormat.*`, `DashboardStyle.hpp` | Widgets and presentation rules |
+| `gui/*/common/ValueText.*`, `Bar.*`, `DashboardFormat.*`, `DashboardStyle.*` | Widgets, presentation rules, palette and themes |
+| `gui/*/common/DashboardAlerts.*` | Rider alerts of the header banner (pure) |
+| `tools/gui_host_tests.sh`, `tools/host_tests/` | Host tests (PC g++) of `DashboardFormat`, `DashboardAlerts`, themes |
 
 `.touchgfx` holds only the screen `Dashboard` with a black background box;
 every widget is created in code (so the Designer canvas shows only black: use
@@ -156,7 +189,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 
 Only the visible page is updated; texts redraw only when the shown text or
 colour changes; the gauge arc invalidates only the changed slice; no images.
-Target image (2026-12-06): RAM 44.2 %, internal flash 14.8 %, QSPI 57 KB. **Frame rate not
+Target image (2026-12-06): RAM 44.3 %, internal flash 14.9 %, QSPI 57 KB. **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 

@@ -26,8 +26,8 @@ copies here.
 | | |
 |---|---|
 | Builds | ARM image with `gcc/Makefile` and with **STM32CubeIDE (headless, Debug)**: 0 errors, 0 warnings. Simulator: 0 warnings |
-| Memory | RAM 44.2 %, internal flash 14.8 %, QSPI 57 KB (≤ 80 % budget, gcc build 2026-12-06) |
-| Host tests | 453 Ceedling tests, all pass (2026-12-06) |
+| Memory | RAM 44.3 %, internal flash 14.9 %, QSPI 57 KB (≤ 80 % budget, gcc build 2026-12-06) |
+| Host tests | 453 Ceedling tests + 82 dashboard checks (`TouchGFX/tools/gui_host_tests.sh`), all pass (2026-12-06) |
 | Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`) |
 | **On the board (2026-12-03)** | Works (user): BMS (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB mode, SD recording, dashboard, Aux button PG14 |
 | **Not reported yet** | Blue button PA0, frame rate (scope), BMS_OK on PG10 opening when a balance lead / NTC is disconnected, NTC positions |
@@ -235,6 +235,7 @@ Broker and SD log are the real code), 28 cells and 5 NTCs, 12 V, GPS with fix.
   `C:\TouchGFX\4.27.0\env\MinGW\msys\1.0\bin\bash.exe`.
 * **Host tests** (WSL, Ceedling 1.0.1): `ceedling test:all` in the project root.
   SD log decoder: `python3 -m pytest -q` in `tools/FK1_Telemetry`.
+  Dashboard helpers (formats, alerts, themes): `TouchGFX/tools/gui_host_tests.sh`.
 * **Console**: ST-LINK virtual COM port, 115200 8N1 (`AMS_LOG` lines, Debug).
 
 ## Regenerating code — read before opening CubeMX

@@ -1,11 +1,12 @@
 #include <gui/model/Model.hpp>
 #include <gui/model/ModelListener.hpp>
+#include <gui/common/DashboardStyle.hpp>
 #ifndef SIMULATOR
 #include <gui/model/DashboardAdapter.hpp>
 #endif
 #include <string.h>
 
-Model::Model() : modelListener(0)
+Model::Model() : modelListener(0), page(0), dataReceived(false)
 #if !DASHBOARD_DEMO_DATA
     , readTicks(0)
 #endif
@@ -54,6 +55,7 @@ void Model::pollAuxButton()
 void Model::setDashboardData(const DashboardData_t& data)
 {
     dashboardData = data;
+    dataReceived = true;
     peakTracker.update(dashboardData);   // extremes since power-on (MAX page)
     if (modelListener != 0)
     {
@@ -67,6 +69,13 @@ void Model::goNextScreen()
     {
         modelListener->nextScreenRequested();
     }
+}
+
+void Model::toggleTheme()
+{
+    DashboardStyle::setTheme(DashboardStyle::getTheme() == DashboardStyle::THEME_DARK
+                                 ? DashboardStyle::THEME_LIGHT
+                                 : DashboardStyle::THEME_DARK);
 }
 
 void Model::goPreviousScreen()

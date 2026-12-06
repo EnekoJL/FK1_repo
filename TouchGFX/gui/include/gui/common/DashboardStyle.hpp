@@ -1,7 +1,14 @@
 /**
  * @file    DashboardStyle.hpp
- * @brief   Palette and layout constants. Dark theme, high contrast for sunlight.
- *          Colours are 0xRRGGBB; the display is RGB565, so keep them flat.
+ * @brief   Palette and layout constants. Colours are 0xRRGGBB; the display is
+ *          RGB565, so keep them flat.
+ *
+ *          Themes (2026-12-06): the RGB_* constants are colour ROLES written
+ *          with their dark-theme value. Every colour reaches the screen through
+ *          color(), which applies themed(): identity in THEME_DARK, the light
+ *          palette in THEME_LIGHT (DashboardStyle.cpp). A theme change rebuilds
+ *          the screen (DashboardPresenter::requestToggleTheme), so no widget
+ *          has to repaint itself. Boots in dark: nothing is stored in flash.
  */
 #ifndef DASHBOARDSTYLE_HPP
 #define DASHBOARDSTYLE_HPP
@@ -25,6 +32,10 @@ static const uint32_t RGB_DANGER     = 0xFF2A2A;
 static const uint32_t RGB_STALE      = 0x4A525A;   /* "---" of a stale domain   */
 static const uint32_t RGB_TRACK      = 0x1E252C;   /* empty part of bars / gauge */
 static const uint32_t RGB_ZONE_DIM   = 0x1F4E5E;   /* normal zone band of the gauge */
+/* Same look in both themes (not in the light map): text on a red fill and the
+ * dark phase of the alert banner blink. 0xFEFEFE renders as white in RGB565. */
+static const uint32_t RGB_ON_FILL       = 0xFEFEFE;
+static const uint32_t RGB_ALERT_BLINK   = 0x8A0000;
 
 /* Data groups on MAX and POWERTRAIN (stripe + label colour). Never green /
  * amber / red: those mean OK / warning / danger on the values. */
@@ -44,9 +55,22 @@ static const int16_t GRID_STRIPE_WIDTH = 6;
 static const int16_t GRID_STRIPE_Y     = 8;    /* from the label top ...                     */
 static const int16_t GRID_STRIPE_BOTTOM = 70;  /* ... to the value bottom of the group's last row */
 
+enum Theme
+{
+    THEME_DARK = 0,
+    THEME_LIGHT
+};
+
+Theme getTheme();
+void setTheme(Theme theme);
+
+/** The colour of a role in the current theme (unknown colours unchanged). */
+uint32_t themed(uint32_t rgb);
+
 inline touchgfx::colortype color(uint32_t rgb)
 {
-    return touchgfx::Color::getColorFromRGB((rgb >> 16) & 0xFFu, (rgb >> 8) & 0xFFu, rgb & 0xFFu);
+    const uint32_t shown = themed(rgb);
+    return touchgfx::Color::getColorFromRGB((shown >> 16) & 0xFFu, (shown >> 8) & 0xFFu, shown & 0xFFu);
 }
 
 /* Layout (800 x 480 landscape) */

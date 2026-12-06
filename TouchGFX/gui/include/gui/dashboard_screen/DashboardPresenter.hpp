@@ -27,6 +27,10 @@ public:
     const DashboardData_t& getDashboardData() const;
     void requestNextScreen();
     void requestPreviousScreen();
+    /** Switches light / dark and rebuilds the screen on the same page. */
+    void requestToggleTheme();
+    uint8_t getSavedPage() const;
+    void savePage(uint8_t page);
 
 private:
     DashboardPresenter();

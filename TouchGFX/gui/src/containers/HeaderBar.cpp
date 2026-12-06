@@ -1,4 +1,5 @@
 #include <gui/containers/HeaderBar.hpp>
+#include <gui/common/DashboardAlerts.hpp>
 #include <gui/common/DashboardFormat.hpp>
 #include <gui/common/DashboardStyle.hpp>
 #include <gui/model/DashboardLimits.hpp>
@@ -23,16 +24,23 @@ const int16_t DOT_RADIUS = 5;
 const int16_t TIME_X = 660;
 const uint8_t REC_BLINK_HALF_PERIOD_TICKS = 30;  // 1 Hz
 const int32_t NO_TIME_KEY = -1;  // key of the "--:--:--" text (a real time is >= 0)
+const int16_t ALERT_X = SIM_CHIP_X;            // from the SIM chip ...
+const int16_t ALERT_WIDTH = TIME_X - 8 - ALERT_X;  // ... to the clock
+const int16_t ALERT_Y = 8;
+const int16_t ALERT_HEIGHT = HEADER_HEIGHT - 2 - 2 * ALERT_Y;
+const uint8_t ALERT_BLINK_HALF_PERIOD_TICKS = 15;  // 2 Hz
 } // namespace
 
 HeaderBar::HeaderBar()
-    : selectedPage(0), recWaiting(false), blinkTicks(0)
+    : selectedPage(0), recWaiting(false), blinkTicks(0),
+      alertShown(false), alertBlinkDark(false), alertBlinkTicks(0), alertHoldTicks(0), tapAction(0)
 {
 }
 
 void HeaderBar::setup()
 {
     setPosition(0, 0, SCREEN_WIDTH, HEADER_HEIGHT);
+    setTouchable(true);   // a tap switches the theme
 
     background.setPosition(0, 0, SCREEN_WIDTH, HEADER_HEIGHT);
     background.setColor(color(RGB_PANEL));
@@ -52,6 +60,27 @@ void HeaderBar::setup()
     gpsTime.setup(TypedText(T_WC_TIME_R), TIME_X, 10, SCREEN_WIDTH - MARGIN - TIME_X, 44, RGB_STALE);
     gpsTime.showText(NO_TIME_KEY, "--:--:--");
     add(gpsTime);
+
+    setupAlert();   // last: drawn over the chips and dots
+}
+
+void HeaderBar::setupAlert()
+{
+    alertBox.setPosition(ALERT_X, ALERT_Y, ALERT_WIDTH, ALERT_HEIGHT);
+    alertBox.setColor(color(RGB_DANGER));
+    alertBox.setVisible(false);
+    add(alertBox);
+    alertText.setup(TypedText(T_WC_VALUE_C), ALERT_X, ALERT_Y + 3, ALERT_WIDTH, ALERT_HEIGHT - 3, RGB_ON_FILL);
+    alertText.setVisible(false);
+    add(alertText);
+}
+
+void HeaderBar::handleClickEvent(const ClickEvent& event)
+{
+    if (event.getType() == ClickEvent::RELEASED && tapAction != 0 && tapAction->isValid())
+    {
+        tapAction->execute();
+    }
 }
 
 void HeaderBar::setupChips()
@@ -116,6 +145,61 @@ void HeaderBar::update(const DashboardData_t& data)
     updatePackVoltage(data);
     updateChips(data);
     updateGpsTime(data);
+    updateAlert(data);
+}
+
+void HeaderBar::updateAlert(const DashboardData_t& data)
+{
+    const DashboardAlerts::Alert_t alert = DashboardAlerts::evaluate(data);
+    if (alert.id == DashboardAlerts::ALERT_NONE)
+    {
+        if (alertHoldTicks == 0)
+        {
+            setAlertVisible(false);
+        }
+        return;   // within the hold time the last text stays
+    }
+    alertHoldTicks = DASH_ALERT_MIN_SHOW_TICKS;
+    const int32_t key = DashboardFormat::textKey(alert.text);
+    if (!alertText.isShowing(key))
+    {
+        alertText.showText(key, alert.text);
+    }
+    setAlertVisible(true);
+}
+
+void HeaderBar::setAlertVisible(bool visible)
+{
+    if (visible == alertShown)
+    {
+        return;
+    }
+    alertShown = visible;
+    alertBlinkDark = false;
+    alertBlinkTicks = 0;
+    alertBox.setColor(color(RGB_DANGER));
+    alertBox.setVisible(visible);
+    alertText.setVisible(visible);
+    alertBox.invalidate();   // also uncovers the chips and dots when hidden
+}
+
+void HeaderBar::tickAlert()
+{
+    if (!alertShown)
+    {
+        return;
+    }
+    if (alertHoldTicks > 0)
+    {
+        alertHoldTicks--;
+    }
+    if (++alertBlinkTicks >= ALERT_BLINK_HALF_PERIOD_TICKS)
+    {
+        alertBlinkTicks = 0;
+        alertBlinkDark = !alertBlinkDark;
+        alertBox.setColor(color(alertBlinkDark ? RGB_ALERT_BLINK : RGB_DANGER));
+        alertBox.invalidate();
+    }
 }
 
 void HeaderBar::updatePackVoltage(const DashboardData_t& data)
@@ -173,6 +257,7 @@ void HeaderBar::updateChips(const DashboardData_t& data)
 
 void HeaderBar::tick()
 {
+    tickAlert();
     if (!recWaiting)
     {
         blinkTicks = 0;
@@ -207,7 +292,7 @@ void HeaderBar::setChip(ChipId chip, ChipState state)
         break;
     case CHIP_ALARM:
         boxRgb = RGB_DANGER;
-        textRgb = RGB_TEXT;
+        textRgb = RGB_ON_FILL;
         break;
     case CHIP_OFF:
     default:

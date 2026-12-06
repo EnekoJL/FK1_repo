@@ -60,4 +60,8 @@
  *     The SD file names and the log stay in UTC. --- */
 #define DASH_LOCAL_UTC_OFFSET_h  1
 
+/* --- Rider alerts (header banner, user 2026-12-06): an alert stays on at
+ *     least this long after its cause is gone, so it does not flicker. --- */
+#define DASH_ALERT_MIN_SHOW_TICKS  180   /* 3 s at 60 fps */
+
 #endif // DASHBOARDLIMITS_HPP

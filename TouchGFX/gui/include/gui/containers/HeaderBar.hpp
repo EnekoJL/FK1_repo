@@ -7,7 +7,10 @@
  *              fresh, BMS fault, REC (SD recording, a button held 1 s),
  *              and SIM (amber, left of them) only when the data are invented,
  *            - page dots,
- *            - GPS time in Spanish local time (UTC + DASH_LOCAL_UTC_OFFSET_h).
+ *            - GPS time in Spanish local time (UTC + DASH_LOCAL_UTC_OFFSET_h),
+ *            - rider alert banner (DashboardAlerts) over the chips and dots,
+ *              red, blinking, while an alert is active (+ DASH_ALERT_MIN_SHOW_TICKS).
+ *          A tap on the header switches the light / dark theme (setTapAction).
  */
 #ifndef HEADERBAR_HPP
 #define HEADERBAR_HPP
@@ -17,6 +20,7 @@
 #include <touchgfx/widgets/TextArea.hpp>
 #include <touchgfx/widgets/canvas/Circle.hpp>
 #include <touchgfx/widgets/canvas/PainterRGB565.hpp>
+#include <touchgfx/Callback.hpp>
 #include <gui/common/ValueText.hpp>
 #include <gui/model/DashboardData.hpp>
 
@@ -31,8 +35,17 @@ public:
     void update(const DashboardData_t& data);
     void setSelectedPage(uint8_t page);
 
-    /** Every frame: blinks the REC chip while a recording waits for the SD card. */
+    /** Every frame: blinks the REC chip while a recording waits for the SD
+     *  card, blinks the alert banner and counts its minimum show time. */
     void tick();
+
+    /** Called on a tap on the header (theme switch). */
+    void setTapAction(touchgfx::GenericCallback<>& callback)
+    {
+        tapAction = &callback;
+    }
+
+    virtual void handleClickEvent(const touchgfx::ClickEvent& event);
 
 private:
     enum ChipId
@@ -68,6 +81,20 @@ private:
     ValueText gpsTime;
     bool recWaiting;      // armed but not recording (no / bad SD card): REC chip blinks
     uint8_t blinkTicks;
+
+    // Rider alert banner: drawn over the chips and page dots (DashboardAlerts).
+    touchgfx::Box alertBox;
+    ValueText alertText;
+    bool alertShown;
+    bool alertBlinkDark;
+    uint8_t alertBlinkTicks;
+    uint16_t alertHoldTicks;   // > 0: keep the banner although the cause is gone
+    touchgfx::GenericCallback<>* tapAction;
+
+    void setupAlert();
+    void updateAlert(const DashboardData_t& data);
+    void tickAlert();
+    void setAlertVisible(bool visible);
 
     void setupChips();
     void setupSimChip();
