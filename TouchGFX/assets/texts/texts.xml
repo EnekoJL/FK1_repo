@@ -152,6 +152,9 @@
       <Text Id="LBL_SD" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">SD LOGGER</Translation>
       </Text>
+      <Text Id="LBL_12V" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">12 V BATTERY</Translation>
+      </Text>
       <Text Id="LBL_SD_ERRORS" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">SD ERRORS / DROPPED</Translation>
       </Text>

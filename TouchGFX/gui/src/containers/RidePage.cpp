@@ -57,11 +57,14 @@ void RidePage::setup()
     setupLabel(batteryTempLabel, T_LBL_BATT_TEMP, RIGHT_COLUMN_X, 8, 154, RGB_LABEL);
     batteryTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 32, 154, 42, RGB_TEXT);
     add(batteryTempText);
-    setupLabel(motorTempLabel, T_LBL_MOTOR_TEMP, RIGHT_COLUMN_X, 100, 154, RGB_LABEL);
-    motorTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 124, 154, 42, RGB_TEXT);
+    setupLabel(battery12vLabel, T_LBL_12V, RIGHT_COLUMN_X, 100, 154, RGB_LABEL);
+    battery12vText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 124, 154, 42, RGB_TEXT);
+    add(battery12vText);
+    setupLabel(motorTempLabel, T_LBL_MOTOR_TEMP, RIGHT_COLUMN_X, 192, 154, RGB_LABEL);
+    motorTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 216, 154, 42, RGB_TEXT);
     add(motorTempText);
-    setupLabel(heatsinkTempLabel, T_LBL_INV_TEMP, RIGHT_COLUMN_X, 192, 154, RGB_LABEL);
-    heatsinkTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 216, 154, 42, RGB_TEXT);
+    setupLabel(heatsinkTempLabel, T_LBL_INV_TEMP, RIGHT_COLUMN_X, 284, 154, RGB_LABEL);
+    heatsinkTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 308, 154, 42, RGB_TEXT);
     add(heatsinkTempText);
 
     setupLabel(torqueLabel, T_LBL_TORQUE, MARGIN, 382, 80, RGB_LABEL);
@@ -83,6 +86,8 @@ void RidePage::setup()
     speedText.setRgb(RGB_STALE);
     batteryTempText.showDashes();
     batteryTempText.setRgb(RGB_STALE);
+    battery12vText.showDashes();
+    battery12vText.setRgb(RGB_STALE);
 }
 
 void RidePage::setupShiftFrame()
@@ -104,6 +109,20 @@ void RidePage::update(const DashboardData_t& data)
     updatePowertrain(data);
     updateSpeed(data);
     updateBatteryTemp(data);
+    update12v(data);
+}
+
+/** 12 V battery (PB1 divider, ADC task); "---" when the vehicle domain is stale. */
+void RidePage::update12v(const DashboardData_t& data)
+{
+    if (!data.fresh.b_vehicle_data_fresh)
+    {
+        battery12vText.showDashes();
+        battery12vText.setRgb(RGB_STALE);
+        return;
+    }
+    battery12vText.showNumber((int32_t)data.sensors.ui32_battery_12v_mV, 1000, 2, " V");
+    battery12vText.setRgb(RGB_TEXT);
 }
 
 /** Speed = GPS ground speed (the Sevcon no longer sends one); "---" without fix. */
