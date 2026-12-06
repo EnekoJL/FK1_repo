@@ -18,8 +18,8 @@
  *     value as it is shown (rounded), so the colour matches the digits.
  *     "ABOVE" = from the next degree; "FROM" = at that degree and up. --- */
 /* Motor (Sevcon TPDO3). Motor guide §3.1: KTY84-130, absolute max 130 degC */
-#define DASH_MOTOR_TEMP_WARN_ABOVE_C     100   /* white <= 100, amber 101..115            */
-#define DASH_MOTOR_TEMP_RED_ABOVE_C      115   /* red >= 116                              */
+#define DASH_MOTOR_TEMP_WARN_FROM_C       90   /* white <= 89, amber 90..110               */
+#define DASH_MOTOR_TEMP_RED_ABOVE_C      110   /* red >= 111 (Sevcon cutback from 110)    */
 
 /* Inverter heatsink (Sevcon TPDO4, 0x5100 4). Sevcon derates from 80 degC (team) */
 #define DASH_HEATSINK_TEMP_WARN_ABOVE_C   60   /* white <= 60, amber 61..79               */

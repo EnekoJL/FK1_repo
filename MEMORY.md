@@ -125,7 +125,7 @@ after every change (state, learnings, next steps). Project overview:
   (user option A): motor pink / battery blue / temperatures violet / dq
   teal (2 rows); group colours and grid shared in `DashboardStyle`.
   Temperature colours (user, same day, whole °C as shown): battery
-  ≤ 40 white / 41–54 amber / ≥ 55 red; motor ≤ 100 / 101–115 / ≥ 116;
+  ≤ 40 white / 41–54 amber / ≥ 55 red; motor ≤ 89 / 90–110 / ≥ 111;
   inverter ≤ 60 / 61–79 / ≥ 80 (`DashboardLimits.hpp`, every page). Agent review (same day): CPU cost
   negligible (FILES page ~0.5 ms per update only while visible, now
   skipped with one `memcmp` when the list is unchanged; critical sections

@@ -144,7 +144,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 | What | Value | Source |
 |---|---|---|
 | RPM amber / red / scale | 4500 / 6000 / 7000 rpm | Motor guide §3.1 |
-| Motor temperature white / amber / red | ≤ 100 / 101–115 / ≥ 116 °C | User, 2026-12-06 (motor guide max 130 °C; Sevcon cutback from 110 °C, test plan) |
+| Motor temperature white / amber / red | ≤ 89 / 90–110 / ≥ 111 °C | User, 2026-12-06 (motor guide max 130 °C; Sevcon cutback from 110 °C, test plan) |
 | Inverter heatsink white / amber / red | ≤ 60 / 61–79 / ≥ 80 °C | User, 2026-12-06; 80 °C = Sevcon derating (team, 2026-11-28) |
 | Torque bar | −50 … 100 Nm | 100 Nm motor guide; −50 Nm **assumption** |
 | Cell red / amber | ≤ 2.50 or ≥ 4.25 V / < 3.0 or > 4.2 V | BAK 50D2 datasheet (**check the 2025 pack cell**) |

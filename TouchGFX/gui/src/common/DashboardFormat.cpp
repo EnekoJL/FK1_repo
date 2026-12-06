@@ -191,7 +191,7 @@ uint32_t rgbForMotorTemp(int32_t temp_cC)
     {
         return DashboardStyle::RGB_DANGER;
     }
-    if (temp_C > DASH_MOTOR_TEMP_WARN_ABOVE_C)
+    if (temp_C >= DASH_MOTOR_TEMP_WARN_FROM_C)
     {
         return DashboardStyle::RGB_WARNING;
     }
