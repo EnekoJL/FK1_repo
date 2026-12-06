@@ -17,7 +17,7 @@ One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
 | Page | Content |
 |---|---|
 | Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / FAULT / REC (+ SIM with invented data) · page dots · GPS time in **Spanish local time** (UTC + `DASH_LOCAL_UTC_OFFSET_h`, now 1 = winter; set 2 by hand in summer) |
-| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle with regen zone · torque actual (bar) vs demand (white marker) · right column, top to bottom: **battery temp** (hottest pack NTC, amber ≥ 45 / red ≥ 60 °C), **12 V battery** (PB1, white, `---` when the ADC vehicle data is stale; added 2026-12-06), **motor temp**, **inverter heatsink temp** (red ≥ 80 °C = Sevcon derating). Power is on BATTERY and POWERTRAIN |
+| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle with regen zone · torque actual (bar) vs demand (white marker) · right column, top to bottom: **battery temp** (hottest pack NTC, amber ≥ 45 / red ≥ 60 °C), **motor temp**, **inverter heatsink temp** (red ≥ 80 °C = Sevcon derating), **12 V battery** (PB1, amber ≤ 10.0 V / red < 9.0 V, `---` when the ADC vehicle data is stale; added 2026-12-06). Power is on BATTERY and POWERTRAIN |
 | 2. BATTERY | Pack V, battery current and power (Sevcon), SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
 | 3. POWERTRAIN | CAN data from the Sevcon: Id / Iq target and actual, Ud / Uq, motor RMS current, motor temperature, DC bus voltage, battery current, torque demand / actual, heatsink temperature, power, throttle |
 | 4. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box), 17 values in 5 rows, one colour per group (6 px stripe on the left + label colour; never green / amber / red, which are for the values): **battery** blue (pack V max / min, cell max / min with cell #, cell delta max, 12 V min) · **temperatures** violet (pack max with NTC #, motor, inverter) · **motor** pink (GPS speed, rpm, torque, power) · **currents** teal (battery I max, regen I max, largest \|Id\| and \|Iq\| with the sign kept). `---` = not seen yet; values in the same colours as the live ones. Reset = power-cycle |
@@ -150,6 +150,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 | Cell red / amber | ≤ 2.50 or ≥ 4.25 V / < 3.0 or > 4.2 V | BAK 50D2 datasheet (**check the 2025 pack cell**) |
 | Cell temperature amber / red | ≥ 45 / ≥ 60 °C | BAK Tcm / Tdm |
 | Pack red / amber | ≤ 70.0 or ≥ 126.0 V / > 117.6 V | 28 S; D.1.1.1 |
+| 12 V battery amber / red | ≤ 10.0 V / < 9.0 V | User, 2026-12-06 |
 
 ## Performance (target 60 fps)
 

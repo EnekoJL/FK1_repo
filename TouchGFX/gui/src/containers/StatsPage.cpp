@@ -166,7 +166,8 @@ void StatsPage::updateBattery(const DashboardPeaks_t& peaks)
     showPeakWithId(values[CELL_MIN], peaks.cell_min_mV, 1000, 3, " V",
                    rgbIfValid(peaks.cell_min_mV, DashboardFormat::rgbForCellVoltage));
     showPeak(values[CELL_DELTA_MAX], peaks.cell_delta_max_mV, 1, 0, " mV");
-    showPeak(values[V12_MIN], peaks.battery_12v_min_mV, 1000, 2, " V");
+    showPeak(values[V12_MIN], peaks.battery_12v_min_mV, 1000, 2, " V",
+             rgbIfValid(peaks.battery_12v_min_mV, DashboardFormat::rgbFor12v));
 }
 
 void StatsPage::updateTemperatures(const DashboardPeaks_t& peaks)

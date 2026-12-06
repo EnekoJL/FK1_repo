@@ -248,4 +248,17 @@ uint32_t rgbForPackVoltage(int32_t pack_mV)
     }
     return DashboardStyle::RGB_TEXT;
 }
+
+uint32_t rgbFor12v(int32_t battery_12v_mV)
+{
+    if (battery_12v_mV < DASH_12V_LOW_mV)
+    {
+        return DashboardStyle::RGB_DANGER;
+    }
+    if (battery_12v_mV <= DASH_12V_WARN_mV)
+    {
+        return DashboardStyle::RGB_WARNING;
+    }
+    return DashboardStyle::RGB_TEXT;
+}
 } // namespace DashboardFormat

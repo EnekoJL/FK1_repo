@@ -49,6 +49,10 @@
 #define DASH_THROTTLE_MAX_percent_x10   1000
 #define DASH_THROTTLE_MIN_percent_x10  (-1000)  /* full regen                            */
 
+/* --- 12 V battery (PB1): amber <= 10.0 V, red < 9.0 V (user, 2026-12-06) --- */
+#define DASH_12V_WARN_mV   10000
+#define DASH_12V_LOW_mV     9000
+
 /* --- Shift light --- */
 #define DASH_SHIFT_LIGHT_HALF_PERIOD_TICKS  4  /* 60 Hz / 8 = 7.5 Hz flash               */
 

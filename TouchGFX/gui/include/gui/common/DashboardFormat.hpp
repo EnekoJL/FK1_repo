@@ -69,6 +69,7 @@ uint32_t rgbForHeatsinkTemp(int32_t temp_cC);
 uint32_t rgbForCellVoltage(int32_t cell_mV);
 uint32_t rgbForCellTemp(int32_t temp_cC);
 uint32_t rgbForPackVoltage(int32_t pack_mV);
+uint32_t rgbFor12v(int32_t battery_12v_mV);
 } // namespace DashboardFormat
 
 #endif // DASHBOARDFORMAT_HPP

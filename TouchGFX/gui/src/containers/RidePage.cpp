@@ -121,8 +121,9 @@ void RidePage::update12v(const DashboardData_t& data)
         battery12vText.setRgb(RGB_STALE);
         return;
     }
-    battery12vText.showNumber((int32_t)data.sensors.ui32_battery_12v_mV, 1000, 2, " V");
-    battery12vText.setRgb(RGB_TEXT);
+    const int32_t battery_12v_mV = (int32_t)data.sensors.ui32_battery_12v_mV;
+    battery12vText.showNumber(battery_12v_mV, 1000, 2, " V");
+    battery12vText.setRgb(DashboardFormat::rgbFor12v(battery_12v_mV));
 }
 
 /** Speed = GPS ground speed (the Sevcon no longer sends one); "---" without fix. */

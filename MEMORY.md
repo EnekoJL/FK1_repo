@@ -120,7 +120,8 @@ after every change (state, learnings, next steps). Project overview:
   GPS time would give a short "exact" duration), so new files have a real
   modification time (0 before). 12 V live and MCU temperature are no
   longer shown on a page of their own (12 V min stays on MAX; live 12 V
-  went to RIDE, below BATTERY TEMP, same day, user request). Agent review (same day): CPU cost
+  went to RIDE, below INVERTER TEMP, amber ≤ 10.0 V / red < 9.0 V, also on
+  MAX 12 V min, same day, user request). Agent review (same day): CPU cost
   negligible (FILES page ~0.5 ms per update only while visible, now
   skipped with one `memcmp` when the list is unchanged; critical sections
   < 1 µs; boot scan ~5–25 ms per 100 files, logger thread only). Open,
