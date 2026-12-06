@@ -272,8 +272,10 @@ Broker and SD log are the real code), 28 cells and 5 NTCs, 12 V, GPS with fix.
 4. **SOC**: placeholder `--` (no IVT-S charge counter on this bike).
 5. **Battery current / power sign** (Sevcon TPDO3): discharge > 0 assumed;
    check it on the first run (POWER should be positive when accelerating).
-6. **Sevcon emulator** (`tools/SEVCON_CAN_emulator` in AMS) still sends the
-   vehicle speed in TPDO4: on the bench the INVERTER TEMP shows that value.
-7. Dashboard thresholds marked as assumption in `DashboardLimits.hpp`.
-8. Next AMS features when needed: LiveLink, pump, LED_BLINK (D.7.1), contactor
-   inputs, USB recovery (needs a PLLSAI plan that keeps the display clock).
+6. Dashboard thresholds marked as assumption in `DashboardLimits.hpp`.
+7. Next AMS features when needed: LiveLink, pump, LED_BLINK (D.7.1), contactor
+   inputs. (USB recovery is done: "USB mode", works without the display.)
+
+The Sevcon emulator (`tools/SEVCON_CAN_emulator` in AMS, `3084c27`) sends
+the heatsink temperature in TPDO4 (7 bytes, int8 °C) like the real Gen4, so
+on the bench SEVCON shows its slider value.
