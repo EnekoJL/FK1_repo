@@ -9,6 +9,19 @@
 /* Includes ------------------------------------------------------------------*/
 #include "main.h"
 #include <stdbool.h>
+#include <stdint.h>
+
+/** Longest file name kept by b_SD_Card_ReadDirEntry() (longer names are cut). */
+#define SD_DIR_NAME_MAX_B  32U
+
+/** One entry of the card's root folder, as FatFs reports it (no FatFs type). */
+typedef struct {
+    char     s_name[SD_DIR_NAME_MAX_B];  /**< long file name, NUL-terminated   */
+    uint32_t ui32_size_B;
+    uint16_t ui16_fat_date;              /**< modification date, FAT format    */
+    uint16_t ui16_fat_time;              /**< modification time, FAT format    */
+    bool     b_is_dir;
+} SD_DirEntry_t;
 
 /* Function prototypes -------------------------------------------------------*/
 /**
@@ -59,10 +72,28 @@ void vd_SD_Card_CloseLogFile(void);
 bool b_SD_Card_FindNextFilename(const char* s_prefix, const char* s_extension, char* s_out_filename, uint8_t ui8_max_len);
 
 /**
- * @brief  Comprueba si un archivo existe en la tarjeta SD (f_stat devuelve FR_OK).
- * @param  s_filename: Nombre/ruta del archivo a comprobar.
- * @retval bool: true si el archivo existe, false si no existe o en caso de error.
+ * @brief  Checks whether a file exists on the card (f_stat returns FR_OK).
+ * @param  s_filename: File name / path to check.
+ * @retval bool: true if it exists, false if not or on error.
  */
 bool b_SD_Card_FileExists(const char* s_filename);
+
+/**
+ * @brief  Opens the root folder of the mounted card for b_SD_Card_ReadDirEntry().
+ * @retval bool: true on success (card mounted with b_SD_Card_Mount() first).
+ */
+bool b_SD_Card_OpenRootDir(void);
+
+/**
+ * @brief  Reads the next entry of the folder opened by b_SD_Card_OpenRootDir().
+ * @param  p_entry: Filled with name, size, FAT modification date / time.
+ * @retval bool: true = one entry read; false = no more entries, error or NULL.
+ */
+bool b_SD_Card_ReadDirEntry(SD_DirEntry_t* p_entry);
+
+/**
+ * @brief  Closes the folder opened by b_SD_Card_OpenRootDir() (no-op if none).
+ */
+void vd_SD_Card_CloseDir(void);
 
 #endif /* SD_CARD_H_ */

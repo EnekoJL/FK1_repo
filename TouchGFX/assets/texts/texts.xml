@@ -107,12 +107,6 @@
       <Text Id="LBL_PEC" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">PEC</Translation>
       </Text>
-      <Text Id="LBL_12V" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">12 V BATTERY</Translation>
-      </Text>
-      <Text Id="LBL_MCU" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">MCU TEMP</Translation>
-      </Text>
       <Text Id="CHIP_REC" Alignment="Center" TypographyId="Chip">
         <Translation Language="GB">REC</Translation>
       </Text>
@@ -161,8 +155,23 @@
       <Text Id="LBL_SD_ERRORS" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">SD ERRORS / DROPPED</Translation>
       </Text>
-      <Text Id="LBL_SD_HINT" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">Blue or AUX button: press = next page, hold 1 s = start / stop recording</Translation>
+      <Text Id="LBL_FILE_DATE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">DATE</Translation>
+      </Text>
+      <Text Id="LBL_FILE_START" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">START</Translation>
+      </Text>
+      <Text Id="LBL_FILE_DURATION" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">DURATION</Translation>
+      </Text>
+      <Text Id="LBL_FILE_SIZE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">SIZE</Translation>
+      </Text>
+      <Text Id="LBL_FILES_TOTAL" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">FILES ON CARD</Translation>
+      </Text>
+      <Text Id="LBL_FILES_NONE" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">NO LOG FILES</Translation>
       </Text>
       <Text Id="LBL_INV_TEMP" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">INVERTER TEMP</Translation>
@@ -229,7 +238,7 @@
     <Typography Id="Huge" Font="BarlowSemiCondensed-SemiBold.ttf" Size="96" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
     <Typography Id="Big" Font="BarlowSemiCondensed-SemiBold.ttf" Size="60" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
     <Typography Id="Value" Font="BarlowSemiCondensed-SemiBold.ttf" Size="34" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhABCDEFGHIJKLMNOPQRSTUVWXYZ" />
-    <Typography Id="ValueSmall" Font="BarlowSemiCondensed-SemiBold.ttf" Size="26" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhxABCDEFGHIJKLMNOPQRSTUVWXYZ" />
+    <Typography Id="ValueSmall" Font="BarlowSemiCondensed-SemiBold.ttf" Size="26" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhx~ABCDEFGHIJKLMNOPQRSTUVWXYZ" />
     <Typography Id="Dial" Font="BarlowSemiCondensed-Medium.ttf" Size="24" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789" />
     <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="Chip" Font="BarlowSemiCondensed-SemiBold.ttf" Size="18" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />

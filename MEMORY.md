@@ -109,6 +109,26 @@ after every change (state, learnings, next steps). Project overview:
   (`DASH_LOCAL_UTC_OFFSET_h` 1, change to 2 by hand in summer; SD / log stay
   UTC). Simulator + gcc ARM build 0 warnings, RAM 42.3 %, flash 15.1 %;
   screenshots in `TouchGFX/docs/img`. **Not on the board yet.**
+* **SYSTEM page removed, FILES page added 2026-12-06 (user):** order RIDE /
+  BATTERY / POWERTRAIN / MAX / FILES. FILES = 8 newest `.bin` on the card
+  (pure `Algorithms/AMS_log_file_list.c`, 18 tests; logger reads the root
+  folder on its first wake, ~1 s after boot, and again at every recording
+  start, and puts the recording file on top, growing per 4 KB block); date / start in local time, duration exact from the FAT time or
+  `~` estimated at 6 KB/s, size; footer SD state / errors / files on card.
+  `get_fattime()` (fatfs.c USER CODE) now returns the GPS UTC
+  (`ui32_Logger_GetFatTime`) only while the GPS domain is fresh (a frozen
+  GPS time would give a short "exact" duration), so new files have a real
+  modification time (0 before). 12 V live and MCU temperature are no
+  longer shown (12 V min stays on MAX). Agent review (same day): CPU cost
+  negligible (FILES page ~0.5 ms per update only while visible, now
+  skipped with one `memcmp` when the list is unchanged; critical sections
+  < 1 µs; boot scan ~5–25 ms per 100 files, logger thread only). Open,
+  pre-existing: `session_NNN` name probing with `f_stat` grows with the
+  square of the file count (only without GPS date); `DASH_LOCAL_UTC_OFFSET_h`
+  must be set to 2 by hand in summer. 453 Ceedling tests; simulator + gcc
+  ARM 0 warnings, RAM 44.2 %, flash 14.8 %. **Not on the board yet**: check
+  the list after a recording, durations of new files, PC-copied files only
+  appear after a power cycle.
 * **Verified on the board 2026-12-03 (user: "funciona bien"):** BMS
   (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB
   mode (recovery), SD recording, the whole dashboard and the Aux button PG14.

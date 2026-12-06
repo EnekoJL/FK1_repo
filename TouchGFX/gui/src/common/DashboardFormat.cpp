@@ -17,7 +17,115 @@ int32_t powerOfTen(uint8_t exponent)
     }
     return result;
 }
+
+bool isLeapYear(uint16_t year)
+{
+    return ((year % 4u) == 0u && (year % 100u) != 0u) || (year % 400u) == 0u;
+}
+
+uint8_t daysInMonth(uint16_t year, uint8_t month)
+{
+    static const uint8_t DAYS[12] = {31, 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31};
+    if (month < 1u || month > 12u)
+    {
+        return 31u;
+    }
+    return (month == 2u && isLeapYear(year)) ? 29u : DAYS[month - 1u];
+}
+
+void nextDay(DateTime_t& dt)
+{
+    if (dt.day < daysInMonth(dt.year, dt.month))
+    {
+        dt.day++;
+        return;
+    }
+    dt.day = 1u;
+    if (dt.month < 12u)
+    {
+        dt.month++;
+        return;
+    }
+    dt.month = 1u;
+    dt.year++;
+}
+
+void previousDay(DateTime_t& dt)
+{
+    if (dt.day > 1u)
+    {
+        dt.day--;
+        return;
+    }
+    if (dt.month > 1u)
+    {
+        dt.month--;
+    }
+    else
+    {
+        dt.month = 12u;
+        dt.year--;
+    }
+    dt.day = daysInMonth(dt.year, dt.month);
+}
 } // namespace
+
+DateTime_t shiftHours(const DateTime_t& dateTime, int8_t hours)
+{
+    DateTime_t out = dateTime;
+    int32_t hour = (int32_t)dateTime.hour + hours;
+    while (hour >= 24)
+    {
+        hour -= 24;
+        nextDay(out);
+    }
+    while (hour < 0)
+    {
+        hour += 24;
+        previousDay(out);
+    }
+    out.hour = (uint8_t)hour;
+    return out;
+}
+
+void duration(char* out, uint16_t size, uint32_t seconds, bool estimated)
+{
+    const char* prefix = estimated ? "~" : "";
+    const unsigned long h = (unsigned long)(seconds / 3600u);
+    const unsigned long m = (unsigned long)((seconds / 60u) % 60u);
+    const unsigned long s = (unsigned long)(seconds % 60u);
+    if (h > 0u)
+    {
+        snprintf(out, size, "%s%lu:%02lu:%02lu", prefix, h, m, s);
+    }
+    else
+    {
+        snprintf(out, size, "%s%lu:%02lu", prefix, m, s);
+    }
+}
+
+void fileSize(char* out, uint16_t size, uint32_t bytes)
+{
+    const uint32_t MB = 1024u * 1024u;
+    if (bytes < MB)
+    {
+        snprintf(out, size, "%lu KB", (unsigned long)((bytes + 1023u) / 1024u));
+        return;
+    }
+    const uint32_t tenths = (uint32_t)(((uint64_t)bytes * 10u + MB / 2u) / MB);
+    snprintf(out, size, "%lu.%lu MB", (unsigned long)(tenths / 10u), (unsigned long)(tenths % 10u));
+}
+
+int32_t textKey(const char* utf8)
+{
+    uint32_t hash = 2166136261u;
+    for (const char* p = utf8; *p != '\0'; p++)
+    {
+        hash ^= (uint8_t)*p;
+        hash *= 16777619u;
+    }
+    return (int32_t)(hash & 0x7FFFFFFFu);
+}
 
 int32_t scaled(int32_t value, int32_t divisor, uint8_t decimals)
 {

@@ -21,6 +21,7 @@
 #include <stdint.h>
 #include <stdbool.h>
 #include "Algorithms/AMS_log_format.h"
+#include "Algorithms/AMS_log_file_list.h"
 
 #ifdef __cplusplus
 extern "C" {
@@ -71,6 +72,24 @@ uint8_t ui8_Logger_GetWriteErrors(void);
 
 /** @brief Records dropped because the RAM pool was full, since boot. Any task. */
 uint32_t ui32_Logger_GetDroppedRecords(void);
+
+/**
+ * @brief  Copies the list of the newest log files on the card (newest
+ *         first, the one being recorded on top) for the dashboard FILES
+ *         page. Any task, never blocks (short critical section). NULL ignored.
+ *         Empty until the logger thread has read the card (first wake, and
+ *         again at every recording start).
+ */
+void vd_Logger_GetFileList(LogFileList_t *p_out);
+
+/**
+ * @brief  FAT timestamp for FatFs get_fattime() (FATFS/App/fatfs.c): the GPS
+ *         UTC date / time from the Broker, so the modification time of a log
+ *         file = its last f_sync / f_close and the FILES page gets its exact
+ *         duration. 0 without a valid GPS date (FatFs then stores no time).
+ *         Called by FatFs inside the logger thread (Broker read, <= 50 ms).
+ */
+uint32_t ui32_Logger_GetFatTime(void);   /* 0 also when the GPS domain is stale */
 
 /**
  * @brief Appends one event to the log. Never blocks. Returns false (not

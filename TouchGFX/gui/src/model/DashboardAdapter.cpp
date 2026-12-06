@@ -20,11 +20,17 @@ static_assert(DASHBOARD_TEMP_ERROR_cC == BMS_NTC_ERROR_SENTINEL_cC, "NTC error s
 static_assert(DASHBOARD_BMS_FAULT_CELL_VOLTAGE == BMS_FAULT_CELL_VOLTAGE, "fault bit mismatch");
 static_assert(DASHBOARD_BMS_FAULT_CELL_TEMP == BMS_FAULT_CELL_TEMP, "fault bit mismatch");
 static_assert(DASHBOARD_BMS_FAULT_SAFETY_OPEN == BMS_FAULT_SAFETY_OPEN, "fault bit mismatch");
+static_assert(DASHBOARD_FILE_ROWS == LOG_FILE_LIST_MAX, "DASHBOARD_FILE_ROWS != LOG_FILE_LIST_MAX");
+static_assert((int)DASHBOARD_FILE_DURATION_NONE == (int)LOG_FILE_DURATION_NONE, "duration kind mismatch");
+static_assert((int)DASHBOARD_FILE_DURATION_ESTIMATED == (int)LOG_FILE_DURATION_ESTIMATED, "duration kind mismatch");
+static_assert((int)DASHBOARD_FILE_DURATION_EXACT == (int)LOG_FILE_DURATION_EXACT, "duration kind mismatch");
 
 namespace
 {
 /** Persistent: a domain busy this frame keeps its previous copy. */
 AMS_Data_t s_broker;
+/** Static: ~170 B, kept off the GUI task stack. */
+LogFileList_t s_files;
 
 void copyPowertrain(const AMS_Powertrain_Data_t& in, DashboardPowertrain_t& out)
 {
@@ -75,6 +81,30 @@ void copyGps(const GPS_Data_t& in, DashboardGps_t& out)
     out.ui8_second = in.ui8_second;
 }
 
+void readFiles(DashboardFiles_t& out)
+{
+    vd_Logger_GetFileList(&s_files);
+    out.ui8_count = s_files.ui8_count;
+    out.ui16_total_files = s_files.ui16_total_files;
+    for (uint8_t i = 0; i < DASHBOARD_FILE_ROWS; i++)
+    {
+        const LogFileEntry_t& in = s_files.entries[i];
+        DashboardFile_t& file = out.entries[i];
+        file.b_has_time = in.b_has_time;
+        file.b_recording = in.b_recording;
+        file.e_duration = in.e_duration;
+        file.ui8_month = in.ui8_month;
+        file.ui8_day = in.ui8_day;
+        file.ui8_hour = in.ui8_hour;
+        file.ui8_minute = in.ui8_minute;
+        file.ui8_second = in.ui8_second;
+        file.ui16_year = in.ui16_year;
+        file.ui16_index = in.ui16_index;
+        file.ui32_size_B = in.ui32_size_B;
+        file.ui32_duration_s = in.ui32_duration_s;
+    }
+}
+
 void copyFreshness(const AMS_Safety_Flags_t& in, DashboardFreshness_t& out)
 {
     out.b_powertrain_data_fresh = in.b_powertrain_data_fresh;
@@ -105,6 +135,7 @@ void DashboardAdapter::read(DashboardData_t& out)
     out.sensors.ui32_battery_12v_mV = s_broker.vehicle.ui32_battery_12v_mV;
     copyGps(s_broker.gps, out.gps);
     readSystem(out.system);
+    readFiles(out.files);
     copyFreshness(s_broker.safety, out.fresh);
 }
 

@@ -13,6 +13,9 @@
 static FATFS s_fs;      /* Filesystem object */
 static FIL s_fil;       /* Persistent file object for Logger */
 static bool s_b_file_is_open = false;
+static DIR s_dir;           /* Root folder listing (b_SD_Card_OpenRootDir) */
+static FILINFO s_fno;       /* Static: with LFN it is ~280 B, too big for the task stack */
+static bool s_b_dir_is_open = false;
 
 /* Functions -----------------------------------------------------------------*/
 
@@ -108,3 +111,39 @@ bool b_SD_Card_FileExists(const char* s_filename)
     return (fres == FR_OK);
 }
 
+bool b_SD_Card_OpenRootDir(void)
+{
+    vd_SD_Card_CloseDir();
+    FRESULT fres = f_opendir(&s_dir, "");
+    if (fres != FR_OK) {
+        AMS_LOG_ERROR("\r\n[SD DRIVER] ERROR: Failed to open the root folder (%d)\r\n", fres);
+        return false;
+    }
+    s_b_dir_is_open = true;
+    return true;
+}
+
+bool b_SD_Card_ReadDirEntry(SD_DirEntry_t* p_entry)
+{
+    if (p_entry == NULL || !s_b_dir_is_open) return false;
+
+    FRESULT fres = f_readdir(&s_dir, &s_fno);
+    if (fres != FR_OK || s_fno.fname[0] == '\0') {
+        return false;   /* error or end of the folder */
+    }
+    (void)strncpy(p_entry->s_name, s_fno.fname, SD_DIR_NAME_MAX_B - 1U);
+    p_entry->s_name[SD_DIR_NAME_MAX_B - 1U] = '\0';
+    p_entry->ui32_size_B = (uint32_t)s_fno.fsize;
+    p_entry->ui16_fat_date = (uint16_t)s_fno.fdate;
+    p_entry->ui16_fat_time = (uint16_t)s_fno.ftime;
+    p_entry->b_is_dir = ((s_fno.fattrib & AM_DIR) != 0U);
+    return true;
+}
+
+void vd_SD_Card_CloseDir(void)
+{
+    if (s_b_dir_is_open) {
+        (void)f_closedir(&s_dir);
+        s_b_dir_is_open = false;
+    }
+}

@@ -7,6 +7,12 @@
  *          start = new YYYYMMDD_HHMMSS.bin (or session_NNN.bin) + file header,
  *          stop = flush everything, f_sync, f_close. One file per recording session.
  *
+ *          Also keeps the list of the newest .bin files on the card for the
+ *          dashboard FILES page (Algorithms/AMS_log_file_list.h): read from
+ *          the root folder on the first wake (and again at the first start
+ *          if there was no card then), plus the file being recorded, whose
+ *          size and duration are updated as blocks are written.
+ *
  * @author  Eneko Juanena
  */
 
@@ -15,6 +21,7 @@
 #include "Algorithms/AMS_log_buffer.h"
 #include "Algorithms/AMS_log_payloads.h"
 #include "Algorithms/AMS_logger_policy.h"
+#include "Algorithms/AMS_log_file_list.h"
 #include "Drivers_Custom/AMS_SD_driver.h"
 #include "AMS_DataTypes.h"       /* LOGGER_SD_SYNC_PERIOD_MS */
 #include "main.h"          /* __get_IPSR() via CMSIS core */
@@ -52,9 +59,78 @@ static uint32_t          s_ui32_last_flush_ms  = 0U;
 static uint32_t          s_ui32_last_sync_ms   = 0U;
 static uint8_t           s_ui8_blocks_unsynced = 0U;
 
+/* FILES page list. Written by the logger thread, copied out by the GUI
+ * (vd_Logger_GetFileList): every change and the copy are in a critical section. */
+static LogFileList_t     s_file_list;
+static LogFileList_t     s_scan_list;            /* built here, then swapped in */
+static bool              s_b_files_scan_tried = false;
+static uint32_t          s_ui32_file_start_ms = 0U;
+
 /* =========================================================================
  * PRIVATE HELPERS
  * ========================================================================= */
+
+/* Reads the root folder into the list (newest .bin files). Card mounted. */
+static void prv_scan_files(void)
+{
+    vd_LogFileList_Clear(&s_scan_list);
+    if (!b_SD_Card_OpenRootDir()) {
+        return;
+    }
+    SD_DirEntry_t dir_entry;
+    LogFileEntry_t file;
+    while (b_SD_Card_ReadDirEntry(&dir_entry)) {
+        if (dir_entry.b_is_dir || !b_LogFileList_ParseName(dir_entry.s_name, &file)) {
+            continue;
+        }
+        file.ui32_size_B = dir_entry.ui32_size_B;
+        vd_LogFileList_SetDurationFromFat(&file, dir_entry.ui16_fat_date, dir_entry.ui16_fat_time);
+        vd_LogFileList_InsertSorted(&s_scan_list, &file);
+    }
+    vd_SD_Card_CloseDir();
+
+    taskENTER_CRITICAL();
+    s_file_list = s_scan_list;
+    taskEXIT_CRITICAL();
+}
+
+/* Marks the file on top as no longer being written. */
+static void prv_list_close_current(void)
+{
+    taskENTER_CRITICAL();
+    if ((s_file_list.ui8_count > 0U) && s_file_list.entries[0].b_recording) {
+        s_file_list.entries[0].b_recording = false;
+    }
+    taskEXIT_CRITICAL();
+}
+
+/* The file just opened goes on top of the list, recording. */
+static void prv_list_add_current(const char *s_name)
+{
+    LogFileEntry_t file;
+    if (!b_LogFileList_ParseName(s_name, &file)) {
+        return;
+    }
+    file.b_recording = true;
+    file.e_duration = (uint8_t)LOG_FILE_DURATION_EXACT;
+    s_ui32_file_start_ms = osKernelGetTickCount();
+    prv_list_close_current();
+    taskENTER_CRITICAL();
+    vd_LogFileList_PushNewest(&s_file_list, &file);
+    taskEXIT_CRITICAL();
+}
+
+/* Size of the file being recorded grows by ui32_added_B; duration from the tick. */
+static void prv_list_update_current(uint32_t ui32_added_B)
+{
+    const uint32_t ui32_elapsed_s = (osKernelGetTickCount() - s_ui32_file_start_ms) / 1000U;
+    taskENTER_CRITICAL();
+    if ((s_file_list.ui8_count > 0U) && s_file_list.entries[0].b_recording) {
+        s_file_list.entries[0].ui32_size_B += ui32_added_B;
+        s_file_list.entries[0].ui32_duration_s = ui32_elapsed_s;
+    }
+    taskEXIT_CRITICAL();
+}
 
 static bool prv_open_new_file(void)
 {
@@ -65,6 +141,9 @@ static bool prv_open_new_file(void)
     if (!b_SD_Card_Mount()) {
         return false;
     }
+    /* Read the folder again at every start: a card swapped or missing at boot,
+     * or a scan cut by a read error, is fixed here (a few ms per sector of names). */
+    prv_scan_files();
 
     /* Find next available filename: YYYYMMDD_HHMMSS.bin (or session_NNN.bin fallback) */
     bool b_found = false;
@@ -84,7 +163,11 @@ static bool prv_open_new_file(void)
 
     /* Always a NEW, empty file: offset 0 keeps every block sector-aligned.
      * Never append to an existing file whose size isn't a multiple of 512. */
-    return b_SD_Card_OpenLogFile(s_name);
+    if (!b_SD_Card_OpenLogFile(s_name)) {
+        return false;
+    }
+    prv_list_add_current(s_name);
+    return true;
 }
 
 static void prv_count_error(void)
@@ -146,6 +229,7 @@ static bool prv_write_sealed_blocks(void)
 
         s_ui8_blocks_unsynced++;
         s_ui32_last_flush_ms = osKernelGetTickCount();
+        prv_list_update_current(LOG_BLOCK_SIZE_B);
     }
 }
 
@@ -214,6 +298,8 @@ static void prv_stop_recording(void)
         prv_count_error();
     }
     vd_SD_Card_CloseLogFile();
+    prv_list_update_current(0U);
+    prv_list_close_current();
     s_b_logger_recording = false;
 }
 
@@ -231,6 +317,7 @@ static void prv_recording_step(void)
          * Keep the block, start a new file, retry on the next wake.
          * Producers drop (and count) while blocks back up. */
         vd_SD_Card_CloseLogFile();
+        prv_list_close_current();
         if (prv_open_new_file()) {
             s_ui8_blocks_unsynced = 0U;
         }
@@ -252,6 +339,7 @@ static void prv_recording_step(void)
             prv_count_error();
         }
     }
+    prv_list_update_current(0U);   /* duration keeps counting between blocks */
 }
 
 /* =========================================================================
@@ -262,6 +350,8 @@ void vd_Logger_Task_Init(void)
 {
     vd_LogBuf_Init(&s_log_pool);
     memset(&s_stats, 0, sizeof(s_stats));
+    vd_LogFileList_Clear(&s_file_list);
+    s_b_files_scan_tried = false;
     s_logger_thread = osThreadGetId();
 }
 
@@ -313,6 +403,13 @@ void vd_Logger_Task_Step(void)
 {
     prv_check_broker_health();
 
+    if (!s_b_files_scan_tried) {   /* first wake: list the card for the FILES page */
+        s_b_files_scan_tried = true;
+        if (b_SD_Card_Mount()) {
+            prv_scan_files();
+        }
+    }
+
     switch (e_LogPolicy_RecordAction(s_b_record_requested, s_b_logger_recording)) {
     case LOGGER_ACTION_START:
         prv_start_recording();   /* no card: retried on the next wake */
@@ -352,4 +449,29 @@ uint32_t ui32_Logger_GetDroppedRecords(void)
     const uint32_t ui32_dropped = s_log_pool.ui32_dropped_records;
     taskEXIT_CRITICAL();
     return ui32_dropped;
+}
+
+void vd_Logger_GetFileList(LogFileList_t *p_out)
+{
+    if (p_out == NULL) {
+        return;
+    }
+    taskENTER_CRITICAL();
+    *p_out = s_file_list;
+    taskEXIT_CRITICAL();
+}
+
+uint32_t ui32_Logger_GetFatTime(void)
+{
+    /* Only a fresh GPS time: a frozen one (antenna off, receiver hung) would
+     * stamp an early time and the FILES page would show a short, "exact"
+     * duration. 0 = no time -> the page estimates it from the size. */
+    AMS_Safety_Flags_t flags = {0};
+    GPS_Data_t gps = {0};
+    if (!b_Broker_Get_SafetyFlags(&flags) || !flags.b_gps_data_fresh ||
+        !b_Broker_Get_GPSData(&gps)) {
+        return 0U;
+    }
+    return ui32_LogFileList_FatTime(gps.ui16_year, gps.ui8_month, gps.ui8_day,
+                                    gps.ui8_hour, gps.ui8_minute, gps.ui8_second);
 }

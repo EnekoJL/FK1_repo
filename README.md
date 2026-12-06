@@ -5,7 +5,7 @@ the test ride at **Circuito FK1** (Villaverde de Medina, Valladolid). One
 image with:
 
 * the **TouchGFX dashboard** of `Test_Lunes` (renamed), now fed by the real
-  firmware — 5 pages (RIDE, BATTERY, POWERTRAIN, SYSTEM, MAX), button navigation (blue PA0 or Aux PG14), REC indicator
+  firmware — 5 pages (RIDE, BATTERY, POWERTRAIN, MAX, FILES), button navigation (blue PA0 or Aux PG14), REC indicator
   ([`TouchGFX/docs/README.md`](TouchGFX/docs/README.md));
 * from **AMS_GitHub** (`isabellenhute_can` @ `d8229fe` + the Sevcon heatsink
   commit `957d9c1` + the TPDO4 7-byte fix of `dev` @ `763c51c`): CAN2 reception (Sevcon inverter; the IVT-S code is kept
@@ -26,8 +26,8 @@ copies here.
 | | |
 |---|---|
 | Builds | ARM image with `gcc/Makefile` and with **STM32CubeIDE (headless, Debug)**: 0 errors, 0 warnings. Simulator: 0 warnings |
-| Memory | RAM 42.3 %, internal flash 15.1 %, QSPI 50 KB (≤ 80 % budget, gcc build 2026-12-06) |
-| Host tests | 424 Ceedling tests, all pass (2026-11-28) |
+| Memory | RAM 44.2 %, internal flash 14.8 %, QSPI 49 KB (≤ 80 % budget, gcc build 2026-12-06) |
+| Host tests | 453 Ceedling tests, all pass (2026-12-06) |
 | Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`) |
 | **On the board (2026-12-03)** | Works (user): BMS (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB mode, SD recording, dashboard, Aux button PG14 |
 | **Not reported yet** | Blue button PA0, frame rate (scope), BMS_OK on PG10 opening when a balance lead / NTC is disconnected, NTC positions |
@@ -55,7 +55,10 @@ Changes made to the AMS copies:
 | `AMS_io_driver.c/.h` | Tables trimmed: inputs blue user button PA0 (AMS row, CubeMX label `USER_BUTTON`) and Aux button PG14; outputs BMS_OK PG10, CHARGE_OK PG11 |
 | `AMS_Algorithms_Task.c` | No LED / pump. Blue (PA0) and Aux (PG14) buttons do the same, each with its own press classifier: short = next page (`AMS_UiEvents`), hold 1 s = SD recording on / off |
 | `AMS_UiEvents.c/.h` (**new**) | Button events and REC request for the GUI |
-| `AMS_Logger_Task.c/.h` | No LED manager; getters for write errors / dropped records |
+| `AMS_Logger_Task.c/.h` | No LED manager; getters for write errors / dropped records; **list of the log files** on the card for the FILES page (`vd_Logger_GetFileList`) and the FAT time from the GPS (`ui32_Logger_GetFatTime`) |
+| `AMS_log_file_list.c/.h` (**new**, pure, tested) | File list of the FILES page: reads the `.bin` names, newest first, duration from the FAT time or estimated from the size |
+| `AMS_SD_driver.c/.h` | + root folder listing (`b_SD_Card_OpenRootDir`, `b_SD_Card_ReadDirEntry`, `vd_SD_Card_CloseDir`) |
+| `FATFS/App/fatfs.c` (USER CODE) | `get_fattime()` = GPS UTC while the GPS is fresh (`ui32_Logger_GetFatTime()`), was 0: files now have a real modification date / time |
 | `AMS_ADC_Task.c`, `AMS_adc_driver.c/.h`, `AMS_DataTypes.h` | ADC1 only: 12 V (PB1), MCU temperature, VREFINT |
 | `AMS_Console.c/.h` | No LiveLink: lines go straight to USART3 |
 | `AMS_DataBroker.c/.h` | `b_Broker_TryGet_AllData()`: non-blocking read for the GUI |
@@ -130,7 +133,11 @@ The blue user button (PA0) and the Aux button (PG14) do the same thing.
 * **Hold 1 s** → start / stop recording. REC chip **red** = recording;
   **amber blinking** = requested but the logger is not running (no / bad card).
 * Recording is off at power-on. One file per recording, named with the GPS
-  date / time (`session_NNN.bin` without GPS time). Format: AMS
+  date / time in **UTC** (`session_NNN.bin` without GPS time). The FAT
+  modification time of the file is also the GPS UTC (`get_fattime()`, since
+  2026-12-06, only while the GPS data is fresh; 0 = no time). Page 5
+  **FILES** lists the newest 8 files on the card (folder read at power-on
+  and at every recording start), in local time. Format: AMS
   `docs/architecture` (log format v3, unchanged).
 * What goes in the file: GPS (every RMC), ADC (4 Hz), BMS (10 Hz since 2026-11-28, 4 Hz before), **every CAN
   frame** (Sevcon + IVT-S, ~260 frames/s, `LOG_CAN_FRAMES_ENABLE`), logger

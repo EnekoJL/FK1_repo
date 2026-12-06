@@ -465,6 +465,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/containers/BatteryPage.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/gui/FilesPage.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/containers/FilesPage.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/gui/HeaderBar.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/containers/HeaderBar.cpp</locationURI>
@@ -488,11 +493,6 @@
 			<name>Application/User/gui/StatsPage.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/containers/StatsPage.cpp</locationURI>
-		</link>
-		<link>
-			<name>Application/User/gui/SystemPage.cpp</name>
-			<type>1</type>
-			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/containers/SystemPage.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/gui/DashboardPresenter.cpp</name>

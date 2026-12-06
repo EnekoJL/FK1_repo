@@ -24,6 +24,7 @@ FATFS SDFatFS;    /* File system object for SD logical drive */
 FIL SDFile;       /* File object for SD */
 
 /* USER CODE BEGIN Variables */
+#include "Middleware/AMS_Logger_Task.h"   /* ui32_Logger_GetFatTime() for get_fattime() */
 
 /* USER CODE END Variables */
 
@@ -45,7 +46,9 @@ void MX_FATFS_Init(void)
 DWORD get_fattime(void)
 {
   /* USER CODE BEGIN get_fattime */
-  return 0;
+  /* GPS UTC from the Broker: the FAT modification time of a log file = its
+   * last f_sync / f_close, so the dashboard FILES page shows its duration. */
+  return ui32_Logger_GetFatTime();
   /* USER CODE END get_fattime */
 }
 

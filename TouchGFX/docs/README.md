@@ -20,14 +20,14 @@ One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
 | 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle with regen zone · torque actual (bar) vs demand (white marker) · the three temperatures, top to bottom: **battery** (hottest pack NTC, amber ≥ 45 / red ≥ 60 °C), **motor**, **inverter heatsink** (red ≥ 80 °C = Sevcon derating). Power is on BATTERY and POWERTRAIN |
 | 2. BATTERY | Pack V, battery current and power (Sevcon), SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
 | 3. POWERTRAIN | CAN data from the Sevcon: Id / Iq target and actual, Ud / Uq, motor RMS current, motor temperature, DC bus voltage, battery current, torque demand / actual, heatsink temperature, power, throttle |
-| 4. SYSTEM | 12 V battery (PB1), MCU temperature, SD logger (OFF / NO CARD / REC), SD write errors / dropped records, button hint. No GPS block (removed 2026-12-06): GPS = header chip + clock and RIDE speed |
-| 5. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box), 17 values in 5 rows, one colour per group (6 px stripe on the left + label colour; never green / amber / red, which are for the values): **battery** blue (pack V max / min, cell max / min with cell #, cell delta max, 12 V min) · **temperatures** violet (pack max with NTC #, motor, inverter) · **motor** pink (GPS speed, rpm, torque, power) · **currents** teal (battery I max, regen I max, largest \|Id\| and \|Iq\| with the sign kept). `---` = not seen yet; values in the same colours as the live ones. Reset = power-cycle |
+| 4. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box), 17 values in 5 rows, one colour per group (6 px stripe on the left + label colour; never green / amber / red, which are for the values): **battery** blue (pack V max / min, cell max / min with cell #, cell delta max, 12 V min) · **temperatures** violet (pack max with NTC #, motor, inverter) · **motor** pink (GPS speed, rpm, torque, power) · **currents** teal (battery I max, regen I max, largest \|Id\| and \|Iq\| with the sign kept). `---` = not seen yet; values in the same colours as the live ones. Reset = power-cycle |
+| 5. FILES | The **8 newest log files** on the SD card (`.bin`), newest first: date and start time in **local time** (the name is UTC; same `DASH_LOCAL_UTC_OFFSET_h` as the clock, day rollover included), duration, size (KB / MB, 1 MB = 1024 × 1024 B). The file being recorded on top, **red, "REC"**, size and duration growing. Duration: exact = FAT modification time − start in the name (2 s steps; needs a fresh GPS time when the file was written, else `~`), **grey `~`** = estimated from the size at 6 KB/s (files written before 2026-12-06, or without GPS date), `---` = unknown (empty). `SESSION #007` = `session_007.bin` (no GPS time). Footer: SD logger OFF / NO CARD / REC, SD errors / dropped records, files on the card. The card folder is read at power-on and again at every recording start (a swapped card is seen then). Rows are rebuilt only when the list changes (one `memcmp` per frame otherwise). Replaces SYSTEM (removed 2026-12-06: 12 V and MCU temperature not shown; 12 V min stays on MAX) |
 
-| RIDE (battery temp amber) | BATTERY | POWERTRAIN | SYSTEM |
+| RIDE (battery temp amber) | BATTERY | POWERTRAIN | MAX |
 |---|---|---|---|
-| ![RIDE](img/ride.png) | ![BATTERY](img/battery.png) | ![POWERTRAIN](img/powertrain.png) | ![SYSTEM](img/system_rec.png) |
-| **MAX** | **Inverter data stale** | | |
-| ![MAX](img/max.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | | |
+| ![RIDE](img/ride.png) | ![BATTERY](img/battery.png) | ![POWERTRAIN](img/powertrain.png) | ![MAX](img/max.png) |
+| **FILES (recording)** | **Inverter data stale** | | |
+| ![FILES](img/files_rec.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | | |
 
 BATTERY and POWERTRAIN captures are from 2026-11-28 (header clock still in UTC there).
 
@@ -43,8 +43,8 @@ BATTERY and POWERTRAIN captures are from 2026-11-28 (header clock still in UTC t
 
 ### Navigation: Aux button (PG14)
 
-* **Short press** → next page (after MAX comes RIDE again).
-* **Hold 1 s** → start / stop SD recording (REC chip, SYSTEM page).
+* **Short press** → next page (after FILES comes RIDE again).
+* **Hold 1 s** → start / stop SD recording (REC chip, FILES page).
 * Simulator: keys **D** (next) / **A** (previous). Swipe also works, but it
   is not needed on the bike (gloves).
 
@@ -88,7 +88,7 @@ Hand-written GUI code is in `gui/`, texts and fonts in `assets/`.
 | `gui/*/model/PeakTracker.*` | Extremes since power-on for the MAX page (`DashboardData_t.peaks`), fed by `Model::setDashboardData()` |
 | `gui/*/model/Model.*`, `ModelListener.hpp` | `tick()`: demo or firmware at 20 Hz, Aux button → page; `setDashboardData()` |
 | `gui/*/dashboard_screen/DashboardView.*`, `DashboardPresenter.*` | Screen: header + `SwipeContainer`, canvas buffer, keys |
-| `gui/*/containers/HeaderBar.*`, `RidePage.*`, `BatteryPage.*`, `PowertrainPage.*`, `SystemPage.*`, `StatsPage.*` (MAX) | Header and pages |
+| `gui/*/containers/HeaderBar.*`, `RidePage.*`, `BatteryPage.*`, `PowertrainPage.*`, `StatsPage.*` (MAX), `FilesPage.*` | Header and pages |
 | `gui/*/containers/RpmGauge.*` | Rev counter (canvas `Circle` + `Line`, no images) |
 | `gui/*/common/ValueText.*`, `Bar.*`, `DashboardFormat.*`, `DashboardStyle.hpp` | Widgets and presentation rules |
 
@@ -111,6 +111,7 @@ copies field by field; names are the same on both sides.
 | `system.b_bms_safety_ok` | `b_BMS_IsSafetyOutputOk()` (level of PG10) |
 | `system.b_record_armed` / `b_recording` | `b_UiEvents_IsRecordArmed()` / `b_Logger_IsRecording()` |
 | `system.ui8_sd_write_errors` / `ui32_sd_dropped_records` | `ui8_Logger_GetWriteErrors()` / `ui32_Logger_GetDroppedRecords()` |
+| `files.*` (8 newest log files, total on the card) | `vd_Logger_GetFileList()` (`LogFileList_t`, short critical section, never blocks) |
 | `fresh.*` | `AMS_Data_t.safety` (Broker freshness) |
 | `peaks.*` | **Not from the firmware**: `PeakTracker` in the GUI, from each snapshot (20 Hz on the board: a spike shorter than 50 ms can be missed) |
 
@@ -154,7 +155,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 
 Only the visible page is updated; texts redraw only when the shown text or
 colour changes; the gauge arc invalidates only the changed slice; no images.
-Target image (2026-12-06): RAM 42.3 %, internal flash 15.1 %, QSPI 50 KB. **Frame rate not
+Target image (2026-12-06): RAM 44.2 %, internal flash 14.8 %, QSPI 49 KB. **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 

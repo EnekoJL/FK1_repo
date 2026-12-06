@@ -79,6 +79,46 @@ int32_t absolute(int32_t value)
 {
     return (value < 0) ? -value : value;
 }
+
+/* FILES page: older log files on the "card" (UTC start, as in the names).
+ * {has_time, recording, duration kind, month, day, hour, minute, second, year, index, size, duration} */
+const DashboardFile_t DEMO_OLD_FILES[] = {
+    {true, false, DASHBOARD_FILE_DURATION_EXACT, 12, 6, 11, 5, 40, 2026, 0, 8364032u, 1394u},
+    {true, false, DASHBOARD_FILE_DURATION_EXACT, 12, 6, 9, 30, 5, 2026, 1, 2457600u, 412u},
+    {true, false, DASHBOARD_FILE_DURATION_ESTIMATED, 12, 5, 23, 42, 10, 2026, 0, 14864384u, 2477u},
+    {true, false, DASHBOARD_FILE_DURATION_EXACT, 12, 5, 16, 0, 0, 2026, 0, 524288u, 87u},
+    {false, false, DASHBOARD_FILE_DURATION_ESTIMATED, 0, 0, 0, 0, 0, 0, 7, 3600384u, 600u},
+    {false, false, DASHBOARD_FILE_DURATION_NONE, 0, 0, 0, 0, 0, 0, 6, 0u, 0u},
+    {true, false, DASHBOARD_FILE_DURATION_EXACT, 12, 3, 17, 12, 30, 2026, 0, 61440u, 10u},
+};
+const uint8_t DEMO_OLD_FILE_COUNT = sizeof(DEMO_OLD_FILES) / sizeof(DEMO_OLD_FILES[0]);
+const uint16_t DEMO_FILES_ON_CARD = 23;          /* the rest are older, not listed      */
+const uint32_t DEMO_RECORDINGS_SHOWN = 3;        /* demo recordings kept on top         */
+const uint32_t DEMO_REC_START_S = 8;             /* recording phase of the 60 s cycle   */
+const uint32_t DEMO_REC_END_S = 50;
+const uint32_t DEMO_LOG_RATE_B_PER_S = 6000;
+const uint32_t DEMO_BLOCK_B = 4096;              /* the logger writes 4 KB blocks        */
+const uint32_t DEMO_START_UTC_S = 14u * 3600u + 32u * 60u;   /* same as stepGps()       */
+
+/** Demo recording k of the 60 s SD cycle (started at k * 60 + 8 s). */
+DashboardFile_t demoRecording(uint32_t k, uint32_t elapsed_s, bool recording)
+{
+    DashboardFile_t file;
+    memset(&file, 0, sizeof(file));
+    const uint32_t start = DEMO_START_UTC_S + k * 60u + DEMO_REC_START_S;
+    file.b_has_time = true;
+    file.b_recording = recording;
+    file.e_duration = DASHBOARD_FILE_DURATION_EXACT;
+    file.ui16_year = 2026;
+    file.ui8_month = 12;
+    file.ui8_day = 6;
+    file.ui8_hour = (uint8_t)((start / 3600u) % 24u);
+    file.ui8_minute = (uint8_t)((start / 60u) % 60u);
+    file.ui8_second = (uint8_t)(start % 60u);
+    file.ui32_duration_s = elapsed_s;
+    file.ui32_size_B = (elapsed_s * DEMO_LOG_RATE_B_PER_S) / DEMO_BLOCK_B * DEMO_BLOCK_B;
+    return file;
+}
 } // namespace
 
 DemoDataSource::DemoDataSource()
@@ -90,6 +130,7 @@ DemoDataSource::DemoDataSource()
     stepSensors();
     stepGps();
     stepSystem();
+    stepFiles();
     stepFreshness();
 }
 
@@ -101,6 +142,7 @@ void DemoDataSource::step()
     stepSensors();
     stepGps();
     stepSystem();
+    stepFiles();
     stepFreshness();
 }
 
@@ -283,6 +325,28 @@ void DemoDataSource::stepSystem()
     {
         data.bms.ui32_fault_flags |= DASHBOARD_BMS_FAULT_SAFETY_OPEN;  // as the BMS task does
     }
+}
+
+void DemoDataSource::stepFiles()
+{
+    // Each recording of the SD cycle in stepSystem() adds a file on top.
+    DashboardFiles_t& files = data.files;
+    const uint32_t seconds = tick / TICKS_PER_SECOND;
+    const uint32_t started = (seconds >= DEMO_REC_START_S) ? (seconds - DEMO_REC_START_S) / 60u + 1u : 0u;
+    files.ui8_count = 0;
+    for (uint32_t i = 0; i < started && i < DEMO_RECORDINGS_SHOWN; i++)
+    {
+        const uint32_t k = started - 1u - i;
+        const uint32_t phase = seconds - k * 60u;
+        const bool recording = (i == 0u) && data.system.b_recording;
+        const uint32_t elapsed = (phase < DEMO_REC_END_S ? phase : DEMO_REC_END_S) - DEMO_REC_START_S;
+        files.entries[files.ui8_count++] = demoRecording(k, elapsed, recording);
+    }
+    for (uint8_t i = 0; i < DEMO_OLD_FILE_COUNT && files.ui8_count < DASHBOARD_FILE_ROWS; i++)
+    {
+        files.entries[files.ui8_count++] = DEMO_OLD_FILES[i];
+    }
+    files.ui16_total_files = (uint16_t)(DEMO_FILES_ON_CARD + started);
 }
 
 void DemoDataSource::stepFreshness()

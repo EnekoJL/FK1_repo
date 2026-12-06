@@ -27,6 +27,7 @@ TEST_SOURCE_FILE("Middleware/AMS_Logger_Task.c")
 TEST_SOURCE_FILE("Algorithms/AMS_log_buffer.c")
 TEST_SOURCE_FILE("Algorithms/AMS_log_payloads.c")
 TEST_SOURCE_FILE("Algorithms/AMS_logger_policy.c")
+TEST_SOURCE_FILE("Algorithms/AMS_log_file_list.c")
 
 #define FLAG_BLOCK_READY    0x0001u   /* LOG_FLAG_BLOCK_READY in AMS_Logger_Task.c */
 #define FLAG_RECORD_CHANGED 0x0002u   /* LOG_FLAG_RECORD_CHANGED */
@@ -56,8 +57,21 @@ static char     s_s_opened_name[32];
 static uint8_t  s_aui8_written[MAX_BLOCKS][LOG_BLOCK_SIZE_B];
 static uint32_t s_ui32_blocks_written;  /* successful writes */
 
+/* --- fake card folder (FILES page list) --- */
+#define FAKE_DIR_MAX 6u
+static SD_DirEntry_t s_fake_dir[FAKE_DIR_MAX];
+static uint32_t s_ui32_fake_dir_count;
+static uint32_t s_ui32_fake_dir_pos;
+static bool     s_b_dir_ok;
+static int      s_mount_calls;
+static int      s_open_dir_calls;
+static int      s_close_dir_calls;
+
 /* --- fake Broker / LEDs --- */
 static uint32_t s_ui32_broker_faults;
+static GPS_Data_t s_gps;                /* zero = no GPS date -> session_NNN.bin */
+static bool     s_b_gps_ok;
+static bool     s_b_gps_fresh;
 
 /* =========================================================================
  * Fakes
@@ -84,7 +98,29 @@ static uint32_t prv_flags_set(osThreadId_t id, uint32_t ui32_flags, int n)
     return ui32_flags;
 }
 
-static bool prv_mount(int n) { (void)n; return s_b_mount_ok; }
+static bool prv_mount(int n) { (void)n; s_mount_calls++; return s_b_mount_ok; }
+
+static bool prv_get_flags(AMS_Safety_Flags_t *p_flags, int n)
+{
+    (void)n;
+    (void)memset(p_flags, 0, sizeof(*p_flags));
+    p_flags->b_gps_data_fresh = s_b_gps_fresh;
+    return true;
+}
+
+static bool prv_open_dir(int n) { (void)n; s_open_dir_calls++; s_ui32_fake_dir_pos = 0u; return s_b_dir_ok; }
+
+static bool prv_read_dir(SD_DirEntry_t *p_entry, int n)
+{
+    (void)n;
+    if (s_ui32_fake_dir_pos >= s_ui32_fake_dir_count) {
+        return false;
+    }
+    *p_entry = s_fake_dir[s_ui32_fake_dir_pos++];
+    return true;
+}
+
+static void prv_close_dir(int n) { (void)n; s_close_dir_calls++; }
 
 static bool prv_exists(const char *s_name, int n)
 {
@@ -122,8 +158,8 @@ static void prv_close(int n) { (void)n; s_close_calls++; }
 static bool prv_get_gps(GPS_Data_t *p_gps, int n)
 {
     (void)n;
-    (void)memset(p_gps, 0, sizeof(*p_gps)); /* no fix -> session_NNN.bin */
-    return true;
+    *p_gps = s_gps;
+    return s_b_gps_ok;
 }
 
 static uint32_t prv_fault_count(int n) { (void)n; return s_ui32_broker_faults; }
@@ -143,6 +179,10 @@ static void prv_install_fakes(void)
     b_SD_Card_WriteBlock_Stub(prv_write);
     b_SD_Card_Sync_Stub(prv_sync);
     vd_SD_Card_CloseLogFile_Stub(prv_close);
+    b_Broker_Get_SafetyFlags_Stub(prv_get_flags);
+    b_SD_Card_OpenRootDir_Stub(prv_open_dir);
+    b_SD_Card_ReadDirEntry_Stub(prv_read_dir);
+    vd_SD_Card_CloseDir_Stub(prv_close_dir);
     b_Broker_Get_GPSData_Stub(prv_get_gps);
     ui32_Broker_GetFaultCount_Stub(prv_fault_count);
 }
@@ -166,6 +206,35 @@ static void prv_reset_fakes(void)
     (void)memset(s_s_opened_name, 0, sizeof(s_s_opened_name));
     (void)memset(s_aui8_written, 0, sizeof(s_aui8_written));
     s_ui32_blocks_written = 0u;
+    (void)memset(s_fake_dir, 0, sizeof(s_fake_dir));
+    s_ui32_fake_dir_count = 0u;
+    s_ui32_fake_dir_pos = 0u;
+    s_b_dir_ok = true;
+    s_mount_calls = 0;
+    s_open_dir_calls = 0;
+    s_close_dir_calls = 0;
+    (void)memset(&s_gps, 0, sizeof(s_gps));
+    s_b_gps_ok = true;
+    s_b_gps_fresh = true;
+}
+
+static void prv_add_fake_file(const char *s_name, uint32_t ui32_size_B, uint16_t ui16_date, uint16_t ui16_time, bool b_dir)
+{
+    TEST_ASSERT_TRUE(s_ui32_fake_dir_count < FAKE_DIR_MAX);
+    SD_DirEntry_t *p = &s_fake_dir[s_ui32_fake_dir_count++];
+    (void)strncpy(p->s_name, s_name, sizeof(p->s_name) - 1u);
+    p->ui32_size_B = ui32_size_B;
+    p->ui16_fat_date = ui16_date;
+    p->ui16_fat_time = ui16_time;
+    p->b_is_dir = b_dir;
+}
+
+static LogFileList_t prv_file_list(void)
+{
+    LogFileList_t list;
+    (void)memset(&list, 0xA5, sizeof(list));
+    vd_Logger_GetFileList(&list);
+    return list;
 }
 
 /* Starts a recording on a fresh card and clears the fake counters. */
@@ -263,10 +332,14 @@ void test_SetRecording_wakes_the_logger_thread(void)
     TEST_ASSERT_FALSE(b_Logger_IsRecording());   /* acted on only by the thread */
 }
 
-void test_Idle_step_touches_no_card(void)
+void test_Idle_step_only_lists_the_card_once(void)
 {
     vd_Logger_Task_Step();
+    vd_Logger_Task_Step();
     TEST_ASSERT_FALSE(b_Logger_IsRecording());
+    TEST_ASSERT_EQUAL_INT(1, s_mount_calls);
+    TEST_ASSERT_EQUAL_INT(1, s_open_dir_calls);
+    TEST_ASSERT_EQUAL_INT(1, s_close_dir_calls);
     TEST_ASSERT_EQUAL_INT(0, s_open_calls);
     TEST_ASSERT_EQUAL_INT(0, s_write_calls);
 }
@@ -532,4 +605,158 @@ void test_WriteEvent_rejects_invalid_arguments(void)
     prv_start();
     TEST_ASSERT_FALSE(b_Logger_WriteEvent(LOG_SRC_PAD, NULL, 0u));
     TEST_ASSERT_EQUAL_INT(0, s_flags_ready_calls);
+}
+
+/* =========================================================================
+ * FILES page list
+ * ========================================================================= */
+
+#define FAT_DATE(y, m, d)  ((uint16_t)((((y) - 1980u) << 9) | ((m) << 5) | (d)))
+#define FAT_TIME(h, mi, s) ((uint16_t)(((h) << 11) | ((mi) << 5) | ((s) / 2u)))
+
+void test_First_wake_lists_the_log_files_on_the_card_newest_first(void)
+{
+    prv_add_fake_file("20261212_104205.bin", 24000u, FAT_DATE(2026u, 12u, 12u), FAT_TIME(10u, 42u, 45u), false);
+    prv_add_fake_file("notes.txt", 10u, 0u, 0u, false);
+    prv_add_fake_file("20261212_090000.bin", 0u, 0u, 0u, true);      /* a folder */
+    prv_add_fake_file("session_001.bin", 12000u, 0u, 0u, false);
+    prv_add_fake_file("20261212_110000.bin", 4096u, 0u, 0u, false);
+    vd_Logger_Task_Step();
+
+    const LogFileList_t list = prv_file_list();
+    TEST_ASSERT_EQUAL_UINT8(3, list.ui8_count);
+    TEST_ASSERT_EQUAL_UINT16(3, list.ui16_total_files);
+    TEST_ASSERT_EQUAL_UINT8(11, list.entries[0].ui8_hour);
+    TEST_ASSERT_EQUAL_UINT8(LOG_FILE_DURATION_ESTIMATED, list.entries[0].e_duration);
+    TEST_ASSERT_EQUAL_UINT8(10, list.entries[1].ui8_hour);
+    TEST_ASSERT_EQUAL_UINT8(LOG_FILE_DURATION_EXACT, list.entries[1].e_duration);
+    TEST_ASSERT_EQUAL_UINT32(39u, list.entries[1].ui32_duration_s);   /* FAT keeps 2 s steps: :45 -> :44 */
+    TEST_ASSERT_EQUAL_UINT32(24000u, list.entries[1].ui32_size_B);
+    TEST_ASSERT_FALSE(list.entries[2].b_has_time);
+    TEST_ASSERT_EQUAL_UINT32(2u, list.entries[2].ui32_duration_s);
+    TEST_ASSERT_FALSE(list.entries[0].b_recording);
+}
+
+void test_Folder_that_cannot_be_opened_gives_an_empty_list(void)
+{
+    s_b_dir_ok = false;
+    prv_add_fake_file("session_001.bin", 12000u, 0u, 0u, false);
+    vd_Logger_Task_Step();
+    TEST_ASSERT_EQUAL_UINT8(0, prv_file_list().ui8_count);
+    TEST_ASSERT_EQUAL_INT(0, s_close_dir_calls);
+}
+
+void test_No_card_at_boot_lists_the_folder_at_the_first_start(void)
+{
+    s_b_mount_ok = false;
+    vd_Logger_Task_Step();
+    TEST_ASSERT_EQUAL_UINT8(0, prv_file_list().ui8_count);
+    TEST_ASSERT_EQUAL_INT(0, s_open_dir_calls);
+
+    s_b_mount_ok = true;                            /* card inserted */
+    prv_add_fake_file("session_000.bin", 6000u, 0u, 0u, false);
+    s_ui32_names_taken = 1u;
+    vd_Logger_SetRecording(true);
+    vd_Logger_Task_Step();
+    const LogFileList_t list = prv_file_list();
+    TEST_ASSERT_EQUAL_INT(1, s_open_dir_calls);
+    TEST_ASSERT_EQUAL_UINT8(2, list.ui8_count);
+    TEST_ASSERT_TRUE(list.entries[0].b_recording);
+    TEST_ASSERT_EQUAL_UINT16(1, list.entries[0].ui16_index);   /* session_001.bin */
+    TEST_ASSERT_FALSE(list.entries[1].b_recording);
+}
+
+void test_Recording_file_is_on_top_and_grows_with_each_block(void)
+{
+    s_gps.ui16_year = 2026u;
+    s_gps.ui8_month = 12u;
+    s_gps.ui8_day = 12u;
+    s_gps.ui8_hour = 10u;
+    s_gps.ui8_minute = 42u;
+    s_gps.ui8_second = 5u;
+    prv_start();
+    LogFileList_t list = prv_file_list();
+    TEST_ASSERT_EQUAL_UINT8(1, list.ui8_count);
+    TEST_ASSERT_TRUE(list.entries[0].b_recording);
+    TEST_ASSERT_TRUE(list.entries[0].b_has_time);
+    TEST_ASSERT_EQUAL_UINT8(42, list.entries[0].ui8_minute);
+    TEST_ASSERT_EQUAL_UINT32(0u, list.entries[0].ui32_size_B);
+    TEST_ASSERT_EQUAL_UINT8(LOG_FILE_DURATION_EXACT, list.entries[0].e_duration);
+
+    prv_fill_one_block(1u);
+    s_ui32_now_ms += 5000u;
+    vd_Logger_Task_Step();
+    list = prv_file_list();
+    TEST_ASSERT_EQUAL_UINT32(2u, s_ui32_blocks_written);   /* the full block + the latency seal */
+    TEST_ASSERT_EQUAL_UINT32(2u * LOG_BLOCK_SIZE_B, list.entries[0].ui32_size_B);
+    TEST_ASSERT_EQUAL_UINT32(5u, list.entries[0].ui32_duration_s);
+
+    s_ui32_now_ms += 2000u;
+    vd_Logger_SetRecording(false);
+    vd_Logger_Task_Step();
+    list = prv_file_list();
+    TEST_ASSERT_FALSE(list.entries[0].b_recording);
+    TEST_ASSERT_EQUAL_UINT32(s_ui32_blocks_written * LOG_BLOCK_SIZE_B, list.entries[0].ui32_size_B);
+    TEST_ASSERT_EQUAL_UINT32(7u, list.entries[0].ui32_duration_s);
+
+    s_ui32_now_ms += 9000u;                         /* stopped: no more counting */
+    vd_Logger_Task_Step();
+    TEST_ASSERT_EQUAL_UINT32(7u, prv_file_list().entries[0].ui32_duration_s);
+}
+
+void test_Reopen_after_a_write_error_adds_the_new_file_on_top(void)
+{
+    prv_start();
+    prv_fill_one_block(1u);
+    prv_add_fake_file("session_000.bin", 0u, 0u, 0u, false);   /* the closed file, read back */
+    s_ui32_names_taken = 1u;
+    s_b_write_ok = false;
+    vd_Logger_Task_Step();
+    const LogFileList_t list = prv_file_list();
+    TEST_ASSERT_EQUAL_UINT8(2, list.ui8_count);
+    TEST_ASSERT_TRUE(list.entries[0].b_recording);
+    TEST_ASSERT_FALSE(list.entries[1].b_recording);
+}
+
+void test_Every_start_reads_the_folder_again(void)
+{
+    vd_Logger_Task_Step();                          /* boot scan: empty card */
+    TEST_ASSERT_EQUAL_UINT8(0, prv_file_list().ui8_count);
+
+    prv_add_fake_file("20261212_090000.bin", 6000u, 0u, 0u, false);   /* other card */
+    prv_add_fake_file("20261212_080000.bin", 6000u, 0u, 0u, false);
+    vd_Logger_SetRecording(true);
+    vd_Logger_Task_Step();
+    const LogFileList_t list = prv_file_list();
+    TEST_ASSERT_EQUAL_INT(2, s_open_dir_calls);
+    TEST_ASSERT_EQUAL_UINT8(3, list.ui8_count);
+    TEST_ASSERT_EQUAL_UINT16(3, list.ui16_total_files);
+    TEST_ASSERT_TRUE(list.entries[0].b_recording);
+    TEST_ASSERT_EQUAL_UINT8(9, list.entries[1].ui8_hour);
+}
+
+void test_GetFileList_ignores_NULL(void)
+{
+    vd_Logger_GetFileList(NULL);
+    TEST_ASSERT_EQUAL_UINT8(0, prv_file_list().ui8_count);
+}
+
+void test_FatTime_comes_from_the_gps_utc(void)
+{
+    s_gps.ui16_year = 2026u;
+    s_gps.ui8_month = 12u;
+    s_gps.ui8_day = 12u;
+    s_gps.ui8_hour = 10u;
+    s_gps.ui8_minute = 42u;
+    s_gps.ui8_second = 5u;
+    TEST_ASSERT_EQUAL_UINT32(ui32_LogFileList_FatTime(2026u, 12u, 12u, 10u, 42u, 5u), ui32_Logger_GetFatTime());
+
+    s_b_gps_fresh = false;                          /* GPS time frozen */
+    TEST_ASSERT_EQUAL_UINT32(0u, ui32_Logger_GetFatTime());
+    s_b_gps_fresh = true;
+    s_b_gps_ok = false;                             /* Broker timeout */
+    TEST_ASSERT_EQUAL_UINT32(0u, ui32_Logger_GetFatTime());
+    s_b_gps_ok = true;
+    (void)memset(&s_gps, 0, sizeof(s_gps));         /* no GPS date */
+    TEST_ASSERT_EQUAL_UINT32(0u, ui32_Logger_GetFatTime());
 }

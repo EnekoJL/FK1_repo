@@ -12,7 +12,8 @@
  *              pack NTC #5 reads open for a while ("---"),
  *            - every 20 s one data domain goes stale for 3 s ("---"),
  *            - a GPS fix outage and a BMS cell-voltage fault now and then,
- *            - SD recording cycle (off / waiting for card / REC) and a short
+ *            - SD recording cycle (off / waiting for card / REC; each recording
+ *              adds a file on the FILES page) and a short
  *              BMS_OK (PG10) trip every 90 s.
  */
 #ifndef DEMODATASOURCE_HPP
@@ -43,6 +44,7 @@ private:
     void stepSensors();
     void stepGps();
     void stepSystem();
+    void stepFiles();
     void stepFreshness();
     void computeCellStats();
     void computeThermalStats();

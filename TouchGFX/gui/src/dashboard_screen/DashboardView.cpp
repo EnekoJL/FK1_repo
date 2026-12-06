@@ -27,14 +27,14 @@ void DashboardView::setupScreen()
     ridePage.setup();
     batteryPage.setup();
     powertrainPage.setup();
-    systemPage.setup();
     statsPage.setup();
+    filesPage.setup();
     pages.setXY(0, DashboardStyle::HEADER_HEIGHT);
     pages.add(ridePage);
     pages.add(batteryPage);
     pages.add(powertrainPage);
-    pages.add(systemPage);
     pages.add(statsPage);
+    pages.add(filesPage);
     pages.setSwipeCutoff(SWIPE_CUTOFF_PX);
     pages.setEndSwipeElasticWidth(SWIPE_ELASTIC_PX);
     pages.setSelectedPage(PAGE_RIDE);
@@ -95,12 +95,12 @@ void DashboardView::updateVisiblePage(const DashboardData_t& data)
     case PAGE_POWERTRAIN:
         powertrainPage.update(data);
         break;
-    case PAGE_SYSTEM:
-        systemPage.update(data);
-        break;
     case PAGE_STATS:
-    default:
         statsPage.update(data);
+        break;
+    case PAGE_FILES:
+    default:
+        filesPage.update(data);
         break;
     }
 }

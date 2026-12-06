@@ -110,6 +110,37 @@ typedef struct {
                                           board, always in the PC simulator (SIM chip)  */
 } DashboardSystem_t;
 
+/** Log files on the SD card, newest first (AMS_Logger_Task vd_Logger_GetFileList,
+ *  mirror of LogFileList_t in Algorithms/AMS_log_file_list.h). Start date /
+ *  time = UTC from the file name; the FILES page shows it in local time. */
+#define DASHBOARD_FILE_ROWS 8
+enum
+{
+    DASHBOARD_FILE_DURATION_NONE = 0,       /* unknown: "---"                    */
+    DASHBOARD_FILE_DURATION_ESTIMATED = 1,  /* from the size: "~"                */
+    DASHBOARD_FILE_DURATION_EXACT = 2
+};
+typedef struct {
+    bool     b_has_time;               /* false = session_NNN.bin (no GPS date)  */
+    bool     b_recording;              /* the logger is writing it now           */
+    uint8_t  e_duration;               /* DASHBOARD_FILE_DURATION_*              */
+    uint8_t  ui8_month;
+    uint8_t  ui8_day;
+    uint8_t  ui8_hour;
+    uint8_t  ui8_minute;
+    uint8_t  ui8_second;
+    uint16_t ui16_year;
+    uint16_t ui16_index;               /* _N suffix or session number            */
+    uint32_t ui32_size_B;
+    uint32_t ui32_duration_s;
+} DashboardFile_t;
+
+typedef struct {
+    DashboardFile_t entries[DASHBOARD_FILE_ROWS];
+    uint8_t  ui8_count;
+    uint16_t ui16_total_files;         /* log files on the card, also those not listed */
+} DashboardFiles_t;
+
 /** From AMS_Safety_Flags_t. A domain that is not fresh is shown as "---". */
 typedef struct {
     bool b_powertrain_data_fresh;
@@ -162,6 +193,7 @@ typedef struct {
     DashboardSystem_t      system;
     DashboardFreshness_t   fresh;
     DashboardPeaks_t       peaks;
+    DashboardFiles_t       files;
 } DashboardData_t;
 
 #endif // DASHBOARDDATA_HPP
