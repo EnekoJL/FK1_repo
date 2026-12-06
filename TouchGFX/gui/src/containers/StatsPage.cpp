@@ -9,27 +9,26 @@ using namespace DashboardStyle;
 
 namespace
 {
-const int16_t COLUMN_WIDTH = 192;
-const int16_t ROW_STEP = 83;          // 5 rows in PAGE_HEIGHT (416 px)
-const int16_t LABEL_Y = 6;
-const int16_t VALUE_DY = 22;
-const int16_t VALUE_HEIGHT = 42;
-const int16_t STRIPE_X = 4;
-const int16_t STRIPE_WIDTH = 6;
-const int16_t STRIPE_Y = 8;           // from the label top ...
-const int16_t STRIPE_BOTTOM = 70;     // ... to the value bottom of the group's last row
+const int16_t COLUMN_WIDTH = GRID_COLUMN_WIDTH;
+const int16_t ROW_STEP = GRID_ROW_STEP;
+const int16_t LABEL_Y = GRID_LABEL_Y;
+const int16_t VALUE_DY = GRID_VALUE_DY;
+const int16_t VALUE_HEIGHT = GRID_VALUE_HEIGHT;
+const int16_t STRIPE_X = GRID_STRIPE_X;
+const int16_t STRIPE_WIDTH = GRID_STRIPE_WIDTH;
+const int16_t STRIPE_Y = GRID_STRIPE_Y;
+const int16_t STRIPE_BOTTOM = GRID_STRIPE_BOTTOM;
 
-/* Groups, one colour each (stripe + labels). Not green / amber / red: those
- * mean OK / warning / danger on the values. */
+/* Groups, one colour each (stripe + labels, DashboardStyle RGB_GROUP_*). */
 enum Group
 {
     GROUP_BATTERY, GROUP_TEMPERATURES, GROUP_MOTOR, GROUP_CURRENTS
 };
 const uint32_t GROUP_RGB[] = {
-    0x4A8CFF,   // battery: blue
-    0xB070FF,   // temperatures: violet
-    0xFF6EB4,   // motor (GPS speed, rpm, torque, power): pink
-    0x2DD4BF    // currents: teal
+    RGB_GROUP_BATTERY,
+    RGB_GROUP_TEMPERATURES,
+    RGB_GROUP_MOTOR,          // GPS speed, rpm, torque, power
+    RGB_GROUP_CURRENTS
 };
 const uint8_t GROUP_FIRST_ROW[] = {0, 2, 3, 4};
 const uint8_t GROUP_ROWS[] = {2, 1, 1, 1};

@@ -26,6 +26,24 @@ static const uint32_t RGB_STALE      = 0x4A525A;   /* "---" of a stale domain   
 static const uint32_t RGB_TRACK      = 0x1E252C;   /* empty part of bars / gauge */
 static const uint32_t RGB_ZONE_DIM   = 0x1F4E5E;   /* normal zone band of the gauge */
 
+/* Data groups on MAX and POWERTRAIN (stripe + label colour). Never green /
+ * amber / red: those mean OK / warning / danger on the values. */
+static const uint32_t RGB_GROUP_BATTERY      = 0x4A8CFF;   /* blue   */
+static const uint32_t RGB_GROUP_TEMPERATURES = 0xB070FF;   /* violet */
+static const uint32_t RGB_GROUP_MOTOR        = 0xFF6EB4;   /* pink   */
+static const uint32_t RGB_GROUP_CURRENTS     = 0x2DD4BF;   /* teal: currents; dq control on POWERTRAIN */
+
+/* Grid of the grouped pages: 5 rows of label + value in PAGE_HEIGHT (416 px) */
+static const int16_t GRID_COLUMN_WIDTH = 192;
+static const int16_t GRID_ROW_STEP     = 83;
+static const int16_t GRID_LABEL_Y      = 6;
+static const int16_t GRID_VALUE_DY     = 22;
+static const int16_t GRID_VALUE_HEIGHT = 42;
+static const int16_t GRID_STRIPE_X     = 4;
+static const int16_t GRID_STRIPE_WIDTH = 6;
+static const int16_t GRID_STRIPE_Y     = 8;    /* from the label top ...                     */
+static const int16_t GRID_STRIPE_BOTTOM = 70;  /* ... to the value bottom of the group's last row */
+
 inline touchgfx::colortype color(uint32_t rgb)
 {
     return touchgfx::Color::getColorFromRGB((rgb >> 16) & 0xFFu, (rgb >> 8) & 0xFFu, rgb & 0xFFu);
