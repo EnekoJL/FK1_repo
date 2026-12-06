@@ -175,6 +175,13 @@ after every change (state, learnings, next steps). Project overview:
   simulator includes `../Core/Inc`. 116 GUI host checks, 453 Ceedling tests,
   simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 1.3 MB
   (7.9 %). **Not on the board yet** (smoothness at 60 fps, total time).
+* **Ride screen proposals rejected (2026-12-06):** four alternative rider
+  screens (P1 race shift-light bar + giant speed, P2 wide rpm sweep + ring
+  gauges, P3 energy / pack-voltage first, P4 twin dials) were built on
+  `feat/ride-proposals` and flashed; the user did not like any ("nos
+  quedamos con la de siempre") and the branch was deleted (local and
+  GitHub). **RIDE stays as it is**; don't propose new rider layouts unless
+  asked.
 * **Verified on the board 2026-12-03 (user: "funciona bien"):** BMS
   (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB
   mode (recovery), SD recording, the whole dashboard and the Aux button PG14.
@@ -332,6 +339,15 @@ after every change (state, learnings, next steps). Project overview:
     high for the same reason (QSPI 57 KB counted twice).
 22. `_Static_assert` is C only: `AMS_Version.h` broke the C++ GUI. It now
     picks `static_assert` under `__cplusplus`.
+23. **CubeIDE links every GUI `.cpp` one by one** (`STM32CubeIDE/.project`,
+    `Application/User/gui/<file>.cpp` → `PARENT-1-PROJECT_LOC/TouchGFX/gui/src/...`).
+    `tgfx generate` adds only the files of Designer screens; a hand-written
+    `.cpp` in `common/` / `containers/` must be added by hand, or CubeIDE
+    fails to link (`undefined reference` + `Unknown destination type
+    (ARM/Thumb)`) while `gcc/Makefile` and the simulator (they glob) build
+    fine (hit with the ride proposals, 2026-12-06). Check new `.cpp` files
+    with the CubeIDE headless build too. After deleting screens, run
+    `tgfx generate` again (`generated/` is gitignored and keeps the old ones).
 
 ## 5. Next steps / open decisions
 
