@@ -152,7 +152,7 @@ after every change (state, learnings, next steps). Project overview:
   ARM 0 warnings, RAM 44.2 %, flash 14.8 %. **Not on the board yet**: check
   the list after a recording, durations of new files, PC-copied files only
   appear after a power cycle.
-* **Boot animation (2026-12-06, branch `feat/splash-animation`, user
+* **Boot animation (2026-12-06, `feat/splash-animation` merged into `main` the same day, user
   decisions):** new start screen `Splash`, 4.2 s, always played in full (no
   skip, Aux ignored, no pack voltage on it), then the dashboard on RIDE.
   First version (cyan rings on the wheels) rejected by the user ("muy
@@ -380,8 +380,8 @@ Next steps (in order):
 9. Later: a web viewer for the FK1 CSVs (AMS Telemetry Studio reads only its
    own CSV names; FK1_Telemetry writes gps / adc / bms / inverter / ivt).
 10. Before any CubeMX regeneration: install X-CUBE-TOUCHGFX 4.27.0 (section 3).
-11. Boot animation (`feat/splash-animation`): user checks the GIF / board,
-    tuning, then merge into `main` with the user's OK. **Open regulation
+11. Boot animation (merged into `main` 2026-12-06, user request): user checks
+    it on the board (smoothness, 4.2 s). **Open regulation
     point:** D.7.2.5 says the voltage display shows the pack voltage
     *always*; during the 4.2 s splash at power-on it does not (user chose
     "always complete"). Review before scrutineering (option: pack voltage
