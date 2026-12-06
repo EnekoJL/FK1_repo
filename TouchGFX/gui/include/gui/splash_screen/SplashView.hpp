@@ -28,9 +28,8 @@ public:
     virtual void handleTickEvent();
 
 protected:
-    /* Team colours (user, 2026-12-06); same values in make_logo_assets.py. */
+    /* Team colour (user, 2026-12-06); same value in make_logo_assets.py. */
     static const uint32_t TEAM_GREEN = 0x66CC33;   /* Kawasaki green   */
-    static const uint32_t TEAM_PINK = 0xFF1A8C;    /* racing fuchsia   */
 
     /* Logo on the screen (make_logo_assets.py: LOGO_WIDTH 520 -> 520 x 297). */
     static const int16_t LOGO_WIDTH = 520;
@@ -47,8 +46,6 @@ protected:
     static const int16_t TRACE_CX = OUTLINE_WIDTH / 2;
     static const int16_t TRACE_CY = 160;
     static const int16_t TRACE_RADIUS = 312;
-
-    static const int16_t GLINT_WIDTH = 160;   /* splash_glint.png */
 
     static const int16_t TITLE_Y = 351;
     static const int16_t TITLE_RISE = 18;     /* px the title slides up */
@@ -69,10 +66,6 @@ protected:
 
     touchgfx::Image logo;
 
-    touchgfx::Container glintWindow;  /* glint + inverse mask, only in GLINT */
-    touchgfx::Image glint;
-    touchgfx::Image mask;
-
     touchgfx::TextArea title;
     touchgfx::Box line;
     touchgfx::TextAreaWithOneWildcard subtitle;
@@ -88,7 +81,6 @@ protected:
     void setupTexts();
     void animateTrace();
     void animateFill();
-    void animateGlint();
     void animateTexts();
     void animateFadeOut();
 };

@@ -6,11 +6,6 @@ Output: TouchGFX/assets/images/
           splash_logo.png     the logo scaled to LOGO_WIDTH (white + alpha)
           splash_outline.png  its contour (bike + AMS letters) in team green,
                               OUTLINE_MARGIN px larger on every side
-          splash_mask.png     the inverse logo: black where the logo is
-                              transparent (outside the bike and inside the
-                              letters), so the glint under it shows only on
-                              the bike
-          splash_glint.png    a slanted soft band (team pink + alpha)
 
 Run from the repo root after changing the logo, LOGO_WIDTH or the colours:
     python3 TouchGFX/tools/make_logo_assets.py
@@ -27,18 +22,13 @@ ROOT = Path(__file__).resolve().parents[2]
 SRC = ROOT / "logos" / "AMS Logo Blanco.png"
 OUT = ROOT / "TouchGFX" / "assets" / "images"
 
-# Team colours (user, 2026-12-06): Kawasaki green, racing fuchsia.
-# Same values as SplashView.hpp TEAM_GREEN / TEAM_PINK.
+# Team colour (user, 2026-12-06): Kawasaki green. Same value as
+# SplashView.hpp TEAM_GREEN.
 TEAM_GREEN = (0x66, 0xCC, 0x33)
-TEAM_PINK = (0xFF, 0x1A, 0x8C)
 
 LOGO_WIDTH = 520          # px on the 800x480 screen
 OUTLINE_MARGIN = 4        # px around the logo in splash_outline.png
 OUTLINE_FILTER = 7        # px (source resolution) of dilation / erosion
-GLINT_WIDTH = 160         # px, image width of the glint band
-GLINT_CORE = 56           # px, half width of the band (alpha falls to 0 there)
-GLINT_SLANT = 0.35        # x shift per y pixel (band leans right at the top)
-GLINT_MAX_ALPHA = 190
 
 
 def solid_rgba(alpha, rgb):
@@ -61,15 +51,6 @@ def outline(src_alpha, scale):
     return np.asarray(band.resize(size, Image.LANCZOS))
 
 
-def glint_band(height):
-    """Soft slanted band: alpha falls off with the distance to the centre line."""
-    ys, xs = np.mgrid[0:height, 0:GLINT_WIDTH].astype(float)
-    centre = GLINT_WIDTH / 2 + (height / 2 - ys) * GLINT_SLANT
-    dist = np.abs(xs - centre)
-    alpha = np.clip(1.0 - dist / GLINT_CORE, 0.0, 1.0) ** 2.2 * GLINT_MAX_ALPHA
-    return solid_rgba(alpha.astype(np.uint8), TEAM_PINK)
-
-
 def main():
     if not SRC.exists():
         sys.exit(f"missing {SRC}")
@@ -80,13 +61,11 @@ def main():
 
     OUT.mkdir(parents=True, exist_ok=True)
     solid_rgba(alpha, (255, 255, 255)).save(OUT / "splash_logo.png")
-    solid_rgba(255 - alpha, (0, 0, 0)).save(OUT / "splash_mask.png")
     band = outline(src.getchannel("A"), scale)
     solid_rgba(band, TEAM_GREEN).save(OUT / "splash_outline.png")
-    glint_band(size[1]).save(OUT / "splash_glint.png")
 
     print(f"logo {size[0]}x{size[1]}, outline {band.shape[1]}x{band.shape[0]} "
-          f"(margin {OUTLINE_MARGIN}), glint {GLINT_WIDTH}x{size[1]}")
+          f"(margin {OUTLINE_MARGIN})")
 
 
 if __name__ == "__main__":

@@ -237,14 +237,14 @@ static void test_splash_timeline()
     CHECK(lerp(369, 351, 1000) == 351);   /* title slides up */
     CHECK(lerp(0, 255, 1200) == 255);     /* clamped */
 
-    /* Order of the story and the hand-over at 6.2 s. */
+    /* Order of the story and the hand-over at 4.2 s. */
     CHECK(TRACE.endTick < FILL.startTick);
-    CHECK(FILL.endTick == GLINT.startTick);
-    CHECK(GLINT.endTick < TITLE.startTick);
+    CHECK(FILL.startTick < TITLE.startTick);
     CHECK(TITLE.startTick < LINE.startTick);
+    CHECK(LINE.startTick < SUBTITLE.startTick);
     CHECK(SUBTITLE.endTick < FADE_OUT.startTick);
     CHECK(FADE_OUT.endTick == END_TICK);
-    CHECK(END_TICK == (TICKS_PER_SECOND * 62) / 10);
+    CHECK(END_TICK == (TICKS_PER_SECOND * 42) / 10);
     CHECK(!isFinished(END_TICK - 1));
     CHECK(isFinished(END_TICK));
 }

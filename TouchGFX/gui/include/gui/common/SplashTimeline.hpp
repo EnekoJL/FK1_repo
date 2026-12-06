@@ -10,12 +10,11 @@
  *
  * Progress values are in per mille: 0 = start, 1000 = end.
  *
- *   0.3 s  the green contour of the bike and the AMS letters is traced
+ *   0.2 s  the green contour of the bike and the AMS letters is traced
  *          clockwise (sweep from the logo centre)
- *   1.6 s  the logo fills in white while the contour fades
- *   2.4 s  a pink glint crosses the bike
- *   3.3 s  team name slides up, green line grows, "vX.Y.Z"
- *   5.6 s  fade to black -> dashboard at 6.2 s
+ *   1.3 s  the logo fills in white while the contour fades
+ *   1.8 s  team name slides up, green line grows, "vX.Y.Z"
+ *   3.8 s  fade to black -> dashboard at 4.2 s
  */
 namespace SplashTimeline
 {
@@ -29,16 +28,15 @@ struct Span
     uint16_t endTick;
 };
 
-static const Span TRACE = {18, 90};
-static const Span FILL = {96, 144};
-static const Span GLINT = {144, 192};
-static const Span TITLE = {198, 246};
-static const Span LINE = {216, 264};
-static const Span SUBTITLE = {240, 282};
-static const Span FADE_OUT = {336, 372};
+static const Span TRACE = {12, 72};
+static const Span FILL = {78, 114};
+static const Span TITLE = {108, 144};
+static const Span LINE = {120, 156};
+static const Span SUBTITLE = {138, 168};
+static const Span FADE_OUT = {228, 252};
 
 /** Tick at which the splash hands over to the dashboard. */
-static const uint16_t END_TICK = 372;
+static const uint16_t END_TICK = 252;
 
 /** Linear progress of tick in span: 0 before it, 1000 from its end on. */
 uint16_t progress(uint16_t tick, const Span& span);

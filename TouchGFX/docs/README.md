@@ -34,7 +34,7 @@ The BATTERY capture is from 2026-11-28 (header clock still in UTC there).
 
 ### Boot animation (`Splash`)
 
-At power-on the team logo plays for **6.2 s**, then the dashboard opens on
+At power-on the team logo plays for **4.2 s**, then the dashboard opens on
 RIDE (user, 2026-12-06). It always plays in full: no skip, the Aux button is
 ignored, no pack voltage on it. Only the screen waits: data, BMS, CAN and SD
 logging run from power-on, and `Model::tick()` keeps reading the firmware, so
@@ -46,21 +46,21 @@ dashboard (no replay).
 | Time | What moves |
 |---|---|
 | 0.0 s | Black |
-| 0.3 s | The **green contour** of the bike and the AMS letters is traced clockwise from 12 o'clock (green outline image uncovered by a shrinking black canvas pie) |
-| 1.6 s | The logo fills in white while the contour fades |
-| 2.4 s | A **pink glint** crosses the bike (band under an inverse logo mask) |
-| 3.3 s | `ARABA MOTORSPORT` slides up, a green line grows from the centre, then the firmware version `v0.1.0` (`FW_VERSION_STRING` of `Core/Inc/AMS_Version.h`) |
-| 5.6 s | Fade to black → dashboard at 6.2 s |
+| 0.2 s | The **green contour** of the bike and the AMS letters is traced clockwise from 12 o'clock (green outline image uncovered by a shrinking black canvas pie) |
+| 1.3 s | The logo fills in white while the contour fades |
+| 1.8 s | `ARABA MOTORSPORT` slides up, a green line grows from the centre, then the firmware version `v0.1.0` (`FW_VERSION_STRING` of `Core/Inc/AMS_Version.h`) |
+| 3.8 s | Fade to black → dashboard at 4.2 s |
 
-Team colours (user, 2026-12-06): **Kawasaki green `#66CC33`** and **racing
-fuchsia `#FF1A8C`** (`SplashView.hpp` `TEAM_GREEN` / `TEAM_PINK`, same values
-in `make_logo_assets.py`); the logo stays white. Only the splash uses them.
+Team colour (user, 2026-12-06): **Kawasaki green `#66CC33`**
+(`SplashView.hpp` `TEAM_GREEN`, same value in `make_logo_assets.py`); the
+logo stays white. A pink (racing fuchsia) glint was tried and removed (user:
+shorter, simpler).
 
 **Why code and not a GIF / video:** one 800 × 480 frame is 768 KB, so 6 s at
 30 fps would be ~138 MB (QSPI = 16 MB); the F469 has no hardware JPEG, so
-MJPEG video decodes at a few fps on the CPU. The animation moves 4 images
-(logo, green outline, inverse mask, pink glint; 2.1 MB ARGB8888 in QSPI) and
-one canvas pie with integer easing, at 60 fps. Times are in frames (60 per second): a
+MJPEG video decodes at a few fps on the CPU. The animation moves 2 images
+(logo and green outline; 1.3 MB ARGB8888 in QSPI) and one canvas pie with
+integer easing, at 60 fps. Times are in frames (60 per second): a
 board slower than 60 fps would stretch it.
 
 * Images: `python3 TouchGFX/tools/make_logo_assets.py` builds
@@ -70,7 +70,7 @@ board slower than 60 fps would stretch it.
 * Designer generates a `goto` only for the start screen, so
   `FrontendApplication::gotoDashboardScreenNoTransition()` is hand-written.
 * **Open regulation point:** D.7.2.5 asks the voltage display to show the
-  pack voltage *always*; for these 6 s at power-on it does not (user choice).
+  pack voltage *always*; for these 4 s at power-on it does not (user choice).
   Review before scrutineering.
 
 ### Chips in the header
@@ -235,9 +235,9 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 
 Only the visible page is updated; texts redraw only when the shown text or
 colour changes; the gauge arc invalidates only the changed slice; no images
-on the dashboard (the splash has 4, in QSPI).
+on the dashboard (the splash has 2, in QSPI).
 Target image (2026-12-06, with the splash): RAM 44.3 %, internal flash 15.1 %,
-QSPI 2.1 MB (12.7 %). **Frame rate not
+QSPI 1.3 MB (7.9 %). **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 

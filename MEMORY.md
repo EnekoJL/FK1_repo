@@ -153,7 +153,7 @@ after every change (state, learnings, next steps). Project overview:
   the list after a recording, durations of new files, PC-copied files only
   appear after a power cycle.
 * **Boot animation (2026-12-06, branch `feat/splash-animation`, user
-  decisions):** new start screen `Splash`, 6.2 s, always played in full (no
+  decisions):** new start screen `Splash`, 4.2 s, always played in full (no
   skip, Aux ignored, no pack voltage on it), then the dashboard on RIDE.
   First version (cyan rings on the wheels) rejected by the user ("muy
   simple", rings did not fit the logo); four mock-ups in `logos/propuestas/`
@@ -161,6 +161,8 @@ after every change (state, learnings, next steps). Project overview:
   **Kawasaki green #66CC33 / racing fuchsia #FF1A8C** + **version only (no
   FK1)**: green contour of bike + letters traced clockwise, white fill,
   pink glint, `ARABA MOTORSPORT` + green line + `v<FW_VERSION_STRING>`,
+  then (user: "un pelín más rápido", "lo del fucsia sobra") pink glint
+  removed and 6.2 s → 4.2 s; only green used,
   fade to black.
   Procedural (4 ARGB8888 images in QSPI made by `TouchGFX/tools/make_logo_assets.py`
   from `logos/AMS Logo Blanco.png`, canvas rings, pure `SplashTimeline`
@@ -168,8 +170,8 @@ after every change (state, learnings, next steps). Project overview:
   30 fps; no hardware JPEG). Preview `TouchGFX/docs/img/splash.gif` from
   simulator captures. `AMS_Version.h` now C++-safe (static asserts) and the
   simulator includes `../Core/Inc`. 116 GUI host checks, 453 Ceedling tests,
-  simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 2.1 MB
-  (12.7 %). **Not on the board yet** (smoothness at 60 fps, total time).
+  simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 1.3 MB
+  (7.9 %). **Not on the board yet** (smoothness at 60 fps, total time).
 * **Verified on the board 2026-12-03 (user: "funciona bien"):** BMS
   (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB
   mode (recovery), SD recording, the whole dashboard and the Aux button PG14.
@@ -378,7 +380,7 @@ Next steps (in order):
 11. Boot animation (`feat/splash-animation`): user checks the GIF / board,
     tuning, then merge into `main` with the user's OK. **Open regulation
     point:** D.7.2.5 says the voltage display shows the pack voltage
-    *always*; during the 6.2 s splash at power-on it does not (user chose
+    *always*; during the 4.2 s splash at power-on it does not (user chose
     "always complete"). Review before scrutineering (option: pack voltage
     footer on the splash).
 

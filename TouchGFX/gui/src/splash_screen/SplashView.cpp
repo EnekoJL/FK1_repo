@@ -45,16 +45,6 @@ void SplashView::setupScreen()
     logo.setVisible(false);
     add(logo);
 
-    glintWindow.setPosition(LOGO_X, LOGO_Y, LOGO_WIDTH, LOGO_HEIGHT);
-    glint.setBitmap(Bitmap(BITMAP_SPLASH_GLINT_ID));
-    glint.setXY(-GLINT_WIDTH, 0);
-    mask.setBitmap(Bitmap(BITMAP_SPLASH_MASK_ID));
-    mask.setXY(0, 0);
-    glintWindow.add(glint);
-    glintWindow.add(mask);
-    glintWindow.setVisible(false);
-    add(glintWindow);
-
     setupTexts();
 
     fadeOut.setPosition(0, 0, 800, 480);
@@ -120,7 +110,6 @@ void SplashView::handleTickEvent()
     tick++;
     animateTrace();
     animateFill();
-    animateGlint();
     animateTexts();
     animateFadeOut();
     if (isFinished(tick))
@@ -164,29 +153,6 @@ void SplashView::animateFill()
         traceWindow.setVisible(false);
     }
     traceWindow.invalidate();
-}
-
-/* A pink band sweeps over the bike. The inverse mask above it hides the band
- * outside the bike and inside the AMS letters. */
-void SplashView::animateGlint()
-{
-    if (tick < GLINT.startTick || tick > GLINT.endTick + 1)
-    {
-        return;
-    }
-    const uint16_t p = progress(tick, GLINT);
-    if (p >= PROGRESS_MAX)
-    {
-        glintWindow.setVisible(false);
-        glintWindow.invalidate();
-        return;
-    }
-    glintWindow.setVisible(true);
-    const int16_t x = static_cast<int16_t>(lerp(-GLINT_WIDTH, LOGO_WIDTH, easeInOutCubic(p)));
-    glint.moveTo(x, 0);
-    /* The mask must be redrawn wherever the band was and is. */
-    Rect band(x - GLINT_WIDTH, 0, 3 * GLINT_WIDTH, LOGO_HEIGHT);
-    glintWindow.invalidateRect(band);
 }
 
 /* Team name slides up and fades in, the green line grows from the centre,

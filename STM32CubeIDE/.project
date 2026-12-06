@@ -780,19 +780,9 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/SVGDatabase.cpp</locationURI>
 		</link>
 		<link>
-			<name>Application/User/generated/image_splash_glint.cpp</name>
-			<type>1</type>
-			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_splash_glint.cpp</locationURI>
-		</link>
-		<link>
 			<name>Application/User/generated/image_splash_logo.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_splash_logo.cpp</locationURI>
-		</link>
-		<link>
-			<name>Application/User/generated/image_splash_mask.cpp</name>
-			<type>1</type>
-			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_splash_mask.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/generated/image_splash_outline.cpp</name>
