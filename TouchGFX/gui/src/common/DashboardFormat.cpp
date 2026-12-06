@@ -46,15 +46,6 @@ void fixedPoint(char* out, uint16_t size, int32_t value, int32_t divisor, uint8_
     }
 }
 
-void coordinate(char* out, uint16_t size, int32_t value_udeg, bool isLatitude)
-{
-    const bool negative = value_udeg < 0;
-    const uint32_t magnitude = (uint32_t)(negative ? -(int64_t)value_udeg : (int64_t)value_udeg);
-    const char hemisphere = isLatitude ? (negative ? 'S' : 'N') : (negative ? 'W' : 'E');
-    snprintf(out, size, "%lu.%06lu\xC2\xB0 %c", (unsigned long)(magnitude / 1000000u),
-             (unsigned long)(magnitude % 1000000u), hemisphere);
-}
-
 bool isTempValid(int32_t temp_cC)
 {
     return temp_cC != DASHBOARD_TEMP_ERROR_cC;

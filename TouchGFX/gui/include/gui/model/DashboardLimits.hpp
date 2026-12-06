@@ -52,4 +52,10 @@
 /* --- Shift light --- */
 #define DASH_SHIFT_LIGHT_HALF_PERIOD_TICKS  4  /* 60 Hz / 8 = 7.5 Hz flash               */
 
+/* --- Header clock: GPS time (UTC) + this offset = local time in Spain.
+ *     1 = winter (CET, last Sunday of October .. last Sunday of March),
+ *     2 = summer (CEST). Fixed: change it by hand when the clocks change.
+ *     The SD file names and the log stay in UTC. --- */
+#define DASH_LOCAL_UTC_OFFSET_h  1
+
 #endif // DASHBOARDLIMITS_HPP

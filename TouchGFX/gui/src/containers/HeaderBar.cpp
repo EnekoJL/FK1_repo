@@ -1,6 +1,7 @@
 #include <gui/containers/HeaderBar.hpp>
 #include <gui/common/DashboardFormat.hpp>
 #include <gui/common/DashboardStyle.hpp>
+#include <gui/model/DashboardLimits.hpp>
 #include <texts/TextKeysAndLanguages.hpp>
 #include <stdio.h>
 
@@ -228,11 +229,12 @@ void HeaderBar::updateGpsTime(const DashboardData_t& data)
         gpsTime.setRgb(RGB_STALE);
         return;
     }
-    const int32_t key = data.gps.ui8_hour * 3600 + data.gps.ui8_minute * 60 + data.gps.ui8_second;
+    const unsigned hour = (data.gps.ui8_hour + DASH_LOCAL_UTC_OFFSET_h) % 24u;   // local time, wraps at midnight
+    const int32_t key = (int32_t)(hour * 3600u + data.gps.ui8_minute * 60u + data.gps.ui8_second);
     if (!gpsTime.isShowing(key))
     {
         char text[12];
-        snprintf(text, sizeof(text), "%02u:%02u:%02u", data.gps.ui8_hour, data.gps.ui8_minute, data.gps.ui8_second);
+        snprintf(text, sizeof(text), "%02u:%02u:%02u", hour, data.gps.ui8_minute, data.gps.ui8_second);
         gpsTime.showText(key, text);
     }
     gpsTime.setRgb(RGB_TEXT);

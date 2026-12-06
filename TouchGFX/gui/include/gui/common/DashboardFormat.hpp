@@ -39,12 +39,6 @@ bool isTempValid(int32_t temp_cC);
  */
 bool computePackPower_W(const DashboardData_t& data, int32_t& power_W);
 
-/**
- * GPS coordinate in micro-degrees -> "41.472345° N" (latitude) or
- * "4.991234° W" (longitude): 6 decimals, hemisphere letter instead of a sign.
- */
-void coordinate(char* out, uint16_t size, int32_t value_udeg, bool isLatitude);
-
 /* Colour (0xRRGGBB) for a value, by the thresholds in DashboardLimits.hpp */
 uint32_t rgbForRpm(int32_t rpm);
 uint32_t rgbForMotorTemp(int32_t temp_cC);

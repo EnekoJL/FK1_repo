@@ -1,9 +1,9 @@
 /**
  * @file    RidePage.hpp
  * @brief   Main page: rev counter, rpm digits, GPS speed, throttle (with
- *          regen zone), actual vs demanded torque, power (pack V x IVT-S current),
- *          motor and inverter heatsink temperature and the red-zone shift
- *          light.
+ *          regen zone), actual vs demanded torque, the three temperatures
+ *          (hottest pack NTC, motor, inverter heatsink) and the red-zone
+ *          shift light.
  */
 #ifndef RIDEPAGE_HPP
 #define RIDEPAGE_HPP
@@ -42,8 +42,8 @@ private:
     ValueText throttleText;
     touchgfx::TextArea regenLabel;
 
-    touchgfx::TextArea powerLabel;
-    ValueText powerText;
+    touchgfx::TextArea batteryTempLabel;
+    ValueText batteryTempText;
     touchgfx::TextArea motorTempLabel;
     ValueText motorTempText;
     touchgfx::TextArea heatsinkTempLabel;
@@ -67,7 +67,7 @@ private:
     void updateSpeed(const DashboardData_t& data);
     void updateTemperatures(const DashboardPowertrain_t& powertrain);
     void updateTorque(const DashboardPowertrain_t& powertrain);
-    void updatePower(const DashboardData_t& data);
+    void updateBatteryTemp(const DashboardData_t& data);
     void updateRpmText();
     void updateShiftLight();
     void setShiftFrame(bool on);

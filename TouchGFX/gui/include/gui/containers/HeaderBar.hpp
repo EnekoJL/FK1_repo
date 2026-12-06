@@ -7,7 +7,7 @@
  *              fresh, BMS fault, REC (SD recording, a button held 1 s),
  *              and SIM (amber, left of them) only when the data are invented,
  *            - page dots,
- *            - GPS time (UTC).
+ *            - GPS time in Spanish local time (UTC + DASH_LOCAL_UTC_OFFSET_h).
  */
 #ifndef HEADERBAR_HPP
 #define HEADERBAR_HPP

@@ -113,21 +113,6 @@
       <Text Id="LBL_MCU" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">MCU TEMP</Translation>
       </Text>
-      <Text Id="LBL_GPS" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">GPS</Translation>
-      </Text>
-      <Text Id="LBL_GPS_FIX" Alignment="Center" TypographyId="Chip">
-        <Translation Language="GB">FIX</Translation>
-      </Text>
-      <Text Id="LBL_GPS_NO_FIX" Alignment="Center" TypographyId="Chip">
-        <Translation Language="GB">NO FIX</Translation>
-      </Text>
-      <Text Id="LBL_GPS_SPEED" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">SPEED</Translation>
-      </Text>
-      <Text Id="LBL_GPS_TIME" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">TIME (UTC)</Translation>
-      </Text>
       <Text Id="CHIP_REC" Alignment="Center" TypographyId="Chip">
         <Translation Language="GB">REC</Translation>
       </Text>
@@ -179,20 +164,11 @@
       <Text Id="LBL_SD_HINT" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">Blue or AUX button: press = next page, hold 1 s = start / stop recording</Translation>
       </Text>
-      <Text Id="LBL_GPS_DATE" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">DATE (UTC)</Translation>
-      </Text>
-      <Text Id="LBL_LATITUDE" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">LATITUDE</Translation>
-      </Text>
-      <Text Id="LBL_LONGITUDE" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">LONGITUDE</Translation>
-      </Text>
-      <Text Id="LBL_GPS_LOST" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">FIX LOSSES</Translation>
-      </Text>
       <Text Id="LBL_INV_TEMP" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">INVERTER TEMP</Translation>
+      </Text>
+      <Text Id="LBL_BATT_TEMP" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">BATTERY TEMP</Translation>
       </Text>
       <Text Id="LBL_MAX_PACK_V" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">PACK V MAX</Translation>
@@ -227,9 +203,6 @@
       <Text Id="LBL_MAX_TORQUE" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">TORQUE MAX</Translation>
       </Text>
-      <Text Id="LBL_MAX_MOTOR_I" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">MOTOR I RMS MAX</Translation>
-      </Text>
       <Text Id="LBL_MAX_BATT_I" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">BATTERY I MAX</Translation>
       </Text>
@@ -239,9 +212,6 @@
       <Text Id="LBL_MAX_POWER" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">POWER MAX</Translation>
       </Text>
-      <Text Id="LBL_MAX_REGEN_P" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">REGEN POWER MAX</Translation>
-      </Text>
       <Text Id="LBL_MAX_ID" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">|Id| MAX</Translation>
       </Text>
@@ -250,9 +220,6 @@
       </Text>
       <Text Id="LBL_MIN_12V" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">12 V MIN</Translation>
-      </Text>
-      <Text Id="LBL_BMS_OPENS" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">BMS_OK OPENED</Translation>
       </Text>
     </TextGroup>
   </Texts>

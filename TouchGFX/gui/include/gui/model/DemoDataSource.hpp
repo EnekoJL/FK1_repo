@@ -37,7 +37,6 @@ private:
     DashboardData_t data;
     uint32_t tick;
     int32_t throttle_percent_x10;  // smoothed throttle
-    bool gpsFixWasValid;
 
     void stepPowertrain();
     void stepBattery();

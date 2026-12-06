@@ -13,8 +13,6 @@ const int32_t LOW_CELL_INDEX = 6;              // shown as cell #7
 const int32_t LOW_CELL_OFFSET_mV = -450;
 const int32_t HOT_NTC_INDEX = 2;               // shown as NTC #3
 const int32_t OPEN_NTC_INDEX = 4;              // shown as NTC #5
-const int32_t DEMO_LATITUDE_udeg = 41470000;   // demo only, not a surveyed point
-const int32_t DEMO_LONGITUDE_udeg = -4990000;
 
 /** One piece of the demo lap: rpm moves linearly to rpmEnd, throttle steps to its value. */
 struct LapSegment
@@ -84,7 +82,7 @@ int32_t absolute(int32_t value)
 } // namespace
 
 DemoDataSource::DemoDataSource()
-    : tick(0), throttle_percent_x10(0), gpsFixWasValid(true)
+    : tick(0), throttle_percent_x10(0)
 {
     memset(&data, 0, sizeof(data));
     stepPowertrain();
@@ -260,18 +258,6 @@ void DemoDataSource::stepGps()
     gps.i32_vel_kmh_x1000 = data.powertrain.i32_inverter_rpm * 24;   // single ratio: 6800 rpm ~ 163 km/h
     const uint32_t phase = tick % (50 * TICKS_PER_SECOND);
     gps.b_fix_valid = !(phase >= 40 * TICKS_PER_SECOND && phase < 44 * TICKS_PER_SECOND);  // 4 s outage
-    if (gpsFixWasValid && !gps.b_fix_valid)
-    {
-        gps.ui32_lost_fix_count++;
-    }
-    gpsFixWasValid = gps.b_fix_valid;
-
-    // Small loop around a demo point, one lap per lap of the demo (~21 s)
-    gps.i32_latitude_udeg = DEMO_LATITUDE_udeg + triangle(tick, 21 * TICKS_PER_SECOND, 2400);
-    gps.i32_longitude_udeg = DEMO_LONGITUDE_udeg + triangle(tick + 5 * TICKS_PER_SECOND, 21 * TICKS_PER_SECOND, 3100);
-    gps.ui8_day = 27;
-    gps.ui8_month = 11;
-    gps.ui16_year = 2026;
 }
 
 void DemoDataSource::stepSystem()

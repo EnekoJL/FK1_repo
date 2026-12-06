@@ -37,7 +37,6 @@ void keepPeakAbs(DashboardPeak_t& peak, int32_t value)
 } // namespace
 
 PeakTracker::PeakTracker()
-    : safetyWasOk(false)
 {
     memset(&peaks, 0, sizeof(peaks));
 }
@@ -77,7 +76,6 @@ void PeakTracker::updatePowertrain(const DashboardData_t& data)
     const DashboardPowertrain_t& pt = data.powertrain;
     keepMax(peaks.rpm_max, pt.i32_inverter_rpm);
     keepMax(peaks.torque_max_mNm, pt.i32_actual_torque_mNm);
-    keepMax(peaks.motor_current_max_mA, pt.i32_motor_current_rms_mA);
     if (pt.i32_motor_temp_cC != DASHBOARD_TEMP_ERROR_cC)
     {
         keepMax(peaks.motor_temp_max_cC, pt.i32_motor_temp_cC);
@@ -98,10 +96,6 @@ void PeakTracker::updatePowertrain(const DashboardData_t& data)
     {
         keepMin(peaks.regen_current_max_mA, current_mA);
     }
-    if (power_W < 0)
-    {
-        keepMin(peaks.regen_power_max_W, power_W);
-    }
 }
 
 void PeakTracker::updateOthers(const DashboardData_t& data)
@@ -114,11 +108,4 @@ void PeakTracker::updateOthers(const DashboardData_t& data)
     {
         keepMin(peaks.battery_12v_min_mV, (int32_t)data.sensors.ui32_battery_12v_mV);
     }
-    // BMS_OK is LOW at boot until the first good BMS read: count only openings
-    // after it has been HIGH once.
-    if (safetyWasOk && !data.system.b_bms_safety_ok)
-    {
-        peaks.ui32_bms_ok_open_count++;
-    }
-    safetyWasOk = data.system.b_bms_safety_ok;
 }

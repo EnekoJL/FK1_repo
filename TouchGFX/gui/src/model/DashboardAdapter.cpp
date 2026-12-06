@@ -70,15 +70,9 @@ void copyGps(const GPS_Data_t& in, DashboardGps_t& out)
 {
     out.b_fix_valid = in.b_fix_valid;
     out.i32_vel_kmh_x1000 = in.i32_vel_kmh_x1000;
-    out.i32_latitude_udeg = in.i32_latitude_udeg;
-    out.i32_longitude_udeg = in.i32_longitude_udeg;
     out.ui8_hour = in.ui8_hour;
     out.ui8_minute = in.ui8_minute;
     out.ui8_second = in.ui8_second;
-    out.ui8_day = in.ui8_day;
-    out.ui8_month = in.ui8_month;
-    out.ui16_year = in.ui16_year;
-    out.ui32_lost_fix_count = in.ui32_lost_fix_count;
 }
 
 void copyFreshness(const AMS_Safety_Flags_t& in, DashboardFreshness_t& out)

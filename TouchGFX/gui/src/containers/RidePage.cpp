@@ -54,9 +54,9 @@ void RidePage::setup()
     add(throttleText);
     setupLabel(regenLabel, T_LBL_REGEN, 84, 304, 90, RGB_REGEN);
 
-    setupLabel(powerLabel, T_LBL_POWER, RIGHT_COLUMN_X, 8, 154, RGB_LABEL);
-    powerText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 32, 154, 42, RGB_TEXT);
-    add(powerText);
+    setupLabel(batteryTempLabel, T_LBL_BATT_TEMP, RIGHT_COLUMN_X, 8, 154, RGB_LABEL);
+    batteryTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 32, 154, 42, RGB_TEXT);
+    add(batteryTempText);
     setupLabel(motorTempLabel, T_LBL_MOTOR_TEMP, RIGHT_COLUMN_X, 100, 154, RGB_LABEL);
     motorTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 124, 154, 42, RGB_TEXT);
     add(motorTempText);
@@ -81,7 +81,8 @@ void RidePage::setup()
     showPowertrainStale();
     speedText.showDashes();
     speedText.setRgb(RGB_STALE);
-    powerText.showDashes();
+    batteryTempText.showDashes();
+    batteryTempText.setRgb(RGB_STALE);
 }
 
 void RidePage::setupShiftFrame()
@@ -102,7 +103,7 @@ void RidePage::update(const DashboardData_t& data)
 {
     updatePowertrain(data);
     updateSpeed(data);
-    updatePower(data);
+    updateBatteryTemp(data);
 }
 
 /** Speed = GPS ground speed (the Sevcon no longer sends one); "---" without fix. */
@@ -215,17 +216,18 @@ void RidePage::updateTorque(const DashboardPowertrain_t& powertrain)
     torqueText.setRgb(RGB_TEXT);
 }
 
-void RidePage::updatePower(const DashboardData_t& data)
+/** Hottest pack NTC, whole degC (its NTC number is on BATTERY and MAX). */
+void RidePage::updateBatteryTemp(const DashboardData_t& data)
 {
-    int32_t power_W = 0;
-    if (!DashboardFormat::computePackPower_W(data, power_W))
+    const int16_t temp_cC = data.thermal.i16_max_cell_temp_cC;
+    if (!data.fresh.b_bms_data_fresh || !DashboardFormat::isTempValid(temp_cC))
     {
-        powerText.showDashes();
-        powerText.setRgb(RGB_STALE);
+        batteryTempText.showDashes();
+        batteryTempText.setRgb(RGB_STALE);
         return;
     }
-    powerText.showNumber(power_W, 1000, 1, " kW");
-    powerText.setRgb(RGB_TEXT);
+    batteryTempText.showNumber(temp_cC, 100, 0, " °C");
+    batteryTempText.setRgb(DashboardFormat::rgbForCellTemp(temp_cC));
 }
 
 void RidePage::tick()

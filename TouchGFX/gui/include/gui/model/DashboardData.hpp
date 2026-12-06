@@ -89,19 +89,13 @@ typedef struct {
     uint32_t ui32_battery_12v_mV;
 } DashboardSensors_t;
 
-/** From GPS_Data_t (NEO-M9N, RMC). */
+/** From GPS_Data_t (NEO-M9N, RMC): header chip / clock and RIDE speed only. */
 typedef struct {
     bool     b_fix_valid;
     int32_t  i32_vel_kmh_x1000;
-    int32_t  i32_latitude_udeg;        /* micro-degrees, negative = S */
-    int32_t  i32_longitude_udeg;       /* micro-degrees, negative = W */
     uint8_t  ui8_hour;                 /* UTC */
     uint8_t  ui8_minute;
     uint8_t  ui8_second;
-    uint8_t  ui8_day;
-    uint8_t  ui8_month;
-    uint16_t ui16_year;
-    uint32_t ui32_lost_fix_count;      /* valid -> invalid transitions since boot */
 } DashboardGps_t;
 
 /** Firmware state with no Broker domain (always current, never stale):
@@ -137,7 +131,7 @@ typedef struct {
 /** Extremes since power-on (PeakTracker, GUI side, from the 20 Hz snapshots:
  *  a spike shorter than 50 ms may be missed). For the quick look in the box.
  *  Battery current / power: discharge > 0 (Sevcon sign, to confirm on the
- *  bike); the regen ones keep the most negative value. */
+ *  bike); regen current keeps the most negative value. */
 typedef struct {
     DashboardPeak_t pack_voltage_max_mV;
     DashboardPeak_t pack_voltage_min_mV;
@@ -153,12 +147,9 @@ typedef struct {
     DashboardPeak_t power_max_W;
     DashboardPeak_t battery_current_max_mA;
     DashboardPeak_t regen_current_max_mA;   /* most negative battery current */
-    DashboardPeak_t motor_current_max_mA;   /* RMS */
-    DashboardPeak_t regen_power_max_W;      /* most negative power */
     DashboardPeak_t id_peak_mA;             /* largest |Id|, sign kept */
     DashboardPeak_t iq_peak_mA;             /* largest |Iq|, sign kept */
     DashboardPeak_t battery_12v_min_mV;
-    uint32_t        ui32_bms_ok_open_count; /* BMS_OK HIGH -> LOW transitions */
 } DashboardPeaks_t;
 
 /** Everything the dashboard shows. */

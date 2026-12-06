@@ -16,18 +16,20 @@ One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
 
 | Page | Content |
 |---|---|
-| Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / FAULT / REC (+ SIM with invented data) · page dots · GPS time (UTC) |
-| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle with regen zone · torque actual (bar) vs demand (white marker) · power · motor temperature · **inverter heatsink temperature** (red ≥ 80 °C = Sevcon derating) |
+| Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / FAULT / REC (+ SIM with invented data) · page dots · GPS time in **Spanish local time** (UTC + `DASH_LOCAL_UTC_OFFSET_h`, now 1 = winter; set 2 by hand in summer) |
+| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle with regen zone · torque actual (bar) vs demand (white marker) · the three temperatures, top to bottom: **battery** (hottest pack NTC, amber ≥ 45 / red ≥ 60 °C), **motor**, **inverter heatsink** (red ≥ 80 °C = Sevcon derating). Power is on BATTERY and POWERTRAIN |
 | 2. BATTERY | Pack V, battery current and power (Sevcon), SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
 | 3. POWERTRAIN | CAN data from the Sevcon: Id / Iq target and actual, Ud / Uq, motor RMS current, motor temperature, DC bus voltage, battery current, torque demand / actual, heatsink temperature, power, throttle |
-| 4. SYSTEM | 12 V battery (PB1), MCU temperature, SD logger (OFF / NO CARD / REC), SD write errors / dropped records, Aux button hint · GPS: fix, speed, UTC time and date, latitude / longitude, fix losses |
-| 5. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box): pack V max / min, cell max / min (cell #), pack temperature max (NTC #), motor and inverter temperature max, cell delta max, GPS speed max, rpm max, torque max, motor RMS current max, battery current max, regen current max, power max, regen power max, largest \|Id\| and \|Iq\| (sign kept), 12 V min, how many times BMS_OK opened. `---` = not seen yet; same colours as the live values. Reset = power-cycle |
+| 4. SYSTEM | 12 V battery (PB1), MCU temperature, SD logger (OFF / NO CARD / REC), SD write errors / dropped records, button hint. No GPS block (removed 2026-12-06): GPS = header chip + clock and RIDE speed |
+| 5. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box), 17 values in 5 rows, one colour per group (6 px stripe on the left + label colour; never green / amber / red, which are for the values): **battery** blue (pack V max / min, cell max / min with cell #, cell delta max, 12 V min) · **temperatures** violet (pack max with NTC #, motor, inverter) · **motor** pink (GPS speed, rpm, torque, power) · **currents** teal (battery I max, regen I max, largest \|Id\| and \|Iq\| with the sign kept). `---` = not seen yet; values in the same colours as the live ones. Reset = power-cycle |
 
-| RIDE (inverter temp red) | BATTERY | POWERTRAIN | SYSTEM |
+| RIDE (battery temp amber) | BATTERY | POWERTRAIN | SYSTEM |
 |---|---|---|---|
 | ![RIDE](img/ride.png) | ![BATTERY](img/battery.png) | ![POWERTRAIN](img/powertrain.png) | ![SYSTEM](img/system_rec.png) |
-| **MAX** | **MAX after a BMS_OK opening** | **Inverter data stale** | |
-| ![MAX](img/max.png) | ![MAX BMS opened](img/max_bms_opened.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | |
+| **MAX** | **Inverter data stale** | | |
+| ![MAX](img/max.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | | |
+
+BATTERY and POWERTRAIN captures are from 2026-11-28 (header clock still in UTC there).
 
 ### Chips in the header
 
@@ -105,7 +107,7 @@ copies field by field; names are the same on both sides.
 | `bms.*` (pack V, SOC placeholder, fault flags, PEC errors, cell stats, 28 cells, 5 NTCs) | `AMS_Data_t.bms` |
 | `thermal.*` | `AMS_Data_t.battery_stats.thermal` |
 | `sensors.i32_mcu_temp_cC` / `sensors.ui32_battery_12v_mV` | `AMS_Data_t.sensors` / `AMS_Data_t.vehicle` |
-| `gps.*` (fix, speed, lat / lon, time, date, fix losses) | `AMS_Data_t.gps` |
+| `gps.*` (fix, speed, UTC time: header chip / clock and RIDE speed only) | `AMS_Data_t.gps` |
 | `system.b_bms_safety_ok` | `b_BMS_IsSafetyOutputOk()` (level of PG10) |
 | `system.b_record_armed` / `b_recording` | `b_UiEvents_IsRecordArmed()` / `b_Logger_IsRecording()` |
 | `system.ui8_sd_write_errors` / `ui32_sd_dropped_records` | `ui8_Logger_GetWriteErrors()` / `ui32_Logger_GetDroppedRecords()` |
@@ -129,7 +131,7 @@ and the fault bits match the firmware.
   Sevcon (TPDO3). Power = Sevcon DC bus voltage × Sevcon battery current;
   discharge > 0 assumed (**sign to confirm on the bike**).
 * Cell / NTC numbers are 1-based (`#7` = id 6).
-* GPS speed and position are `---` without fix.
+* GPS speed is `---` without fix.
 * RIDE speed = GPS ground speed only: the Sevcon TPDO4 carries the heatsink
   temperature (byte 6, int8 whole °C, 7-byte frame; AMS `957d9c1` +
   `763c51c`), not the vehicle speed.
@@ -152,7 +154,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 
 Only the visible page is updated; texts redraw only when the shown text or
 colour changes; the gauge arc invalidates only the changed slice; no images.
-Target image: RAM 41.9 %, internal flash 14.4 %, QSPI 49 KB. **Frame rate not
+Target image (2026-12-06): RAM 42.3 %, internal flash 15.1 %, QSPI 50 KB. **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 

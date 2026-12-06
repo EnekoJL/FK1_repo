@@ -99,6 +99,16 @@ after every change (state, learnings, next steps). Project overview:
   (2950 m, ~600 m straight). Test 0: bidirectional supply, 25 A, down to 2.6 V cell min
   (Ah from the supply meter; firmware BMS trips at 2.7 V = open question P13). Section 2.1 =
   Dec-12 weather 2016-2025 (ERA5 via Open-Meteo archive API, script was in the scratchpad).
+* **Dashboard changes 2026-12-06 (user):** RIDE right column = BATTERY TEMP
+  (hottest pack NTC, replaces POWER) / MOTOR TEMP / INVERTER TEMP; SYSTEM
+  without the GPS block (GPS fields lat / lon / date / fix losses and
+  `DashboardFormat::coordinate` removed from the GUI); MAX = 17 values in 5
+  rows by colour group (battery blue, temperatures violet, motor pink,
+  currents teal: stripe + label colour), without motor I RMS, regen
+  power and the BMS_OK open count; header clock = Spanish local time
+  (`DASH_LOCAL_UTC_OFFSET_h` 1, change to 2 by hand in summer; SD / log stay
+  UTC). Simulator + gcc ARM build 0 warnings, RAM 42.3 %, flash 15.1 %;
+  screenshots in `TouchGFX/docs/img`. **Not on the board yet.**
 * **Verified on the board 2026-12-03 (user: "funciona bien"):** BMS
   (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB
   mode (recovery), SD recording, the whole dashboard and the Aux button PG14.
@@ -123,6 +133,9 @@ after every change (state, learnings, next steps). Project overview:
 * AMS naming (type prefix + unit suffix), AMS layering (drivers / pure
   algorithms / tasks / Broker), no dynamic memory, fixed point.
 * Dashboard: display only (B.10.2.1); stale → `---` (D.7.2.4); 60 fps target.
+* The screen is small (4.3", 800 × 480, ~217 ppi): values 42 px ≈ 5 mm,
+  labels 26 px ≈ 3 mm. Never go smaller than that; don't add columns that
+  shrink the value width (user, 2026-12-06).
 * Keep it simple. Do not add AMS extras (LiveLink, pump, LEDs, USB recovery)
   until asked. Touch is not needed: the blue button (PA0) or the Aux button (PG14) drives
   the pages (both do the same).
