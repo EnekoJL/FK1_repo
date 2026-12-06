@@ -49,7 +49,7 @@
 #endif
 
 #ifndef GPS_UART_SELECT
-#define GPS_UART_SELECT          3  /**< 6 = GPS module (PC6/PC7), 3 = PC emulator (ST-LINK VCP) */
+#define GPS_UART_SELECT          6  /**< 6 = GPS module (PC6/PC7), 3 = PC emulator (ST-LINK VCP) */
 #endif
 #if (GPS_UART_SELECT != 3) && (GPS_UART_SELECT != 6)
 #error "GPS_UART_SELECT must be 3 (USART3, ST-LINK VCP) or 6 (USART6, PC6/PC7)"

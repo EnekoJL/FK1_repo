@@ -29,8 +29,8 @@ copies here.
 | Memory | RAM 42.8 %, internal flash 14.7 %, QSPI 49 KB (≤ 80 % budget, gcc build 2026-11-28) |
 | Host tests | 424 Ceedling tests, all pass (2026-11-28) |
 | Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`) |
-| **On the board (2026-11-27)** | Flashed with STM32CubeProgrammer: boots, dashboard shows. Console: only the BMS PEC warnings (no BMS board on the bench) |
-| **Not verified** | CAN bus, GPS, SD card, LTC6813 / NTC readings, BMS_OK on PG10, blue / Aux buttons, frame rate. To be tested by the team |
+| **On the board (2026-12-03)** | Works (user): BMS (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB mode, SD recording, dashboard, Aux button PG14 |
+| **Not reported yet** | Blue button PA0, frame rate (scope), BMS_OK on PG10 opening when a balance lead / NTC is disconnected, NTC positions |
 
 ## Where each part comes from
 

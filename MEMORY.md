@@ -4,7 +4,7 @@ Project memory for agents and people. Read it before working here; update it
 after every change (state, learnings, next steps). Project overview:
 [`README.md`](README.md).
 
-## 1. Current state (2026-11-28)
+## 1. Current state (2026-12-06)
 
 * **What:** one STM32F469I-DISCO image for the test ride at Circuito FK1 =
   dashboard of `Test_Lunes` + AMS_GitHub firmware subset (CAN, GPS, SD
@@ -14,8 +14,9 @@ after every change (state, learnings, next steps). Project overview:
 * **Verified:** gcc/Makefile ARM build and STM32CubeIDE headless Debug build
   (0 errors, 0 warnings); simulator (0 warnings) + screenshots of the 5 pages;
   388 Ceedling tests pass (2026-11-28); RAM 41.9 %, flash 14.4 %, heap 70.6 %.
-* **2026-11-28:** GPS UART selectable (`GPS_UART_SELECT`, **set to 3 = PC
-  emulator on the bench right now: put 6 back before the ride**; the user
+* **2026-11-28:** GPS UART selectable (`GPS_UART_SELECT`; was 3 = PC
+  emulator on the bench, **now 6 = GPS module** in the working copy, used in
+  the 2026-12-03 test, not committed yet; the user
   set `FEATURE_SIM_DATA_ENABLE` back to **0** on 2026-11-28 to record the GPS
   emulator); console
   off (`AMS_CONSOLE_ENABLE 0`); `defaultTask` / `GPS_Task` stacks 512;
@@ -98,15 +99,19 @@ after every change (state, learnings, next steps). Project overview:
   (2950 m, ~600 m straight). Test 0: bidirectional supply, 25 A, down to 2.6 V cell min
   (Ah from the supply meter; firmware BMS trips at 2.7 V = open question P13). Section 2.1 =
   Dec-12 weather 2016-2025 (ERA5 via Open-Meteo archive API, script was in the scratchpad).
-* **Not verified:** CAN, GPS, SD, LTC6813, PG10, PA0 / PG14 buttons on the
-  board, frame rate; a real SIM recording decoded by FK1_Telemetry.
+* **Verified on the board 2026-12-03 (user: "funciona bien"):** BMS
+  (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB
+  mode (recovery), SD recording, the whole dashboard and the Aux button PG14.
+  Normal image (SIM 0, `GPS_UART_SELECT 6`).
+* **Not reported yet:** blue button PA0, frame rate with the scope, PG10
+  trip when a balance lead / NTC is disconnected (8 s / 20 s), which NTC is
+  which (§5 item 4). No recording of 2026-12-03 in `logs/`.
 * **Git:** branch `main`, remote `origin` = private GitHub repo
   `EnekoJL/Testing_FK1`. Commits 2026-11-27: `da6a5a5` initial, `87e5877`
   blue button PA0, `23869d2` SIM mode + CAN on SD + FK1_Telemetry (all
   pushed). Commit / push only when the user says so.
-* **Board right now (end of 2026-11-27):** flashed with the **SIM image**
-  (`FEATURE_SIM_DATA_ENABLE 1`), while the code in git has 0. Reflash a
-  normal build before anything real (bike, CAN, BMS).
+* **Board right now (2026-12-03):** normal image (SIM 0, GPS on USART6),
+  the one tested with the real BMS, Sevcon and GPS.
 
 ## 2. Rules from the user
 
@@ -242,7 +247,7 @@ Next steps (in order):
 
 1. ~~Flash the board~~ ✅ 2026-11-27 (section 3). Optional: flash the CubeIDE
    Debug build to see the `AMS_LOG` info lines.
-2. **NEXT (2026-11-28): first SD recording, SIM mode.** The user records a
+2. ~~First SD recording~~ ✅ (SIM 2026-11-28, real 2026-12-03). Was: The user records a
    few minutes (hold a button 1 s → REC red; again 1 s to stop before power
    off), reads the microSD (card reader or USB mode, see 8) and gives
    the path of the `20260101_*.bin`. Then: `python3 main.py -i <bin>` in
@@ -251,7 +256,9 @@ Next steps (in order):
    (speed, rpm, pack V, cell min / max). If records are lost at ~6 KB/s:
    lower the CAN load (`LOG_CAN_FRAMES_ENABLE`, or decimate per ID) or raise
    `LOG_NUM_BLOCKS` (16 KB pool now). Afterwards reflash with SIM 0.
-3. **Bench test, one subsystem at a time** (normal build, SIM 0):
+3. ~~Bench test, one subsystem at a time~~ ✅ 2026-12-03 (user): BMS, CAN
+   Sevcon, GPS USART6, USB mode, SD, dashboard, PG14 OK. Still to report:
+   PA0, frame rate, PG10 trip. Was (normal build, SIM 0):
    * screen and 60 fps (scope on `RENDER_TIME` PA6 / `FRAME_RATE` PA1);
    * blue button PA0 and Aux button PG14: short press changes page, 1 s hold
      starts / stops REC;

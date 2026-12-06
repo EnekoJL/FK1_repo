@@ -447,7 +447,7 @@ Tras un cambio de Im min o del 2B: la primera vuelta, suave. Si hay oscilaciones
 
 ## 10. Antes de salir hacia el circuito (firmware)
 
-* [ ] `GPS_UART_SELECT` = **6** (ahora está en 3, el emulador del banco).
+* [x] `GPS_UART_SELECT` = **6** (probado con el GPS real el 2026-12-03; falta hacer commit).
 * [ ] `FEATURE_SIM_DATA_ENABLE` = **0**. Flashear la imagen normal (la placa puede tener la de SIM).
 * [ ] Grabación probada en la moto: REC en rojo y `.bin` legible con FK1_Telemetry.
 * [ ] Los DCF D0–D4 preparados, comparados con CFD_Sevcon y copiados al portátil del DVT.
