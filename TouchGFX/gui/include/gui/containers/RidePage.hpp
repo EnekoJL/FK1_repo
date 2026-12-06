@@ -1,7 +1,8 @@
 /**
  * @file    RidePage.hpp
  * @brief   Main page: rev counter, rpm digits, GPS speed, throttle (with
- *          regen zone), actual vs demanded torque, right column battery
+ *          regen zone; torque bar removed 2026-12-06, torque is on
+ *          POWERTRAIN), right column battery
  *          temperature (hottest pack NTC), motor and inverter heatsink
  *          temperature, 12 V battery, and the red-zone shift light.
  */
@@ -51,10 +52,6 @@ private:
     touchgfx::TextArea heatsinkTempLabel;
     ValueText heatsinkTempText;
 
-    touchgfx::TextArea torqueLabel;
-    Bar torqueBar;
-    touchgfx::Box torqueDemandMarker;
-    ValueText torqueText;
 
     touchgfx::Box shiftFrame[4];
     bool shiftFrameOn;
@@ -68,7 +65,6 @@ private:
     void showPowertrainStale();
     void updateSpeed(const DashboardData_t& data);
     void updateTemperatures(const DashboardPowertrain_t& powertrain);
-    void updateTorque(const DashboardPowertrain_t& powertrain);
     void updateBatteryTemp(const DashboardData_t& data);
     void update12v(const DashboardData_t& data);
     void updateRpmText();

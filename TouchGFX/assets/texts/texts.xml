@@ -62,9 +62,6 @@
       <Text Id="LBL_MOTOR_TEMP" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">MOTOR TEMP</Translation>
       </Text>
-      <Text Id="LBL_TORQUE" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">TORQUE</Translation>
-      </Text>
       <Text Id="LBL_PACK" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">PACK</Translation>
       </Text>
@@ -238,11 +235,11 @@
   <Typographies>
     <Typography Id="Default" Font="verdana.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="HeaderVoltage" Font="BarlowSemiCondensed-SemiBold.ttf" Size="50" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.- V" />
-    <Typography Id="Huge" Font="BarlowSemiCondensed-SemiBold.ttf" Size="96" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
-    <Typography Id="Big" Font="BarlowSemiCondensed-SemiBold.ttf" Size="60" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
+    <Typography Id="Huge" Font="BarlowSemiCondensed-SemiBold.ttf" Size="112" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
+    <Typography Id="Big" Font="BarlowSemiCondensed-SemiBold.ttf" Size="70" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
     <Typography Id="Value" Font="BarlowSemiCondensed-SemiBold.ttf" Size="34" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhABCDEFGHIJKLMNOPQRSTUVWXYZ" />
     <Typography Id="ValueSmall" Font="BarlowSemiCondensed-SemiBold.ttf" Size="26" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhx~ABCDEFGHIJKLMNOPQRSTUVWXYZ" />
-    <Typography Id="Dial" Font="BarlowSemiCondensed-Medium.ttf" Size="24" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789" />
+    <Typography Id="Dial" Font="BarlowSemiCondensed-Medium.ttf" Size="28" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789" />
     <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="Chip" Font="BarlowSemiCondensed-SemiBold.ttf" Size="18" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
   </Typographies>

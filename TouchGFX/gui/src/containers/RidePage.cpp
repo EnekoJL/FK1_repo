@@ -10,14 +10,14 @@ using namespace DashboardStyle;
 
 namespace
 {
-const int16_t GAUGE_CENTER_X = SCREEN_WIDTH / 2;
-const int16_t GAUGE_CENTER_Y = 222;
+/* Dial between the throttle column and the right column (x 112..620),
+ * touching the top of the page (torque bar removed 2026-12-06, user). */
+const int16_t GAUGE_CENTER_X = 366;
+const int16_t GAUGE_CENTER_Y = 256;
 const int16_t RIGHT_COLUMN_X = 630;
-const int16_t TORQUE_BAR_X = 100;
-const int16_t TORQUE_BAR_Y = 384;
-const int16_t TORQUE_BAR_WIDTH = 520;
-const int16_t TORQUE_BAR_HEIGHT = 20;
-const int16_t THROTTLE_REGEN_PIXELS = 100;  // throttle bar: 100 px regen, 200 px drive
+const int16_t THROTTLE_BAR_Y = 84;
+const int16_t THROTTLE_BAR_HEIGHT = 296;
+const int16_t THROTTLE_REGEN_PIXELS = 100;  // throttle bar: 100 px regen, 196 px drive
 } // namespace
 
 RidePage::RidePage()
@@ -39,20 +39,22 @@ void RidePage::setup()
 
     gauge.setup(GAUGE_CENTER_X, GAUGE_CENTER_Y);
     add(gauge);
-    rpmText.setup(TypedText(T_WC_RPM), 290, 140, 220, 116, RGB_TEXT);
+    // rpm / speed boxes relative to the dial centre, scaled with the dial
+    rpmText.setup(TypedText(T_WC_RPM), GAUGE_CENTER_X - 128, GAUGE_CENTER_Y - 95, 256, 135, RGB_TEXT);
     add(rpmText);
-    setupLabel(rpmUnit, T_UNIT_RPM, 350, 252, 100, RGB_LABEL);
-    speedText.setup(TypedText(T_WC_SPEED), 310, 272, 180, 72, RGB_TEXT);
+    setupLabel(rpmUnit, T_UNIT_RPM, GAUGE_CENTER_X - 50, GAUGE_CENTER_Y + 35, 100, RGB_LABEL);
+    speedText.setup(TypedText(T_WC_SPEED), GAUGE_CENTER_X - 105, GAUGE_CENTER_Y + 58, 210, 84, RGB_TEXT);
     add(speedText);
-    setupLabel(speedUnit, T_UNIT_KMH, 350, 340, 100, RGB_LABEL);
+    setupLabel(speedUnit, T_UNIT_KMH, GAUGE_CENTER_X - 50, GAUGE_CENTER_Y + 133, 100, RGB_LABEL);
 
+    // Throttle: % under its label, bar below, REGEN under the bar
     setupLabel(throttleLabel, T_LBL_THROTTLE, MARGIN, 8, 150, RGB_LABEL);
-    throttleBar.setup(28, 40, 44, 300, Bar::VERTICAL,
+    throttleText.setup(TypedText(T_WC_VALUE_L), MARGIN, 30, 100, 42, RGB_TEXT);
+    add(throttleText);
+    throttleBar.setup(28, THROTTLE_BAR_Y, 44, THROTTLE_BAR_HEIGHT, Bar::VERTICAL,
                       DASH_THROTTLE_MIN_percent_x10, DASH_THROTTLE_MAX_percent_x10, THROTTLE_REGEN_PIXELS);
     add(throttleBar);
-    throttleText.setup(TypedText(T_WC_VALUE_L), 84, 150, 100, 42, RGB_TEXT);
-    add(throttleText);
-    setupLabel(regenLabel, T_LBL_REGEN, 84, 304, 90, RGB_REGEN);
+    setupLabel(regenLabel, T_LBL_REGEN, MARGIN, THROTTLE_BAR_Y + THROTTLE_BAR_HEIGHT + 6, 100, RGB_REGEN);
 
     setupLabel(batteryTempLabel, T_LBL_BATT_TEMP, RIGHT_COLUMN_X, 8, 154, RGB_LABEL);
     batteryTempText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 32, 154, 42, RGB_TEXT);
@@ -66,19 +68,6 @@ void RidePage::setup()
     setupLabel(battery12vLabel, T_LBL_12V, RIGHT_COLUMN_X, 284, 154, RGB_LABEL);
     battery12vText.setup(TypedText(T_WC_VALUE_L), RIGHT_COLUMN_X, 308, 154, 42, RGB_TEXT);
     add(battery12vText);
-
-    setupLabel(torqueLabel, T_LBL_TORQUE, MARGIN, 382, 80, RGB_LABEL);
-    torqueBar.setup(TORQUE_BAR_X, TORQUE_BAR_Y, TORQUE_BAR_WIDTH, TORQUE_BAR_HEIGHT, Bar::HORIZONTAL,
-                    DASH_TORQUE_SCALE_MIN_mNm, DASH_TORQUE_SCALE_MAX_mNm,
-                    (int16_t)((int32_t)TORQUE_BAR_WIDTH * -DASH_TORQUE_SCALE_MIN_mNm
-                              / (DASH_TORQUE_SCALE_MAX_mNm - DASH_TORQUE_SCALE_MIN_mNm)));
-    add(torqueBar);
-    torqueDemandMarker.setPosition(TORQUE_BAR_X, TORQUE_BAR_Y - 6, 4, TORQUE_BAR_HEIGHT + 12);
-    torqueDemandMarker.setColor(color(RGB_TEXT));
-    torqueDemandMarker.setVisible(false);
-    add(torqueDemandMarker);
-    torqueText.setup(TypedText(T_WC_SMALL_L), 632, 376, 160, 34, RGB_TEXT);
-    add(torqueText);
 
     setupShiftFrame();
     showPowertrainStale();
@@ -158,7 +147,6 @@ void RidePage::updatePowertrain(const DashboardData_t& data)
     throttleText.showNumber(throttle, 10, 0, " %");
     throttleText.setRgb(throttle < 0 ? RGB_REGEN : RGB_TEXT);
 
-    updateTorque(powertrain);
     updateTemperatures(powertrain);
 }
 
@@ -195,45 +183,11 @@ void RidePage::showPowertrainStale()
     throttleBar.clear();
     throttleText.showDashes();
     throttleText.setRgb(RGB_STALE);
-    torqueBar.clear();
-    if (torqueDemandMarker.isVisible())
-    {
-        torqueDemandMarker.invalidate();
-        torqueDemandMarker.setVisible(false);
-    }
-    torqueText.showDashes();
-    torqueText.setRgb(RGB_STALE);
     motorTempText.showDashes();
     motorTempText.setRgb(RGB_STALE);
     heatsinkTempText.showDashes();
     heatsinkTempText.setRgb(RGB_STALE);
     setShiftFrame(false);
-}
-
-void RidePage::updateTorque(const DashboardPowertrain_t& powertrain)
-{
-    torqueBar.setValue(powertrain.i32_actual_torque_mNm, RGB_ACCENT, RGB_REGEN);
-
-    const int16_t markerX = TORQUE_BAR_X + torqueBar.pixelFor(powertrain.i32_torque_demand_mNm) - 2;
-    if (markerX != torqueDemandMarker.getX() || !torqueDemandMarker.isVisible())
-    {
-        torqueDemandMarker.invalidate();
-        torqueDemandMarker.setX(markerX);
-        torqueDemandMarker.setVisible(true);
-        torqueDemandMarker.invalidate();
-    }
-
-    // Text "actual / demand Nm", whole newton-metres
-    const int32_t actual_Nm = powertrain.i32_actual_torque_mNm / 1000;
-    const int32_t demand_Nm = powertrain.i32_torque_demand_mNm / 1000;
-    const int32_t key = actual_Nm * 1000 + demand_Nm;
-    if (!torqueText.isShowing(key))
-    {
-        char text[24];
-        snprintf(text, sizeof(text), "%ld / %ld Nm", (long)actual_Nm, (long)demand_Nm);
-        torqueText.showText(key, text);
-    }
-    torqueText.setRgb(RGB_TEXT);
 }
 
 /** Hottest pack NTC, whole degC (its NTC number is on BATTERY and MAX). */

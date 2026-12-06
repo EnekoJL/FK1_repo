@@ -29,10 +29,6 @@
 #define DASH_BATT_TEMP_WARN_ABOVE_C       40   /* white <= 40, amber 41..54               */
 #define DASH_BATT_TEMP_RED_FROM_C         55   /* red >= 55                               */
 
-/* --- Motor torque: motor guide §3.1, 100 Nm peak --- */
-#define DASH_TORQUE_SCALE_MAX_mNm  100000
-#define DASH_TORQUE_SCALE_MIN_mNm  (-50000) /* regen side of the bar. ASSUMPTION        */
-
 /* --- Cell voltage: BAK INR2170-50D2 datasheet §4 (AMS_BmsConfig.h). Colours only:
  *     BMS_OK (PG10) trips at the 2025 limits 2.70 / 4.30 V (BMS_SAFETY_CELL_*).
  *     CHECK the cell of the 2025 pack (pending decision, README). --- */

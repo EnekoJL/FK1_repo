@@ -42,15 +42,16 @@ public:
     }
 
 private:
-    static const int16_t TRACK_RADIUS = 176;
-    static const int16_t TRACK_WIDTH = 24;
-    static const int16_t GLOW_WIDTH = 38;
-    static const int16_t ZONE_RADIUS = 196;
-    static const int16_t ZONE_WIDTH = 6;
-    static const int16_t TICK_INNER_RADIUS = 203;
-    static const int16_t MAJOR_TICK_OUTER_RADIUS = 215;
-    static const int16_t MINOR_TICK_OUTER_RADIUS = 210;
-    static const int16_t NUMERAL_RADIUS = 145;
+    /* 2026-12-06: whole dial x 250 / 215 (torque bar removed, user) */
+    static const int16_t TRACK_RADIUS = 205;
+    static const int16_t TRACK_WIDTH = 28;
+    static const int16_t GLOW_WIDTH = 44;
+    static const int16_t ZONE_RADIUS = 228;
+    static const int16_t ZONE_WIDTH = 7;
+    static const int16_t TICK_INNER_RADIUS = 236;
+    static const int16_t MAJOR_TICK_OUTER_RADIUS = 250;
+    static const int16_t MINOR_TICK_OUTER_RADIUS = 244;
+    static const int16_t NUMERAL_RADIUS = 169;
     static const int16_t SIZE = 2 * (MAJOR_TICK_OUTER_RADIUS + 4);
     static const int16_t START_ANGLE = -120;
     static const int16_t END_ANGLE = 120;

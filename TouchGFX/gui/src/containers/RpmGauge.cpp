@@ -85,8 +85,8 @@ void RpmGauge::setupTicks()
 
 void RpmGauge::setupNumerals()
 {
-    const int16_t boxWidth = 40;
-    const int16_t boxHeight = 30;
+    const int16_t boxWidth = 46;
+    const int16_t boxHeight = 35;
     const float center = SIZE / 2.0f;
     for (int i = 0; i < NUMERAL_COUNT; i++)
     {

@@ -126,7 +126,12 @@ after every change (state, learnings, next steps). Project overview:
   teal (2 rows); group colours and grid shared in `DashboardStyle`.
   Temperature colours (user, same day, whole °C as shown): battery
   ≤ 40 white / 41–54 amber / ≥ 55 red; motor ≤ 89 / 90–110 / ≥ 111;
-  inverter ≤ 60 / 61–79 / ≥ 80 (`DashboardLimits.hpp`, every page). Agent review (same day): CPU cost
+  inverter ≤ 60 / 61–79 / ≥ 80 (`DashboardLimits.hpp`, every page).
+  RIDE: torque bar removed (user: "solo quitar y agrandar"), dial x 1.16
+  (outer radius 250, centre 366 / 256), rpm 112 pt, speed 70 pt, dial
+  numerals 28 pt, throttle % moved above its bar. **Next (user, later):**
+  rider warnings for temperatures / errors on RIDE, and a light / dark
+  theme of the dashboard. Agent review (same day): CPU cost
   negligible (FILES page ~0.5 ms per update only while visible, now
   skipped with one `memcmp` when the list is unchanged; critical sections
   < 1 µs; boot scan ~5–25 ms per 100 files, logger thread only). Open,

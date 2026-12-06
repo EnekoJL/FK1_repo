@@ -26,7 +26,7 @@ copies here.
 | | |
 |---|---|
 | Builds | ARM image with `gcc/Makefile` and with **STM32CubeIDE (headless, Debug)**: 0 errors, 0 warnings. Simulator: 0 warnings |
-| Memory | RAM 44.2 %, internal flash 14.8 %, QSPI 49 KB (≤ 80 % budget, gcc build 2026-12-06) |
+| Memory | RAM 44.2 %, internal flash 14.8 %, QSPI 57 KB (≤ 80 % budget, gcc build 2026-12-06) |
 | Host tests | 453 Ceedling tests, all pass (2026-12-06) |
 | Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`) |
 | **On the board (2026-12-03)** | Works (user): BMS (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB mode, SD recording, dashboard, Aux button PG14 |

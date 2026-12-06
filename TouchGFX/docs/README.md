@@ -17,7 +17,7 @@ One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
 | Page | Content |
 |---|---|
 | Header (every page) | Pack voltage, big (`---` in red when BMS data is stale, D.7.2.4) · chips GPS / BMS / INV / FAULT / REC (+ SIM with invented data) · page dots · GPS time in **Spanish local time** (UTC + `DASH_LOCAL_UTC_OFFSET_h`, now 1 = winter; set 2 by hand in summer) |
-| 1. RIDE | Rev counter 0–7000 rpm (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle with regen zone · torque actual (bar) vs demand (white marker) · right column, top to bottom: **battery temp** (hottest pack NTC), **motor temp**, **inverter heatsink temp** (colours: table below), **12 V battery** (PB1, amber ≤ 10.0 V / red < 9.0 V, `---` when the ADC vehicle data is stale; added 2026-12-06). Power is on BATTERY and POWERTRAIN |
+| 1. RIDE | **Big** rev counter 0–7000 rpm (outer radius 250 px, centre x 366, rpm / speed digits 112 / 70 pt; torque bar removed 2026-12-06, torque is on POWERTRAIN) (zones normal / amber ≥ 4500 / red ≥ 6000, smoothed, red flashing frame ≥ 6000) · rpm digits · **GPS speed** (`---` without fix) · throttle (% on top, bar with regen zone below) · right column, top to bottom: **battery temp** (hottest pack NTC), **motor temp**, **inverter heatsink temp** (colours: table below), **12 V battery** (PB1, amber ≤ 10.0 V / red < 9.0 V, `---` when the ADC vehicle data is stale; added 2026-12-06). Power is on BATTERY and POWERTRAIN |
 | 2. BATTERY | Pack V, battery current and power (Sevcon), SOC `--` · cell min / max (cell number), mean, delta · 28 cell bars · **5 pack NTC tiles** (2025 BMS board) · **BMS OK (PG10)** OK / OPEN · cell temp max (NTC number) / min / mean · BMS fault flags · PEC errors |
 | 3. POWERTRAIN | CAN data from the Sevcon, one row per colour group, same colours and grid as MAX (2026-12-06): **motor** pink (throttle, torque demand / actual, motor RMS current) · **battery** blue (DC bus voltage, battery current, power) · **temperatures** violet (motor, inverter heatsink) · **dq control** teal, 2 rows (Id / Iq target and actual, Ud / Uq). Group colours: `DashboardStyle` `RGB_GROUP_*` |
 | 4. MAX | Extremes **since the dashboard was switched on** (for a quick look back in the box), 17 values in 5 rows, one colour per group (6 px stripe on the left + label colour; never green / amber / red, which are for the values): **battery** blue (pack V max / min, cell max / min with cell #, cell delta max, 12 V min) · **temperatures** violet (pack max with NTC #, motor, inverter) · **motor** pink (GPS speed, rpm, torque, power) · **currents** teal (battery I max, regen I max, largest \|Id\| and \|Iq\| with the sign kept). `---` = not seen yet; values in the same colours as the live ones. Reset = power-cycle |
@@ -146,7 +146,6 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 | RPM amber / red / scale | 4500 / 6000 / 7000 rpm | Motor guide §3.1 |
 | Motor temperature white / amber / red | ≤ 89 / 90–110 / ≥ 111 °C | User, 2026-12-06 (motor guide max 130 °C; Sevcon cutback from 110 °C, test plan) |
 | Inverter heatsink white / amber / red | ≤ 60 / 61–79 / ≥ 80 °C | User, 2026-12-06; 80 °C = Sevcon derating (team, 2026-11-28) |
-| Torque bar | −50 … 100 Nm | 100 Nm motor guide; −50 Nm **assumption** |
 | Cell red / amber | ≤ 2.50 or ≥ 4.25 V / < 3.0 or > 4.2 V | BAK 50D2 datasheet (**check the 2025 pack cell**) |
 | Battery (pack NTC) temperature white / amber / red | ≤ 40 / 41–54 / ≥ 55 °C | User, 2026-12-06 (BAK Tcm 45 / Tdm 60; BMS fault > 60 °C). Same on BATTERY and MAX |
 | (all temperatures) | compared in whole °C, the shown value rounded | colour always matches the digits |
@@ -157,7 +156,7 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 
 Only the visible page is updated; texts redraw only when the shown text or
 colour changes; the gauge arc invalidates only the changed slice; no images.
-Target image (2026-12-06): RAM 44.2 %, internal flash 14.8 %, QSPI 49 KB. **Frame rate not
+Target image (2026-12-06): RAM 44.2 %, internal flash 14.8 %, QSPI 57 KB. **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 
