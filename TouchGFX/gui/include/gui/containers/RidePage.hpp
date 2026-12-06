@@ -2,8 +2,8 @@
  * @file    RidePage.hpp
  * @brief   Main page: rev counter, rpm digits, GPS speed, throttle (with
  *          regen zone), actual vs demanded torque, right column battery
- *          temperature (hottest pack NTC), 12 V battery, motor and inverter
- *          heatsink temperature, and the red-zone shift light.
+ *          temperature (hottest pack NTC), motor and inverter heatsink
+ *          temperature, 12 V battery, and the red-zone shift light.
  */
 #ifndef RIDEPAGE_HPP
 #define RIDEPAGE_HPP
