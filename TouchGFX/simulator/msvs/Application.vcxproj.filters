@@ -190,6 +190,18 @@
     <Filter Include="Source Files\gui\containers">
       <UniqueIdentifier>CEBECC85-A298-74D8-EDC7-584725D1153C</UniqueIdentifier>
     </Filter>
+    <Filter Include="Header Files\gui\splash_screen">
+      <UniqueIdentifier>25777118-1FE4-DE38-532F-CB77874B6DD5</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\gui\splash_screen">
+      <UniqueIdentifier>2F241F3F-D970-2FBF-6231-D957BC37333D</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Header Files\generated\gui_generated\splash_screen">
+      <UniqueIdentifier>363CC7E3-C1E9-08B9-C66A-89B75FCEFF1F</UniqueIdentifier>
+    </Filter>
+    <Filter Include="Source Files\generated\gui_generated\splash_screen">
+      <UniqueIdentifier>D52BCEAA-3363-5A68-F0D6-68D901B83152</UniqueIdentifier>
+    </Filter>
   </ItemGroup>
   <ItemGroup>
     <ClCompile Include="$(TouchGFXReleasePath)\framework\source\platform\driver\touch\SDL2TouchController.cpp">
@@ -274,6 +286,18 @@
       <Filter>Source Files\gui\common</Filter>
     </ClCompile>
     <ClCompile Include="..\..\gui\src\common\DashboardStyle.cpp">
+      <Filter>Source Files\gui\common</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gui\src\splash_screen\SplashPresenter.cpp">
+      <Filter>Source Files\gui\splash_screen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gui\src\splash_screen\SplashView.cpp">
+      <Filter>Source Files\gui\splash_screen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\generated\gui_generated\src\splash_screen\SplashViewBase.cpp">
+      <Filter>Source Files\generated\gui_generated\splash_screen</Filter>
+    </ClCompile>
+    <ClCompile Include="..\..\gui\src\common\SplashTimeline.cpp">
       <Filter>Source Files\gui\common</Filter>
     </ClCompile>
   </ItemGroup>
@@ -776,6 +800,18 @@
       <Filter>Header Files\gui\containers</Filter>
     </ClInclude>
     <ClInclude Include="..\..\gui\include\gui\common\DashboardAlerts.hpp">
+      <Filter>Header Files\gui\common</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gui\include\gui\splash_screen\SplashPresenter.hpp">
+      <Filter>Header Files\gui\splash_screen</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gui\include\gui\splash_screen\SplashView.hpp">
+      <Filter>Header Files\gui\splash_screen</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\generated\gui_generated\include\gui_generated\splash_screen\SplashViewBase.hpp">
+      <Filter>Header Files\generated\gui_generated\splash_screen</Filter>
+    </ClInclude>
+    <ClInclude Include="..\..\gui\include\gui\common\SplashTimeline.hpp">
       <Filter>Header Files\gui\common</Filter>
     </ClInclude>
   </ItemGroup>

@@ -39,6 +39,10 @@
     <ClCompile Include="..\..\gui\src\containers\FilesPage.cpp" />
     <ClCompile Include="..\..\gui\src\common\DashboardAlerts.cpp" />
     <ClCompile Include="..\..\gui\src\common\DashboardStyle.cpp" />
+    <ClCompile Include="..\..\gui\src\splash_screen\SplashPresenter.cpp" />
+    <ClCompile Include="..\..\gui\src\splash_screen\SplashView.cpp" />
+    <ClCompile Include="..\..\generated\gui_generated\src\splash_screen\SplashViewBase.cpp" />
+    <ClCompile Include="..\..\gui\src\common\SplashTimeline.cpp" />
   </ItemGroup>
   <ItemGroup>
     <None Include="$(ApplicationRoot)\assets\texts\texts.xml" />
@@ -209,6 +213,10 @@
     <ClInclude Include="..\..\gui\include\gui\containers\StatsPage.hpp" />
     <ClInclude Include="..\..\gui\include\gui\containers\FilesPage.hpp" />
     <ClInclude Include="..\..\gui\include\gui\common\DashboardAlerts.hpp" />
+    <ClInclude Include="..\..\gui\include\gui\splash_screen\SplashPresenter.hpp" />
+    <ClInclude Include="..\..\gui\include\gui\splash_screen\SplashView.hpp" />
+    <ClInclude Include="..\..\generated\gui_generated\include\gui_generated\splash_screen\SplashViewBase.hpp" />
+    <ClInclude Include="..\..\gui\include\gui\common\SplashTimeline.hpp" />
   </ItemGroup>
   <ItemGroup>
     <ResourceCompile Include="$(ApplicationRoot)\generated\simulator\touchgfx.rc" />

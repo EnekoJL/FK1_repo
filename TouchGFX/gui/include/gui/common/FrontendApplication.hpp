@@ -18,7 +18,17 @@ public:
         model.tick();
         FrontendApplicationBase::handleTickEvent();
     }
+
+    /**
+     * Goes to the dashboard (end of the splash, theme change). Written here
+     * because Designer generates a goto only for the start screen (Splash)
+     * and for screens that a Designer interaction opens.
+     */
+    void gotoDashboardScreenNoTransition();
+
 private:
+    touchgfx::Callback<FrontendApplication> dashboardTransitionCallback;
+    void gotoDashboardScreenNoTransitionImpl();
 };
 
 #endif // FRONTENDAPPLICATION_HPP

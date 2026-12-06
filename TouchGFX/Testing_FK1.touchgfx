@@ -2,6 +2,24 @@
   "Application": {
     "Screens": [
       {
+        "Name": "Splash",
+        "Components": [
+          {
+            "Type": "Box",
+            "Name": "background",
+            "Width": 800,
+            "Height": 480,
+            "LockPosition": true,
+            "Color": {
+              "Red": 0,
+              "Green": 0,
+              "Blue": 0
+            }
+          }
+        ],
+        "Interactions": []
+      },
+      {
         "Name": "Dashboard",
         "Components": [
           {
@@ -27,7 +45,7 @@
       "Height": 800
     },
     "SelectedColorDepth": 16,
-    "StartupScreenName": "Dashboard",
+    "StartupScreenName": "Splash",
     "SelectedStartupLanguage": "GB",
     "TouchGfxPath": "../Middlewares/ST/touchgfx",
     "UIPath": ".",

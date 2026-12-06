@@ -12,7 +12,8 @@ stops the SD recording.
 
 ## Screens
 
-One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
+Two screens: **`Splash`** (boot animation, start screen, below) and
+**`Dashboard`** = fixed header + 5 pages in a `SwipeContainer`.
 
 | Page | Content |
 |---|---|
@@ -30,6 +31,47 @@ One screen (`Dashboard`) = fixed header + 5 pages in a `SwipeContainer`.
 | ![FILES](img/files_rec.png) | ![POWERTRAIN stale](img/powertrain_stale.png) | ![RIDE alert](img/ride_alert.png) | ![RIDE light](img/ride_light.png) |
 
 The BATTERY capture is from 2026-11-28 (header clock still in UTC there).
+
+### Boot animation (`Splash`)
+
+At power-on the team logo plays for **4.2 s**, then the dashboard opens on
+RIDE (user, 2026-12-06). It always plays in full: no skip, the Aux button is
+ignored, no pack voltage on it. Only the screen waits: data, BMS, CAN and SD
+logging run from power-on, and `Model::tick()` keeps reading the firmware, so
+the dashboard has data at once. The theme switch goes straight to the
+dashboard (no replay).
+
+![Boot animation](img/splash.gif)
+
+| Time | What moves |
+|---|---|
+| 0.0 s | Black |
+| 0.2 s | The **green contour** of the bike and the AMS letters is traced clockwise from 12 o'clock (green outline image uncovered by a shrinking black canvas pie) |
+| 1.3 s | The logo fills in white while the contour fades |
+| 1.8 s | `ARABA MOTORSPORT` slides up, a green line grows from the centre, then the firmware version `v0.3.0` (`FW_VERSION_STRING` of `Core/Inc/AMS_Version.h`) |
+| 3.8 s | Fade to black → dashboard at 4.2 s |
+
+Team colour (user, 2026-12-06): **Kawasaki green `#66CC33`**
+(`SplashView.hpp` `TEAM_GREEN`, same value in `make_logo_assets.py`); the
+logo stays white. A pink (racing fuchsia) glint was tried and removed (user:
+shorter, simpler).
+
+**Why code and not a GIF / video:** one 800 × 480 frame is 768 KB, so 6 s at
+30 fps would be ~138 MB (QSPI = 16 MB); the F469 has no hardware JPEG, so
+MJPEG video decodes at a few fps on the CPU. The animation moves 2 images
+(logo and green outline; 1.3 MB ARGB8888 in QSPI) and one canvas pie with
+integer easing, at 60 fps. Times are in frames (60 per second): a
+board slower than 60 fps would stretch it.
+
+* Images: `python3 TouchGFX/tools/make_logo_assets.py` builds
+  `assets/images/splash_*.png` from `logos/AMS Logo Blanco.png` (sizes it
+  prints must match `SplashView.hpp`); then generate.
+* Timeline and easing: `gui/*/common/SplashTimeline.*` (pure, host-tested).
+* Designer generates a `goto` only for the start screen, so
+  `FrontendApplication::gotoDashboardScreenNoTransition()` is hand-written.
+* **Open regulation point:** D.7.2.5 asks the voltage display to show the
+  pack voltage *always*; for these 4 s at power-on it does not (user choice).
+  Review before scrutineering.
 
 ### Chips in the header
 
@@ -123,9 +165,13 @@ Hand-written GUI code is in `gui/`, texts and fonts in `assets/`.
 | `gui/*/containers/RpmGauge.*` | Rev counter (canvas `Circle` + `Line`, no images) |
 | `gui/*/common/ValueText.*`, `Bar.*`, `DashboardFormat.*`, `DashboardStyle.*` | Widgets, presentation rules, palette and themes |
 | `gui/*/common/DashboardAlerts.*` | Rider alerts of the header banner (pure) |
-| `tools/gui_host_tests.sh`, `tools/host_tests/` | Host tests (PC g++) of `DashboardFormat`, `DashboardAlerts`, themes |
+| `gui/*/splash_screen/SplashView.*`, `SplashPresenter.*`, `gui/*/common/SplashTimeline.*` | Boot animation (start screen) and its timeline |
+| `gui/*/common/FrontendApplication.*` | `gotoDashboardScreenNoTransition()` (end of the splash, theme switch) |
+| `tools/make_logo_assets.py` | Splash images from the team logo (Pillow + numpy) |
+| `tools/gui_host_tests.sh`, `tools/host_tests/` | Host tests (PC g++) of `DashboardFormat`, `DashboardAlerts`, themes, `SplashTimeline` |
 
-`.touchgfx` holds only the screen `Dashboard` with a black background box;
+`.touchgfx` holds only the screens `Splash` (start) and `Dashboard`, each with
+a black background box;
 every widget is created in code (so the Designer canvas shows only black: use
 **Run Simulator**). Font: **Barlow Semi Condensed** (SIL OFL).
 
@@ -188,8 +234,10 @@ Colours only. What opens BMS_OK is in the firmware (`AMS_BmsConfig.h`).
 ## Performance (target 60 fps)
 
 Only the visible page is updated; texts redraw only when the shown text or
-colour changes; the gauge arc invalidates only the changed slice; no images.
-Target image (2026-12-06): RAM 44.5 %, internal flash 15.3 %, QSPI 57 KB. **Frame rate not
+colour changes; the gauge arc invalidates only the changed slice; no images
+on the dashboard (the splash has 2, in QSPI).
+Target image (2026-12-06, with the splash): RAM 44.3 %, internal flash 15.1 %,
+QSPI 1.3 MB (7.9 %). **Frame rate not
 measured on the board** (TBS GPIOs `RENDER_TIME` PA6 / `FRAME_RATE` PA1 with a
 scope).
 
