@@ -37,8 +37,14 @@
 #endif
 #define FW_BUILD_FLAGS  (FW_BUILD_FLAG_DEBUG_VALUE | FW_BUILD_FLAG_SIM_VALUE)
 
-_Static_assert(FW_VERSION_MAJOR <= 255u, "FW_VERSION_MAJOR travels as uint8");
-_Static_assert(FW_VERSION_MINOR <= 255u, "FW_VERSION_MINOR travels as uint8");
-_Static_assert(FW_VERSION_PATCH <= 255u, "FW_VERSION_PATCH travels as uint8");
+/* C and C++: the TouchGFX GUI includes this header for the splash version. */
+#ifdef __cplusplus
+#define AMS_VERSION_STATIC_ASSERT static_assert
+#else
+#define AMS_VERSION_STATIC_ASSERT _Static_assert
+#endif
+AMS_VERSION_STATIC_ASSERT(FW_VERSION_MAJOR <= 255u, "FW_VERSION_MAJOR travels as uint8");
+AMS_VERSION_STATIC_ASSERT(FW_VERSION_MINOR <= 255u, "FW_VERSION_MINOR travels as uint8");
+AMS_VERSION_STATIC_ASSERT(FW_VERSION_PATCH <= 255u, "FW_VERSION_PATCH travels as uint8");
 
 #endif /* AMS_VERSION_H_ */

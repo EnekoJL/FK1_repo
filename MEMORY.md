@@ -152,6 +152,20 @@ after every change (state, learnings, next steps). Project overview:
   ARM 0 warnings, RAM 44.2 %, flash 14.8 %. **Not on the board yet**: check
   the list after a recording, durations of new files, PC-copied files only
   appear after a power cycle.
+* **Boot animation (2026-12-06, branch `feat/splash-animation`, user
+  decisions):** new start screen `Splash`, 6.2 s, always played in full (no
+  skip, Aux ignored, no pack voltage on it), then the dashboard on RIDE.
+  Style "wheels + reveal": cyan rings draw both wheels, the white logo is
+  revealed left → right behind a cyan light edge, cyan glint, `ARABA
+  MOTORSPORT` + cyan line + `FK1 · v<FW_VERSION_STRING>`, fade to black.
+  Procedural (4 ARGB8888 images in QSPI made by `TouchGFX/tools/make_logo_assets.py`
+  from `logos/AMS Logo Blanco.png`, canvas rings, pure `SplashTimeline`
+  with integer easing): a GIF / video does not fit (138 MB for 6 s at
+  30 fps; no hardware JPEG). Preview `TouchGFX/docs/img/splash.gif` from
+  simulator captures. `AMS_Version.h` now C++-safe (static asserts) and the
+  simulator includes `../Core/Inc`. 116 GUI host checks, 453 Ceedling tests,
+  simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 1.5 MB
+  (9.2 %). **Not on the board yet** (smoothness at 60 fps, total time).
 * **Verified on the board 2026-12-03 (user: "funciona bien"):** BMS
   (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB
   mode (recovery), SD recording, the whole dashboard and the Aux button PG14.
@@ -296,6 +310,19 @@ after every change (state, learnings, next steps). Project overview:
     HAL tick TIM6 is already priority 4 > OTG_FS 5 (AMS had to raise TIM7).
     LEDs LD1–4 added to the IO table (active LOW). `.ioc` edited by hand
     (USB_OTG_FS Device_Only, USB_DEVICE MSC, PA9–12, PB2 LOW, NVIC 5).
+20. TouchGFX Designer generates `goto<Screen>ScreenNoTransition()` only for
+    the start screen and for screens a Designer interaction opens: making
+    `Splash` the start screen removed `gotoDashboardScreenNoTransition()`
+    from `FrontendApplicationBase` (theme switch broke). Written by hand in
+    `FrontendApplication` (`makeTransition<DashboardView, ...>`). `generated/`
+    is gitignored, so a fresh checkout needs `tgfx generate` before building.
+21. `AMS_GitHub/tools/memory_budget/memory_budget.py elf` counted every
+    initialised section outside FLASH as a FLASH load image, also the
+    read-only QSPI images (splash: FLASH 88.9 % instead of 15.1 %). Fixed in
+    AMS_GitHub `a79a15e` (dev). Older FK1 flash figures here were slightly
+    high for the same reason (QSPI 57 KB counted twice).
+22. `_Static_assert` is C only: `AMS_Version.h` broke the C++ GUI. It now
+    picks `static_assert` under `__cplusplus`.
 
 ## 5. Next steps / open decisions
 
@@ -344,5 +371,11 @@ Next steps (in order):
 9. Later: a web viewer for the FK1 CSVs (AMS Telemetry Studio reads only its
    own CSV names; FK1_Telemetry writes gps / adc / bms / inverter / ivt).
 10. Before any CubeMX regeneration: install X-CUBE-TOUCHGFX 4.27.0 (section 3).
+11. Boot animation (`feat/splash-animation`): user checks the GIF / board,
+    tuning, then merge into `main` with the user's OK. **Open regulation
+    point:** D.7.2.5 says the voltage display shows the pack voltage
+    *always*; during the 6.2 s splash at power-on it does not (user chose
+    "always complete"). Review before scrutineering (option: pack voltage
+    footer on the splash).
 
 See also "Pending decisions" in [`README.md`](README.md).

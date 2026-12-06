@@ -465,6 +465,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/common/FrontendApplication.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/gui/SplashTimeline.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/common/SplashTimeline.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/gui/ValueText.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/common/ValueText.cpp</locationURI>
@@ -535,6 +540,16 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/model/PeakTracker.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/gui/SplashPresenter.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/splash_screen/SplashPresenter.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/gui/SplashView.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/gui/src/splash_screen/SplashView.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/generated/ApplicationFontProvider.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/ApplicationFontProvider.cpp</locationURI>
@@ -565,6 +580,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Font_BarlowSemiCondensed_Medium_20_4bpp_0.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/generated/Font_BarlowSemiCondensed_Medium_22_4bpp_0.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Font_BarlowSemiCondensed_Medium_22_4bpp_0.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/generated/Font_BarlowSemiCondensed_Medium_28_4bpp_0.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Font_BarlowSemiCondensed_Medium_28_4bpp_0.cpp</locationURI>
@@ -588,6 +608,11 @@
 			<name>Application/User/generated/Font_BarlowSemiCondensed_SemiBold_34_4bpp_0.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Font_BarlowSemiCondensed_SemiBold_34_4bpp_0.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/Font_BarlowSemiCondensed_SemiBold_36_4bpp_0.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Font_BarlowSemiCondensed_SemiBold_36_4bpp_0.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/generated/Font_BarlowSemiCondensed_SemiBold_50_4bpp_0.cpp</name>
@@ -615,6 +640,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Kerning_BarlowSemiCondensed_Medium_20_4bpp.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/generated/Kerning_BarlowSemiCondensed_Medium_22_4bpp.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Kerning_BarlowSemiCondensed_Medium_22_4bpp.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/generated/Kerning_BarlowSemiCondensed_Medium_28_4bpp.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Kerning_BarlowSemiCondensed_Medium_28_4bpp.cpp</locationURI>
@@ -640,6 +670,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Kerning_BarlowSemiCondensed_SemiBold_34_4bpp.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/generated/Kerning_BarlowSemiCondensed_SemiBold_36_4bpp.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Kerning_BarlowSemiCondensed_SemiBold_36_4bpp.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/generated/Kerning_BarlowSemiCondensed_SemiBold_50_4bpp.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Kerning_BarlowSemiCondensed_SemiBold_50_4bpp.cpp</locationURI>
@@ -658,6 +693,11 @@
 			<name>Application/User/generated/Table_BarlowSemiCondensed_Medium_20_4bpp.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Table_BarlowSemiCondensed_Medium_20_4bpp.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/Table_BarlowSemiCondensed_Medium_22_4bpp.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Table_BarlowSemiCondensed_Medium_22_4bpp.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/generated/Table_BarlowSemiCondensed_Medium_28_4bpp.cpp</name>
@@ -683,6 +723,11 @@
 			<name>Application/User/generated/Table_BarlowSemiCondensed_SemiBold_34_4bpp.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Table_BarlowSemiCondensed_SemiBold_34_4bpp.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/Table_BarlowSemiCondensed_SemiBold_36_4bpp.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/fonts/src/Table_BarlowSemiCondensed_SemiBold_36_4bpp.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/generated/Table_BarlowSemiCondensed_SemiBold_50_4bpp.cpp</name>
@@ -720,6 +765,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/gui_generated/src/dashboard_screen/DashboardViewBase.cpp</locationURI>
 		</link>
 		<link>
+			<name>Application/User/generated/SplashViewBase.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/gui_generated/src/splash_screen/SplashViewBase.cpp</locationURI>
+		</link>
+		<link>
 			<name>Application/User/generated/BitmapDatabase.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/BitmapDatabase.cpp</locationURI>
@@ -728,6 +778,26 @@
 			<name>Application/User/generated/SVGDatabase.cpp</name>
 			<type>1</type>
 			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/SVGDatabase.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/image_splash_edge.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_splash_edge.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/image_splash_glint.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_splash_glint.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/image_splash_logo.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_splash_logo.cpp</locationURI>
+		</link>
+		<link>
+			<name>Application/User/generated/image_splash_mask.cpp</name>
+			<type>1</type>
+			<locationURI>PARENT-1-PROJECT_LOC/TouchGFX/generated/images/src/image_splash_mask.cpp</locationURI>
 		</link>
 		<link>
 			<name>Application/User/generated/LanguageGb.cpp</name>

@@ -1,11 +1,12 @@
 /**
  * Host tests of the pure GUI helpers (no TouchGFX, no board):
- * DashboardFormat, DashboardAlerts, DashboardStyle themes.
+ * DashboardFormat, DashboardAlerts, DashboardStyle themes, SplashTimeline.
  * Run: TouchGFX/tools/gui_host_tests.sh
  */
 #include <gui/common/DashboardAlerts.hpp>
 #include <gui/common/DashboardFormat.hpp>
 #include <gui/common/DashboardStyle.hpp>
+#include <gui/common/SplashTimeline.hpp>
 #include <gui/model/DashboardLimits.hpp>
 #include <stdio.h>
 #include <string.h>
@@ -194,12 +195,67 @@ static void test_themes()
     CHECK(themed(RGB_BACKGROUND) == 0x000000u);
 }
 
+static void test_splash_timeline()
+{
+    using namespace SplashTimeline;
+    const Span span = {10, 20};
+    CHECK(progress(0, span) == 0);
+    CHECK(progress(10, span) == 0);
+    CHECK(progress(15, span) == 500);
+    CHECK(progress(19, span) == 900);
+    CHECK(progress(20, span) == 1000);
+    CHECK(progress(500, span) == 1000);
+    const Span empty = {30, 30};   /* degenerate: a step at 30 */
+    CHECK(progress(29, empty) == 0);
+    CHECK(progress(30, empty) == 1000);
+
+    CHECK(easeOutCubic(0) == 0);
+    CHECK(easeOutCubic(1000) == 1000);
+    CHECK(easeOutCubic(500) == 875);
+    CHECK(easeOutCubic(2000) == 1000);   /* clamped */
+    CHECK(easeInOutCubic(0) == 0);
+    CHECK(easeInOutCubic(250) == 62);
+    CHECK(easeInOutCubic(500) == 500);
+    CHECK(easeInOutCubic(750) == 938);   /* 1000 - 62 */
+    CHECK(easeInOutCubic(1000) == 1000);
+    CHECK(easeInOutCubic(5000) == 1000);  /* clamped */
+    uint16_t last = 0;
+    bool monotonic = true;
+    for (uint16_t p = 0; p <= 1000; p++)
+    {
+        const uint16_t a = easeInOutCubic(p);
+        const uint16_t b = easeOutCubic(p);
+        monotonic = monotonic && (a >= last) && (a <= 1000) && (b <= 1000);
+        last = a;
+    }
+    CHECK(monotonic);
+
+    CHECK(lerp(0, 360, 0) == 0);
+    CHECK(lerp(0, 360, 500) == 180);
+    CHECK(lerp(0, 360, 1000) == 360);
+    CHECK(lerp(-160, 520, 500) == 180);
+    CHECK(lerp(369, 351, 1000) == 351);   /* title slides up */
+    CHECK(lerp(0, 255, 1200) == 255);     /* clamped */
+
+    /* Order of the story and the hand-over at 6.2 s. */
+    CHECK(WHEELS.endTick == REVEAL.startTick);
+    CHECK(REVEAL.endTick == GLINT.startTick);
+    CHECK(ARCS_FADE.endTick <= REVEAL.endTick);
+    CHECK(GLINT.endTick == TITLE.startTick);
+    CHECK(SUBTITLE.endTick < FADE_OUT.startTick);
+    CHECK(FADE_OUT.endTick == END_TICK);
+    CHECK(END_TICK == (TICKS_PER_SECOND * 62) / 10);
+    CHECK(!isFinished(END_TICK - 1));
+    CHECK(isFinished(END_TICK));
+}
+
 int main()
 {
     test_format();
     test_colours();
     test_alerts();
     test_themes();
+    test_splash_timeline();
     printf("%d checks, %d failures\n", s_checks, s_failures);
     return (s_failures == 0) ? 0 : 1;
 }

@@ -240,6 +240,14 @@
         <Translation Language="GB">12 V MIN</Translation>
       </Text>
     </TextGroup>
+    <TextGroup Id="Splash">
+      <Text Id="SPLASH_TITLE" Alignment="Center" TypographyId="SplashTitle">
+        <Translation Language="GB">A R A B A   M O T O R S P O R T</Translation>
+      </Text>
+      <Text Id="SPLASH_SUBTITLE" Alignment="Center" TypographyId="SplashSub">
+        <Translation Language="GB">FK1  ·  v&lt;&gt;</Translation>
+      </Text>
+    </TextGroup>
   </Texts>
   <Typographies>
     <Typography Id="Default" Font="verdana.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
@@ -251,5 +259,7 @@
     <Typography Id="Dial" Font="BarlowSemiCondensed-Medium.ttf" Size="28" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789" />
     <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="Chip" Font="BarlowSemiCondensed-SemiBold.ttf" Size="18" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="SplashTitle" Font="BarlowSemiCondensed-SemiBold.ttf" Size="36" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="SplashSub" Font="BarlowSemiCondensed-Medium.ttf" Size="22" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789." />
   </Typographies>
 </TextDatabase>
