@@ -264,4 +264,39 @@ uint32_t rgbFor12v(int32_t battery_12v_mV)
     }
     return DashboardStyle::RGB_TEXT;
 }
+uint32_t rgbForCellBar(int32_t cell_mV, bool isHighest, bool isLowest)
+{
+    const uint32_t threshold = rgbForCellVoltage(cell_mV);
+    if (threshold != DashboardStyle::RGB_ACCENT || isHighest == isLowest)
+    {
+        return threshold;
+    }
+    return isHighest ? DashboardStyle::RGB_OK : DashboardStyle::RGB_DANGER;
+}
+
+TempExtremes_t tempExtremes(const int16_t* temps_cC, uint8_t count)
+{
+    TempExtremes_t result = {0, 0, 0, 0};
+    for (uint8_t i = 0; i < count; i++)
+    {
+        if (!isTempValid(temps_cC[i]))
+        {
+            continue;
+        }
+        if (result.validCount == 0 || temps_cC[i] > temps_cC[result.hottest])
+        {
+            result.hottest = i;
+        }
+        if (result.validCount == 0 || temps_cC[i] < temps_cC[result.coldest])
+        {
+            result.coldest = i;
+        }
+        result.validCount++;
+    }
+    if (result.validCount >= 2)
+    {
+        result.spread_cC = temps_cC[result.hottest] - temps_cC[result.coldest];
+    }
+    return result;
+}
 } // namespace DashboardFormat

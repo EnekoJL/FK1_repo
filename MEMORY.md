@@ -4,7 +4,7 @@ Project memory for agents and people. Read it before working here; update it
 after every change (state, learnings, next steps). Project overview:
 [`README.md`](README.md).
 
-## 1. Current state (2026-12-06)
+## 1. Current state (2026-12-07)
 
 * **What:** one STM32F469I-DISCO image for the test ride at Circuito FK1 =
   dashboard of `Test_Lunes` + AMS_GitHub firmware subset (CAN, GPS, SD
@@ -175,6 +175,16 @@ after every change (state, learnings, next steps). Project overview:
   simulator includes `../Core/Inc`. 116 GUI host checks, 453 Ceedling tests,
   simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 1.3 MB
   (7.9 %). **Not on the board yet** (smoothness at 60 fps, total time).
+* **BATTERY page reworked (2026-12-07, user):** pack V, cell mean / max /
+  min (cell # in the label) / spread; 28 bars with the highest cell green and
+  the lowest red (voltage thresholds win); 5 NTC tiles in the bigger Value
+  font, hottest framed red, coldest framed blue (new theme role `RGB_COLD`),
+  ΔT tile; BMS OK (PG10). Removed (user): current, power, SOC, "(2.50 -
+  4.25 V)", thermal max / min / avg, FAULTS, PEC (their texts deleted from
+  `texts.xml`). Pure helpers `rgbForCellBar` / `tempExtremes` + 20 host
+  checks (136). Simulator, gcc target and CubeIDE builds 0 warnings;
+  **not on the board yet**. Open: a red bar means "lowest cell" in normal
+  range and "danger" out of range (user's choice of colours).
 * **Ride screen proposals rejected (2026-12-06):** four alternative rider
   screens (P1 race shift-light bar + giant speed, P2 wide rpm sweep + ring
   gauges, P3 energy / pack-voltage first, P4 twin dials) were built on
@@ -348,6 +358,12 @@ after every change (state, learnings, next steps). Project overview:
     fine (hit with the ride proposals, 2026-12-06). Check new `.cpp` files
     with the CubeIDE headless build too. After deleting screens, run
     `tgfx generate` again (`generated/` is gitignored and keeps the old ones).
+24. **Fixed widget arrays have no bounds check** (2026-12-07): BatteryPage
+    `labels[LABEL_COUNT]` was 6 but `addLabel` was called 7 times → the
+    simulator built fine and died with `0xC0000005` when the dashboard was
+    created (after the splash); `capture_simulator.ps1` then only says
+    "no framebuffer shot" / `PostMessage ... IntPtr` null. Count the
+    `addLabel` calls when changing a page.
 
 ## 5. Next steps / open decisions
 

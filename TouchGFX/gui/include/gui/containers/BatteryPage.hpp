@@ -1,8 +1,9 @@
 /**
  * @file    BatteryPage.hpp
- * @brief   Battery page: pack voltage / current / power / SOC, cell min / max /
- *          mean / delta, 28 cell bars, 5 pack NTC tiles (2025 BMS board),
- *          BMS_OK safety output (PG10), thermal stats, BMS faults and PEC errors.
+ * @brief   Battery page (layout of 2026-12-07): pack voltage, cell mean / max /
+ *          min (with cell number) / spread, 28 cell bars (highest green, lowest
+ *          red), 5 pack NTC tiles (2025 BMS board; hottest framed red, coldest
+ *          blue) + their spread ΔT, BMS_OK safety output (PG10).
  */
 #ifndef BATTERYPAGE_HPP
 #define BATTERYPAGE_HPP
@@ -23,41 +24,39 @@ public:
     void update(const DashboardData_t& data);
 
 private:
-    static const int LABEL_COUNT = 16;
+    static const int LABEL_COUNT = 7;
 
     touchgfx::TextArea labels[LABEL_COUNT];
     int labelCount;
 
     ValueText packVoltageText;
-    ValueText currentText;
-    ValueText powerText;
-    ValueText socText;
-
-    ValueText cellMinText;
-    ValueText cellMaxText;
     ValueText cellAvgText;
+    ValueText cellMaxLabel;   /* "CELL MAX  #n", in the colour of that cell's bar */
+    ValueText cellMaxText;
+    ValueText cellMinLabel;
+    ValueText cellMinText;
     ValueText cellDeltaText;
 
     Bar cellBars[DASHBOARD_CELL_COUNT];
+
+    touchgfx::Box ntcFrames[DASHBOARD_PACK_NTC_COUNT];   /* red = hottest, blue = coldest */
     touchgfx::Box ntcTiles[DASHBOARD_PACK_NTC_COUNT];
     ValueText ntcTexts[DASHBOARD_PACK_NTC_COUNT];
+    uint32_t ntcFrameRgb[DASHBOARD_PACK_NTC_COUNT];
+    touchgfx::Box deltaTTile;
+    ValueText deltaTText;
 
     ValueText safetyText;
-    ValueText tempMaxText;
-    ValueText tempMinText;
-    ValueText tempAvgText;
-    ValueText faultsText;
-    ValueText pecText;
 
     void addLabel(touchgfx::TypedTextId textId, int16_t x, int16_t y, int16_t width);
+    void setupStats();
     void setupCells();
     void setupNtcs();
     void updatePack(const DashboardData_t& data);
     void updateCellStats(const DashboardBms_t& bms);
     void updateCellBars(const DashboardBms_t& bms);
     void updateNtcs(const DashboardBms_t& bms);
-    void updateThermal(const DashboardData_t& data);
-    void updateFaults(const DashboardBms_t& bms);
+    void setNtcFrame(uint32_t index, uint32_t rgb);
     void updateSafety(const DashboardSystem_t& system);
     void showBmsStale();
 };

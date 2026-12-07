@@ -10,50 +10,76 @@ using namespace DashboardStyle;
 
 namespace
 {
-/* Row 1: pack figures (labels y 6, values y 28) */
-const int16_t COLUMN_WIDTH = 200;
-/* Row 2: cell statistics (labels y 78, values y 100) */
-/* Row 3: cell bars */
+/* Row 1: pack and cell statistics (labels y 6, values y 28) */
+const int16_t STATS_LABEL_Y = 6;
+const int16_t STATS_VALUE_Y = 28;
+const int16_t STATS_VALUE_HEIGHT = 42;
+const int16_t PACK_X = MARGIN;
+const int16_t PACK_WIDTH = 170;
+const int16_t AVG_X = PACK_X + PACK_WIDTH;
+const int16_t MAX_X = AVG_X + 160;
+const int16_t MIN_X = MAX_X + 160;
+const int16_t DELTA_X = MIN_X + 160;
+const int16_t STAT_WIDTH = 150;
+/* Row 2: cell bars */
+const int16_t CELLS_LABEL_Y = 80;
 const int16_t CELL_BAR_X = 22;
-const int16_t CELL_BAR_Y = 166;
+const int16_t CELL_BAR_Y = 106;
 const int16_t CELL_BAR_STEP = 27;
 const int16_t CELL_BAR_WIDTH = 22;
-const int16_t CELL_BAR_HEIGHT = 116;
+const int16_t CELL_BAR_HEIGHT = 180;
 const int32_t CELL_BAR_MIN_STUB_mV = 60;  // a cell at or below the floor still shows a stub
-/* Row 4: pack NTC tiles */
+/* Row 3: pack NTC tiles + ΔT tile */
+const int16_t NTC_LABEL_Y = 296;
 const int16_t NTC_TILE_X = 20;
-const int16_t NTC_TILE_Y = 314;
-const int16_t NTC_TILE_STEP = 152;
-const int16_t NTC_TILE_WIDTH = 140;
-const int16_t NTC_TILE_HEIGHT = 38;
-/* Row 5: thermal and BMS health (labels y 358, values y 380) */
-const int16_t ROW5_LABEL_Y = 358;
-const int16_t ROW5_VALUE_Y = 380;
+const int16_t NTC_TILE_Y = 324;
+const int16_t NTC_TILE_STEP = 128;
+const int16_t NTC_TILE_WIDTH = 116;
+const int16_t NTC_TILE_HEIGHT = 52;
+const int16_t NTC_FRAME = 3;              // px of the hottest / coldest frame
+const int16_t NTC_TEXT_DY = 5;
+const int16_t DELTA_T_X = NTC_TILE_X + 5 * NTC_TILE_STEP;
+const int16_t DELTA_T_WIDTH = 780 - DELTA_T_X;
+/* Row 4: BMS_OK */
+const int16_t SAFETY_LABEL_Y = 390;
+const int16_t SAFETY_VALUE_X = 150;
+const int16_t SAFETY_VALUE_Y = 383;
 const int32_t SAFETY_OK_KEY = 1;
 const int32_t SAFETY_TRIP_KEY = 0;
-
-void showTemp(ValueText& text, int32_t temp_cC)
-{
-    if (!DashboardFormat::isTempValid(temp_cC))
-    {
-        text.showDashes();
-        text.setRgb(RGB_STALE);
-        return;
-    }
-    text.showNumber(temp_cC, 100, 0, " °C");
-    text.setRgb(DashboardFormat::rgbForCellTemp(temp_cC));
-}
 
 void showDashes(ValueText& text)
 {
     text.showDashes();
     text.setRgb(RGB_STALE);
 }
+
+/* "CELL MAX  #n" label: cell number (1-based) and the colour of its bar */
+void showCellLabel(ValueText& label, uint8_t cellId, uint32_t rgb)
+{
+    const int32_t key = cellId + 1;
+    if (!label.isShowing(key))
+    {
+        char text[4];
+        snprintf(text, sizeof(text), "%u", cellId + 1u);
+        label.showText(key, text);
+    }
+    label.setRgb(rgb);
+}
+
+void showCellVoltage(ValueText& text, int32_t cell_mV)
+{
+    text.showNumber(cell_mV, 1000, 3, " V");
+    text.setRgb(DashboardFormat::rgbForCellVoltage(cell_mV));
+}
 } // namespace
 
 BatteryPage::BatteryPage()
     : labelCount(0)
 {
+    for (uint32_t i = 0; i < DASHBOARD_PACK_NTC_COUNT; i++)
+    {
+        ntcFrameRgb[i] = RGB_BACKGROUND;
+    }
 }
 
 void BatteryPage::addLabel(TypedTextId textId, int16_t x, int16_t y, int16_t width)
@@ -69,60 +95,41 @@ void BatteryPage::setup()
 {
     setPosition(0, 0, SCREEN_WIDTH, PAGE_HEIGHT);
 
-    addLabel(T_LBL_PACK, MARGIN, 6, COLUMN_WIDTH);
-    addLabel(T_LBL_CURRENT, MARGIN + COLUMN_WIDTH, 6, COLUMN_WIDTH);
-    addLabel(T_LBL_POWER, MARGIN + 2 * COLUMN_WIDTH, 6, COLUMN_WIDTH);
-    addLabel(T_LBL_SOC, MARGIN + 3 * COLUMN_WIDTH, 6, COLUMN_WIDTH);
-    packVoltageText.setup(TypedText(T_WC_VALUE_L), MARGIN, 28, COLUMN_WIDTH - 10, 42, RGB_TEXT);
-    currentText.setup(TypedText(T_WC_VALUE_L), MARGIN + COLUMN_WIDTH, 28, COLUMN_WIDTH - 10, 42, RGB_TEXT);
-    powerText.setup(TypedText(T_WC_VALUE_L), MARGIN + 2 * COLUMN_WIDTH, 28, COLUMN_WIDTH - 10, 42, RGB_TEXT);
-    socText.setup(TypedText(T_WC_VALUE_L), MARGIN + 3 * COLUMN_WIDTH, 28, COLUMN_WIDTH - 10, 42, RGB_STALE);
-    add(packVoltageText);
-    add(currentText);
-    add(powerText);
-    add(socText);
-    socText.showText(0, "--");  // SOC is still a placeholder in the firmware
-
-    addLabel(T_LBL_CELL_MIN, MARGIN, 78, COLUMN_WIDTH);
-    addLabel(T_LBL_CELL_MAX, MARGIN + COLUMN_WIDTH, 78, COLUMN_WIDTH);
-    addLabel(T_LBL_CELL_AVG, MARGIN + 2 * COLUMN_WIDTH, 78, COLUMN_WIDTH);
-    addLabel(T_LBL_CELL_DELTA, MARGIN + 3 * COLUMN_WIDTH, 78, COLUMN_WIDTH);
-    cellMinText.setup(TypedText(T_WC_SMALL_L), MARGIN, 100, COLUMN_WIDTH - 10, 34, RGB_TEXT);
-    cellMaxText.setup(TypedText(T_WC_SMALL_L), MARGIN + COLUMN_WIDTH, 100, COLUMN_WIDTH - 10, 34, RGB_TEXT);
-    cellAvgText.setup(TypedText(T_WC_SMALL_L), MARGIN + 2 * COLUMN_WIDTH, 100, COLUMN_WIDTH - 10, 34, RGB_TEXT);
-    cellDeltaText.setup(TypedText(T_WC_SMALL_L), MARGIN + 3 * COLUMN_WIDTH, 100, COLUMN_WIDTH - 10, 34, RGB_TEXT);
-    add(cellMinText);
-    add(cellMaxText);
-    add(cellAvgText);
-    add(cellDeltaText);
-
-    addLabel(T_LBL_CELLS, CELL_BAR_X, 138, 400);
+    setupStats();
+    addLabel(T_LBL_CELLS, CELL_BAR_X, CELLS_LABEL_Y, 300);
     setupCells();
-    addLabel(T_LBL_PACK_NTC, NTC_TILE_X, 288, 300);
+    addLabel(T_LBL_PACK_NTC, NTC_TILE_X, NTC_LABEL_Y, 300);
+    addLabel(T_LBL_DELTA_T, DELTA_T_X, NTC_LABEL_Y, DELTA_T_WIDTH);
     setupNtcs();
 
-    addLabel(T_LBL_SAFETY, MARGIN, ROW5_LABEL_Y, 150);
-    addLabel(T_LBL_TEMP_MAX, 176, ROW5_LABEL_Y, 150);
-    addLabel(T_LBL_TEMP_MIN, 336, ROW5_LABEL_Y, 100);
-    addLabel(T_LBL_TEMP_AVG, 446, ROW5_LABEL_Y, 100);
-    addLabel(T_LBL_FAULTS, 556, ROW5_LABEL_Y, 120);
-    addLabel(T_LBL_PEC, 686, ROW5_LABEL_Y, 98);
-    safetyText.setup(TypedText(T_WC_SMALL_L), MARGIN, ROW5_VALUE_Y, 150, 34, RGB_DANGER);
-    tempMaxText.setup(TypedText(T_WC_SMALL_L), 176, ROW5_VALUE_Y, 154, 34, RGB_TEXT);
-    tempMinText.setup(TypedText(T_WC_SMALL_L), 336, ROW5_VALUE_Y, 104, 34, RGB_TEXT);
-    tempAvgText.setup(TypedText(T_WC_SMALL_L), 446, ROW5_VALUE_Y, 104, 34, RGB_TEXT);
-    faultsText.setup(TypedText(T_WC_SMALL_L), 556, ROW5_VALUE_Y, 124, 34, RGB_TEXT);
-    pecText.setup(TypedText(T_WC_SMALL_L), 686, ROW5_VALUE_Y, 98, 34, RGB_TEXT);
+    addLabel(T_LBL_SAFETY, MARGIN, SAFETY_LABEL_Y, SAFETY_VALUE_X - MARGIN);
+    safetyText.setup(TypedText(T_WC_SMALL_L), SAFETY_VALUE_X, SAFETY_VALUE_Y, 150, 33, RGB_DANGER);
     add(safetyText);
-    add(tempMaxText);
-    add(tempMinText);
-    add(tempAvgText);
-    add(faultsText);
-    add(pecText);
 
     showBmsStale();
-    showDashes(currentText);
-    showDashes(powerText);
+}
+
+void BatteryPage::setupStats()
+{
+    addLabel(T_LBL_PACK, PACK_X, STATS_LABEL_Y, PACK_WIDTH);
+    addLabel(T_LBL_CELL_AVG, AVG_X, STATS_LABEL_Y, STAT_WIDTH);
+    cellMaxLabel.setup(TypedText(T_WC_CELL_MAX), MAX_X, STATS_LABEL_Y, STAT_WIDTH, 26, RGB_LABEL);
+    cellMinLabel.setup(TypedText(T_WC_CELL_MIN), MIN_X, STATS_LABEL_Y, STAT_WIDTH, 26, RGB_LABEL);
+    addLabel(T_LBL_CELL_DELTA, DELTA_X, STATS_LABEL_Y, STAT_WIDTH);
+    add(cellMaxLabel);
+    add(cellMinLabel);
+
+    packVoltageText.setup(TypedText(T_WC_VALUE_L), PACK_X, STATS_VALUE_Y, PACK_WIDTH - 10, STATS_VALUE_HEIGHT,
+                          RGB_TEXT);
+    cellAvgText.setup(TypedText(T_WC_VALUE_L), AVG_X, STATS_VALUE_Y, STAT_WIDTH, STATS_VALUE_HEIGHT, RGB_TEXT);
+    cellMaxText.setup(TypedText(T_WC_VALUE_L), MAX_X, STATS_VALUE_Y, STAT_WIDTH, STATS_VALUE_HEIGHT, RGB_TEXT);
+    cellMinText.setup(TypedText(T_WC_VALUE_L), MIN_X, STATS_VALUE_Y, STAT_WIDTH, STATS_VALUE_HEIGHT, RGB_TEXT);
+    cellDeltaText.setup(TypedText(T_WC_VALUE_L), DELTA_X, STATS_VALUE_Y, STAT_WIDTH, STATS_VALUE_HEIGHT, RGB_TEXT);
+    add(packVoltageText);
+    add(cellAvgText);
+    add(cellMaxText);
+    add(cellMinText);
+    add(cellDeltaText);
 }
 
 void BatteryPage::setupCells()
@@ -140,12 +147,23 @@ void BatteryPage::setupNtcs()
     for (uint32_t i = 0; i < DASHBOARD_PACK_NTC_COUNT; i++)
     {
         const int16_t x = NTC_TILE_X + i * NTC_TILE_STEP;
+        ntcFrames[i].setPosition(x - NTC_FRAME, NTC_TILE_Y - NTC_FRAME, NTC_TILE_WIDTH + 2 * NTC_FRAME,
+                                 NTC_TILE_HEIGHT + 2 * NTC_FRAME);
+        ntcFrames[i].setColor(color(RGB_BACKGROUND));
+        add(ntcFrames[i]);
         ntcTiles[i].setPosition(x, NTC_TILE_Y, NTC_TILE_WIDTH, NTC_TILE_HEIGHT);
         ntcTiles[i].setColor(color(RGB_PANEL));
         add(ntcTiles[i]);
-        ntcTexts[i].setup(TypedText(T_WC_SMALL_C), x, NTC_TILE_Y + 2, NTC_TILE_WIDTH, NTC_TILE_HEIGHT - 2, RGB_TEXT);
+        ntcTexts[i].setup(TypedText(T_WC_VALUE_C), x, NTC_TILE_Y + NTC_TEXT_DY, NTC_TILE_WIDTH,
+                          NTC_TILE_HEIGHT - NTC_TEXT_DY, RGB_TEXT);
         add(ntcTexts[i]);
     }
+    deltaTTile.setPosition(DELTA_T_X, NTC_TILE_Y, DELTA_T_WIDTH, NTC_TILE_HEIGHT);
+    deltaTTile.setColor(color(RGB_PANEL));
+    add(deltaTTile);
+    deltaTText.setup(TypedText(T_WC_VALUE_C), DELTA_T_X, NTC_TILE_Y + NTC_TEXT_DY, DELTA_T_WIDTH,
+                     NTC_TILE_HEIGHT - NTC_TEXT_DY, RGB_TEXT);
+    add(deltaTText);
 }
 
 void BatteryPage::update(const DashboardData_t& data)
@@ -160,77 +178,43 @@ void BatteryPage::update(const DashboardData_t& data)
     updateCellStats(data.bms);
     updateCellBars(data.bms);
     updateNtcs(data.bms);
-    updateThermal(data);
-    updateFaults(data.bms);
 }
 
 void BatteryPage::updatePack(const DashboardData_t& data)
 {
-    if (data.fresh.b_bms_data_fresh)
-    {
-        const int32_t pack_mV = (int32_t)data.bms.ui32_pack_voltage_mV;
-        packVoltageText.showNumber(pack_mV, 1000, 2, " V");
-        packVoltageText.setRgb(DashboardFormat::rgbForPackVoltage(pack_mV));
-    }
-    else
+    if (!data.fresh.b_bms_data_fresh)
     {
         showDashes(packVoltageText);
+        return;
     }
-
-    // Battery current as the Sevcon measures it (no IVT-S on this bike)
-    if (data.fresh.b_powertrain_data_fresh)
-    {
-        currentText.showNumber(data.powertrain.i32_inverter_battery_current_mA, 1000, 1, " A");
-        currentText.setRgb(RGB_TEXT);
-    }
-    else
-    {
-        showDashes(currentText);
-    }
-
-    int32_t power_W = 0;
-    if (DashboardFormat::computePackPower_W(data, power_W))
-    {
-        powerText.showNumber(power_W, 1000, 1, " kW");
-        powerText.setRgb(RGB_TEXT);
-    }
-    else
-    {
-        showDashes(powerText);
-    }
+    const int32_t pack_mV = (int32_t)data.bms.ui32_pack_voltage_mV;
+    packVoltageText.showNumber(pack_mV, 1000, 2, " V");
+    packVoltageText.setRgb(DashboardFormat::rgbForPackVoltage(pack_mV));
 }
 
 void BatteryPage::updateCellStats(const DashboardBms_t& bms)
 {
     const DashboardCellStats_t& stats = bms.cell_stats;
-    char text[24];
-
-    const int32_t minKey = stats.ui16_min_mV * 100 + stats.ui8_min_cell_id;
-    if (!cellMinText.isShowing(minKey))
-    {
-        snprintf(text, sizeof(text), "%u.%03u V #%u", stats.ui16_min_mV / 1000u, stats.ui16_min_mV % 1000u,
-                 stats.ui8_min_cell_id + 1u);
-        cellMinText.showText(minKey, text);
-    }
-    cellMinText.setRgb(DashboardFormat::rgbForCellVoltage(stats.ui16_min_mV));
-
-    const int32_t maxKey = stats.ui16_max_mV * 100 + stats.ui8_max_cell_id;
-    if (!cellMaxText.isShowing(maxKey))
-    {
-        snprintf(text, sizeof(text), "%u.%03u V #%u", stats.ui16_max_mV / 1000u, stats.ui16_max_mV % 1000u,
-                 stats.ui8_max_cell_id + 1u);
-        cellMaxText.showText(maxKey, text);
-    }
-    cellMaxText.setRgb(DashboardFormat::rgbForCellVoltage(stats.ui16_max_mV));
+    const bool marked = stats.ui16_max_mV > stats.ui16_min_mV;
 
     cellAvgText.showNumber(stats.ui16_mean_mV, 1000, 3, " V");
-    cellAvgText.setRgb(RGB_TEXT);
+    cellAvgText.setRgb(DashboardFormat::rgbForCellVoltage(stats.ui16_mean_mV));
+
+    showCellLabel(cellMaxLabel, stats.ui8_max_cell_id,
+                  marked ? DashboardFormat::rgbForCellBar(stats.ui16_max_mV, true, false) : RGB_LABEL);
+    showCellVoltage(cellMaxText, stats.ui16_max_mV);
+    showCellLabel(cellMinLabel, stats.ui8_min_cell_id,
+                  marked ? DashboardFormat::rgbForCellBar(stats.ui16_min_mV, false, true) : RGB_LABEL);
+    showCellVoltage(cellMinText, stats.ui16_min_mV);
+
     cellDeltaText.showNumber(stats.ui16_max_mV - stats.ui16_min_mV, 1, 0, " mV");
     cellDeltaText.setRgb(RGB_TEXT);
 }
 
 void BatteryPage::updateCellBars(const DashboardBms_t& bms)
 {
+    const DashboardCellStats_t& stats = bms.cell_stats;
+    const bool marked = stats.ui16_max_mV > stats.ui16_min_mV;
     for (uint32_t i = 0; i < DASHBOARD_CELL_COUNT; i++)
     {
         const int32_t cell_mV = bms.ui16_cell_mV[i];
@@ -239,13 +223,18 @@ void BatteryPage::updateCellBars(const DashboardBms_t& bms)
         {
             height_mV = CELL_BAR_MIN_STUB_mV;
         }
-        const uint32_t rgb = DashboardFormat::rgbForCellVoltage(cell_mV);
+        const bool highest = marked && (i == stats.ui8_max_cell_id);
+        const bool lowest = marked && (i == stats.ui8_min_cell_id);
+        const uint32_t rgb = DashboardFormat::rgbForCellBar(cell_mV, highest, lowest);
         cellBars[i].setValue(height_mV, rgb, rgb);
     }
 }
 
 void BatteryPage::updateNtcs(const DashboardBms_t& bms)
 {
+    const DashboardFormat::TempExtremes_t extremes =
+        DashboardFormat::tempExtremes(bms.i16_pack_ntc_cC, DASHBOARD_PACK_NTC_COUNT);
+    const bool marked = extremes.spread_cC > 0;
     for (uint32_t i = 0; i < DASHBOARD_PACK_NTC_COUNT; i++)
     {
         const int32_t temp_cC = bms.i16_pack_ntc_cC[i];
@@ -258,45 +247,38 @@ void BatteryPage::updateNtcs(const DashboardBms_t& bms)
         {
             showDashes(ntcTexts[i]);
         }
-    }
-}
-
-void BatteryPage::updateThermal(const DashboardData_t& data)
-{
-    const DashboardThermal_t& thermal = data.thermal;
-    if (DashboardFormat::isTempValid(thermal.i16_max_cell_temp_cC))
-    {
-        const int32_t maxKey = thermal.i16_max_cell_temp_cC * 100 + thermal.ui8_hottest_cell_id;
-        if (!tempMaxText.isShowing(maxKey))
+        uint32_t frameRgb = RGB_BACKGROUND;
+        if (marked && i == extremes.hottest)
         {
-            char text[24];
-            snprintf(text, sizeof(text), "%d °C #%u", (thermal.i16_max_cell_temp_cC + 50) / 100,
-                     thermal.ui8_hottest_cell_id + 1u);
-            tempMaxText.showText(maxKey, text);
+            frameRgb = RGB_DANGER;
         }
-        tempMaxText.setRgb(DashboardFormat::rgbForCellTemp(thermal.i16_max_cell_temp_cC));
+        else if (marked && i == extremes.coldest)
+        {
+            frameRgb = RGB_COLD;
+        }
+        setNtcFrame(i, frameRgb);
+    }
+
+    if (extremes.validCount >= 2)
+    {
+        deltaTText.showNumber(extremes.spread_cC, 100, 0, "");
+        deltaTText.setRgb(RGB_TEXT);
     }
     else
     {
-        showDashes(tempMaxText);
+        showDashes(deltaTText);
     }
-    showTemp(tempMinText, thermal.i16_min_cell_temp_cC);
-    showTemp(tempAvgText, thermal.i16_avg_cell_temp_cC);
 }
 
-void BatteryPage::updateFaults(const DashboardBms_t& bms)
+void BatteryPage::setNtcFrame(uint32_t index, uint32_t rgb)
 {
-    const int32_t flags = (int32_t)bms.ui32_fault_flags;
-    if (!faultsText.isShowing(flags))
+    if (ntcFrameRgb[index] == rgb)
     {
-        char text[16];
-        snprintf(text, sizeof(text), "0x%lX", (unsigned long)bms.ui32_fault_flags);
-        faultsText.showText(flags, text);
+        return;
     }
-    faultsText.setRgb(flags != 0 ? RGB_DANGER : RGB_TEXT);
-
-    pecText.showNumber(bms.ui16_pec_errors, 1, 0, "");
-    pecText.setRgb(bms.ui16_pec_errors != 0 ? RGB_WARNING : RGB_TEXT);
+    ntcFrameRgb[index] = rgb;
+    ntcFrames[index].setColor(color(rgb));
+    ntcFrames[index].invalidate();
 }
 
 void BatteryPage::updateSafety(const DashboardSystem_t& system)
@@ -322,9 +304,11 @@ void BatteryPage::updateSafety(const DashboardSystem_t& system)
 
 void BatteryPage::showBmsStale()
 {
-    showDashes(cellMinText);
-    showDashes(cellMaxText);
     showDashes(cellAvgText);
+    showDashes(cellMaxLabel);
+    showDashes(cellMaxText);
+    showDashes(cellMinLabel);
+    showDashes(cellMinText);
     showDashes(cellDeltaText);
     for (uint32_t i = 0; i < DASHBOARD_CELL_COUNT; i++)
     {
@@ -333,10 +317,7 @@ void BatteryPage::showBmsStale()
     for (uint32_t i = 0; i < DASHBOARD_PACK_NTC_COUNT; i++)
     {
         showDashes(ntcTexts[i]);
+        setNtcFrame(i, RGB_BACKGROUND);
     }
-    showDashes(tempMaxText);
-    showDashes(tempMinText);
-    showDashes(tempAvgText);
-    showDashes(faultsText);
-    showDashes(pecText);
+    showDashes(deltaTText);
 }

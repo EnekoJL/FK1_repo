@@ -68,17 +68,11 @@
       <Text Id="LBL_PACK" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">PACK</Translation>
       </Text>
-      <Text Id="LBL_CURRENT" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">CURRENT</Translation>
+      <Text Id="WC_CELL_MIN" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL MIN  #&lt;&gt;</Translation>
       </Text>
-      <Text Id="LBL_SOC" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">SOC</Translation>
-      </Text>
-      <Text Id="LBL_CELL_MIN" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">CELL MIN</Translation>
-      </Text>
-      <Text Id="LBL_CELL_MAX" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">CELL MAX</Translation>
+      <Text Id="WC_CELL_MAX" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">CELL MAX  #&lt;&gt;</Translation>
       </Text>
       <Text Id="LBL_CELL_AVG" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">CELL AVG</Translation>
@@ -87,25 +81,13 @@
         <Translation Language="GB">CELL Δ</Translation>
       </Text>
       <Text Id="LBL_CELLS" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">CELLS 1-28   (2.50 - 4.25 V)</Translation>
+        <Translation Language="GB">CELLS 1-28</Translation>
+      </Text>
+      <Text Id="LBL_DELTA_T" Alignment="Left" TypographyId="Label">
+        <Translation Language="GB">ΔT (°C)</Translation>
       </Text>
       <Text Id="LBL_PACK_NTC" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">PACK NTC (°C)</Translation>
-      </Text>
-      <Text Id="LBL_TEMP_MAX" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">MAX</Translation>
-      </Text>
-      <Text Id="LBL_TEMP_MIN" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">MIN</Translation>
-      </Text>
-      <Text Id="LBL_TEMP_AVG" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">AVG</Translation>
-      </Text>
-      <Text Id="LBL_FAULTS" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">FAULTS</Translation>
-      </Text>
-      <Text Id="LBL_PEC" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">PEC</Translation>
       </Text>
       <Text Id="CHIP_REC" Alignment="Center" TypographyId="Chip">
         <Translation Language="GB">REC</Translation>
@@ -257,7 +239,7 @@
     <Typography Id="Value" Font="BarlowSemiCondensed-SemiBold.ttf" Size="34" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhABCDEFGHIJKLMNOPQRSTUVWXYZ" />
     <Typography Id="ValueSmall" Font="BarlowSemiCondensed-SemiBold.ttf" Size="26" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhx~ABCDEFGHIJKLMNOPQRSTUVWXYZ" />
     <Typography Id="Dial" Font="BarlowSemiCondensed-Medium.ttf" Size="28" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789" />
-    <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
+    <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
     <Typography Id="Chip" Font="BarlowSemiCondensed-SemiBold.ttf" Size="18" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="SplashTitle" Font="BarlowSemiCondensed-SemiBold.ttf" Size="36" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="SplashSub" Font="BarlowSemiCondensed-Medium.ttf" Size="22" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789." />

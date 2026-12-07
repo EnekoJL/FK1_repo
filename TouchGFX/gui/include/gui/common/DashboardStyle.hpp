@@ -32,6 +32,7 @@ static const uint32_t RGB_DANGER     = 0xFF2A2A;
 static const uint32_t RGB_STALE      = 0x4A525A;   /* "---" of a stale domain   */
 static const uint32_t RGB_TRACK      = 0x1E252C;   /* empty part of bars / gauge */
 static const uint32_t RGB_ZONE_DIM   = 0x1F4E5E;   /* normal zone band of the gauge */
+static const uint32_t RGB_COLD       = 0x3D7BFF;   /* frame of the coldest pack NTC (BATTERY) */
 /* Same look in both themes (not in the light map): text on a red fill and the
  * dark phase of the alert banner blink. 0xFEFEFE renders as white in RGB565. */
 static const uint32_t RGB_ON_FILL       = 0xFEFEFE;

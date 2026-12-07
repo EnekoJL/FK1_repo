@@ -70,6 +70,24 @@ uint32_t rgbForCellVoltage(int32_t cell_mV);
 uint32_t rgbForCellTemp(int32_t temp_cC);
 uint32_t rgbForPackVoltage(int32_t pack_mV);
 uint32_t rgbFor12v(int32_t battery_12v_mV);
+
+/**
+ * Colour of one cell bar on BATTERY: the voltage threshold colour when the
+ * cell is out of the normal range (amber / red always win); otherwise green
+ * for the highest cell, red for the lowest one, accent for the rest. No mark
+ * when max == min (all cells equal).
+ */
+uint32_t rgbForCellBar(int32_t cell_mV, bool isHighest, bool isLowest);
+
+/** Hottest / coldest of the valid temperatures of a list (first one on ties). */
+struct TempExtremes_t
+{
+    uint8_t validCount;   /* temperatures that passed isTempValid()        */
+    uint8_t hottest;      /* index, meaningful when validCount > 0         */
+    uint8_t coldest;
+    int32_t spread_cC;    /* hottest - coldest, 0 when validCount < 2      */
+};
+TempExtremes_t tempExtremes(const int16_t* temps_cC, uint8_t count);
 } // namespace DashboardFormat
 
 #endif // DASHBOARDFORMAT_HPP
