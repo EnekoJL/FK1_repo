@@ -385,6 +385,11 @@
 			<locationURI>PARENT-1-PROJECT_LOC/Core/Src/Drivers_Custom</locationURI>
 		</link>
 		<link>
+			<name>Application/User/AMS/Inc</name>
+			<type>2</type>
+			<locationURI>PARENT-1-PROJECT_LOC/Core/Inc</locationURI>
+		</link>
+		<link>
 			<name>Application/User/AMS/Middleware</name>
 			<type>2</type>
 			<locationURI>PARENT-1-PROJECT_LOC/Core/Src/Middleware</locationURI>

@@ -364,6 +364,14 @@ after every change (state, learnings, next steps). Project overview:
     created (after the splash); `capture_simulator.ps1` then only says
     "no framebuffer shot" / `PostMessage ... IntPtr` null. Count the
     `addLabel` calls when changing a page.
+25. **Every source in CubeIDE is a linked resource (arrow icon):** the
+    CubeIDE project is `STM32CubeIDE/` and the code lives one level up
+    (`Core/`, `TouchGFX/`, `Drivers/`), so `.project` links each file or
+    folder (`PARENT-1-PROJECT_LOC/...`). Normal for TouchGFX projects;
+    editing a link edits the real file. No header was linked, so `.h` files
+    opened from the "Includes" node as external files (Ctrl+S did not save
+    `AMS_task_config.h`, user 2026-12-07). Fix: linked folder
+    `Application/User/AMS/Inc` → `Core/Inc`; open headers from there.
 
 ## 5. Next steps / open decisions
 
