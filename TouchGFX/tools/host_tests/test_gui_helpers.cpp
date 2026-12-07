@@ -100,10 +100,10 @@ static void test_colours()
 
 static void test_battery_marks()
 {
-    /* Cell bars: green highest, red lowest, accent otherwise; thresholds win */
+    /* Cell bars: light blue highest, deep blue lowest, accent otherwise; thresholds win */
     CHECK(DashboardFormat::rgbForCellBar(3700, false, false) == RGB_ACCENT);
-    CHECK(DashboardFormat::rgbForCellBar(3800, true, false) == RGB_OK);
-    CHECK(DashboardFormat::rgbForCellBar(3600, false, true) == RGB_DANGER);
+    CHECK(DashboardFormat::rgbForCellBar(3800, true, false) == RGB_MARK_HIGH);
+    CHECK(DashboardFormat::rgbForCellBar(3600, false, true) == RGB_MARK_LOW);
     CHECK(DashboardFormat::rgbForCellBar(3700, true, true) == RGB_ACCENT);    /* all equal */
     CHECK(DashboardFormat::rgbForCellBar(4210, true, false) == RGB_WARNING);  /* over Ucl */
     CHECK(DashboardFormat::rgbForCellBar(2900, false, true) == RGB_WARNING);  /* low warning */
@@ -209,7 +209,7 @@ static void test_themes()
 {
     static const uint32_t ROLES[] = {RGB_BACKGROUND, RGB_PANEL, RGB_DIVIDER, RGB_TEXT, RGB_LABEL,
                                      RGB_ACCENT, RGB_OK, RGB_REGEN, RGB_WARNING, RGB_DANGER, RGB_STALE,
-                                     RGB_TRACK, RGB_ZONE_DIM, RGB_COLD, RGB_GROUP_BATTERY, RGB_GROUP_TEMPERATURES,
+                                     RGB_TRACK, RGB_ZONE_DIM, RGB_MARK_HIGH, RGB_MARK_LOW, RGB_GROUP_BATTERY, RGB_GROUP_TEMPERATURES,
                                      RGB_GROUP_MOTOR, RGB_GROUP_CURRENTS};
     const unsigned count = sizeof(ROLES) / sizeof(ROLES[0]);
 

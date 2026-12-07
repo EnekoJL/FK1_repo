@@ -21,21 +21,29 @@ const int16_t MAX_X = AVG_X + 160;
 const int16_t MIN_X = MAX_X + 160;
 const int16_t DELTA_X = MIN_X + 160;
 const int16_t STAT_WIDTH = 150;
-/* Row 2: cell bars */
-const int16_t CELLS_LABEL_Y = 80;
-const int16_t CELL_BAR_X = 22;
-const int16_t CELL_BAR_Y = 106;
-const int16_t CELL_BAR_STEP = 27;
-const int16_t CELL_BAR_WIDTH = 22;
-const int16_t CELL_BAR_HEIGHT = 180;
-const int32_t CELL_BAR_MIN_STUB_mV = 60;  // a cell at or below the floor still shows a stub
+/* Row 2: cell bars with a voltage axis on the left and cell numbers below */
+const int16_t CELLS_LABEL_Y = 74;
+const int16_t CELL_BAR_X = 50;
+const int16_t CELL_BAR_Y = 104;
+const int16_t CELL_BAR_STEP = 26;
+const int16_t CELL_BAR_WIDTH = 20;
+const int16_t CELL_BAR_HEIGHT = 166;
+const int32_t CELL_AXIS_MIN_mV = 2600;    // bar bottom (user, 2026-12-07)
+const int32_t CELL_AXIS_MAX_mV = DASH_CELL_ABS_MAX_mV;  // bar top, 4.25 V
+const int32_t CELL_BAR_MIN_STUB_mV = 30;  // a cell at or below the bottom still shows a stub
+const int32_t AXIS_TICKS_mV[] = {4250, 4000, 3500, 3000, 2600};
+const char* const AXIS_TICK_TEXTS[] = {"4.25", "4.0", "3.5", "3.0", "2.6"};
+const int16_t AXIS_LABEL_X = 0;
+const int16_t AXIS_LABEL_WIDTH = CELL_BAR_X - 6;
+const int16_t AXIS_LABEL_HEIGHT = 22;
+const int16_t CELL_NUMBER_Y = CELL_BAR_Y + CELL_BAR_HEIGHT + 2;
 /* Row 3: pack NTC tiles + ΔT tile */
-const int16_t NTC_LABEL_Y = 296;
+const int16_t NTC_LABEL_Y = 298;
 const int16_t NTC_TILE_X = 20;
-const int16_t NTC_TILE_Y = 324;
+const int16_t NTC_TILE_Y = 326;
 const int16_t NTC_TILE_STEP = 128;
 const int16_t NTC_TILE_WIDTH = 116;
-const int16_t NTC_TILE_HEIGHT = 52;
+const int16_t NTC_TILE_HEIGHT = 50;
 const int16_t NTC_FRAME = 3;              // px of the hottest / coldest frame
 const int16_t NTC_TEXT_DY = 5;
 const int16_t DELTA_T_X = NTC_TILE_X + 5 * NTC_TILE_STEP;
@@ -43,9 +51,16 @@ const int16_t DELTA_T_WIDTH = 780 - DELTA_T_X;
 /* Row 4: BMS_OK */
 const int16_t SAFETY_LABEL_Y = 390;
 const int16_t SAFETY_VALUE_X = 150;
-const int16_t SAFETY_VALUE_Y = 383;
+const int16_t SAFETY_VALUE_Y = 384;
 const int32_t SAFETY_OK_KEY = 1;
 const int32_t SAFETY_TRIP_KEY = 0;
+
+/* y pixel (page coordinates) of a cell voltage on the bar axis */
+int16_t axisY(int32_t cell_mV)
+{
+    return (int16_t)(CELL_BAR_Y + CELL_BAR_HEIGHT -
+                     (cell_mV - CELL_AXIS_MIN_mV) * CELL_BAR_HEIGHT / (CELL_AXIS_MAX_mV - CELL_AXIS_MIN_mV));
+}
 
 void showDashes(ValueText& text)
 {
@@ -98,6 +113,7 @@ void BatteryPage::setup()
     setupStats();
     addLabel(T_LBL_CELLS, CELL_BAR_X, CELLS_LABEL_Y, 300);
     setupCells();
+    setupCellAxes();
     addLabel(T_LBL_PACK_NTC, NTC_TILE_X, NTC_LABEL_Y, 300);
     addLabel(T_LBL_DELTA_T, DELTA_T_X, NTC_LABEL_Y, DELTA_T_WIDTH);
     setupNtcs();
@@ -137,8 +153,38 @@ void BatteryPage::setupCells()
     for (uint32_t i = 0; i < DASHBOARD_CELL_COUNT; i++)
     {
         cellBars[i].setup(CELL_BAR_X + i * CELL_BAR_STEP, CELL_BAR_Y, CELL_BAR_WIDTH, CELL_BAR_HEIGHT, Bar::VERTICAL,
-                          0, DASH_CELL_ABS_MAX_mV - DASH_CELL_END_OF_DISCHARGE_mV, 0);
+                          0, CELL_AXIS_MAX_mV - CELL_AXIS_MIN_mV, 0);
         add(cellBars[i]);
+    }
+}
+
+/* y axis: voltage ticks on the left, thin lines across the bars at the
+ * inner ticks; x axis: cell number (series position 1..28) under each bar. */
+void BatteryPage::setupCellAxes()
+{
+    for (int i = 0; i < AXIS_TICK_COUNT; i++)
+    {
+        const int16_t y = axisY(AXIS_TICKS_mV[i]);
+        axisVoltages[i].setup(TypedText(T_WC_LABEL_R), AXIS_LABEL_X, y - AXIS_LABEL_HEIGHT / 2, AXIS_LABEL_WIDTH,
+                              AXIS_LABEL_HEIGHT, RGB_LABEL);
+        axisVoltages[i].showText(i, AXIS_TICK_TEXTS[i]);
+        add(axisVoltages[i]);
+        if (i > 0 && i < AXIS_TICK_COUNT - 1)
+        {
+            Box& line = axisGridLines[i - 1];
+            line.setPosition(CELL_BAR_X, y, (DASHBOARD_CELL_COUNT - 1) * CELL_BAR_STEP + CELL_BAR_WIDTH, 1);
+            line.setColor(color(RGB_BACKGROUND));
+            add(line);
+        }
+    }
+    for (uint32_t i = 0; i < DASHBOARD_CELL_COUNT; i++)
+    {
+        char text[4];
+        snprintf(text, sizeof(text), "%u", (unsigned)(i + 1u));
+        const int16_t x = CELL_BAR_X + i * CELL_BAR_STEP - (CELL_BAR_STEP - CELL_BAR_WIDTH) / 2;
+        cellNumbers[i].setup(TypedText(T_WC_LABEL_C), x, CELL_NUMBER_Y, CELL_BAR_STEP, AXIS_LABEL_HEIGHT, RGB_LABEL);
+        cellNumbers[i].showText((int32_t)i, text);
+        add(cellNumbers[i]);
     }
 }
 
@@ -218,7 +264,7 @@ void BatteryPage::updateCellBars(const DashboardBms_t& bms)
     for (uint32_t i = 0; i < DASHBOARD_CELL_COUNT; i++)
     {
         const int32_t cell_mV = bms.ui16_cell_mV[i];
-        int32_t height_mV = cell_mV - DASH_CELL_END_OF_DISCHARGE_mV;
+        int32_t height_mV = cell_mV - CELL_AXIS_MIN_mV;
         if (height_mV < CELL_BAR_MIN_STUB_mV)
         {
             height_mV = CELL_BAR_MIN_STUB_mV;
@@ -254,7 +300,7 @@ void BatteryPage::updateNtcs(const DashboardBms_t& bms)
         }
         else if (marked && i == extremes.coldest)
         {
-            frameRgb = RGB_COLD;
+            frameRgb = RGB_MARK_LOW;
         }
         setNtcFrame(i, frameRgb);
     }

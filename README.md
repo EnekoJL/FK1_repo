@@ -26,8 +26,8 @@ copies here.
 | | |
 |---|---|
 | Builds | ARM image with `gcc/Makefile` and with **STM32CubeIDE (headless, Debug)**: 0 errors, 0 warnings. Simulator: 0 warnings |
-| Memory | RAM 44.2 %, internal flash 15.5 %, QSPI 1.3 MB = 7.9 % (splash images; ≤ 80 % budget, gcc build 2026-12-07) |
-| Host tests | 453 Ceedling tests + 136 dashboard checks (`TouchGFX/tools/gui_host_tests.sh`), all pass (2026-12-07) |
+| Memory | RAM 45.4 %, internal flash 15.1 %, QSPI 1.3 MB = 7.9 % (splash images; ≤ 80 % budget, gcc build 2026-12-07) |
+| Host tests | 453 Ceedling tests + 138 dashboard checks (`TouchGFX/tools/gui_host_tests.sh`), all pass (2026-12-07) |
 | Dashboard | Checked in the simulator with demo data (screenshots in `TouchGFX/docs/img/`); 4.2 s boot animation of the team logo before it (`TouchGFX/docs/README.md`) |
 | **On the board (2026-12-03)** | Works (user): BMS (LTC6813), CAN with the real Sevcon Gen4, real GPS module on USART6, USB mode, SD recording, dashboard, Aux button PG14 |
 | **Not reported yet** | Blue button PA0, frame rate (scope), BMS_OK on PG10 opening when a balance lead / NTC is disconnected, NTC positions |

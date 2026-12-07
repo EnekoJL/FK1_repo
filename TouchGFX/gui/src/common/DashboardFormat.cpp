@@ -271,7 +271,7 @@ uint32_t rgbForCellBar(int32_t cell_mV, bool isHighest, bool isLowest)
     {
         return threshold;
     }
-    return isHighest ? DashboardStyle::RGB_OK : DashboardStyle::RGB_DANGER;
+    return isHighest ? DashboardStyle::RGB_MARK_HIGH : DashboardStyle::RGB_MARK_LOW;
 }
 
 TempExtremes_t tempExtremes(const int16_t* temps_cC, uint8_t count)

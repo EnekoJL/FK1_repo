@@ -176,15 +176,17 @@ after every change (state, learnings, next steps). Project overview:
   simulator + gcc ARM 0 warnings, RAM 44.3 %, flash 15.1 %, QSPI 1.3 MB
   (7.9 %). **Not on the board yet** (smoothness at 60 fps, total time).
 * **BATTERY page reworked (2026-12-07, user):** pack V, cell mean / max /
-  min (cell # in the label) / spread; 28 bars with the highest cell green and
-  the lowest red (voltage thresholds win); 5 NTC tiles in the bigger Value
-  font, hottest framed red, coldest framed blue (new theme role `RGB_COLD`),
+  min (cell # in the label) / spread; 28 bars on a 2.6-4.25 V axis with the
+  cell number under each bar, highest cell light blue / lowest deep blue
+  (`RGB_MARK_HIGH` / `RGB_MARK_LOW`; user: **no red / green marks**, they mean
+  danger / OK; voltage thresholds still win); 5 NTC tiles in the bigger Value
+  font, hottest framed red, coldest framed blue (`RGB_MARK_LOW`),
   ΔT tile; BMS OK (PG10). Removed (user): current, power, SOC, "(2.50 -
   4.25 V)", thermal max / min / avg, FAULTS, PEC (their texts deleted from
   `texts.xml`). Pure helpers `rgbForCellBar` / `tempExtremes` + 20 host
-  checks (136). Simulator, gcc target and CubeIDE builds 0 warnings;
-  **not on the board yet**. Open: a red bar means "lowest cell" in normal
-  range and "danger" out of range (user's choice of colours).
+  checks (138). Axis labels and cell numbers = 33 `ValueText` with the Label
+  font (RAM 44.2 → 45.4 %). Simulator, gcc target and CubeIDE builds 0
+  warnings; **not on the board yet**.
 * **Ride screen proposals rejected (2026-12-06):** four alternative rider
   screens (P1 race shift-light bar + giant speed, P2 wide rpm sweep + ring
   gauges, P3 energy / pack-voltage first, P4 twin dials) were built on

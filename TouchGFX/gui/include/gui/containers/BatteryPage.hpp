@@ -1,9 +1,10 @@
 /**
  * @file    BatteryPage.hpp
  * @brief   Battery page (layout of 2026-12-07): pack voltage, cell mean / max /
- *          min (with cell number) / spread, 28 cell bars (highest green, lowest
- *          red), 5 pack NTC tiles (2025 BMS board; hottest framed red, coldest
- *          blue) + their spread ΔT, BMS_OK safety output (PG10).
+ *          min (with cell number) / spread, 28 cell bars on a 2.6-4.25 V axis
+ *          with the cell number under each bar (highest light blue, lowest
+ *          deep blue), 5 pack NTC tiles (2025 BMS board; hottest framed red,
+ *          coldest blue) + their spread ΔT, BMS_OK safety output (PG10).
  */
 #ifndef BATTERYPAGE_HPP
 #define BATTERYPAGE_HPP
@@ -38,6 +39,10 @@ private:
     ValueText cellDeltaText;
 
     Bar cellBars[DASHBOARD_CELL_COUNT];
+    static const int AXIS_TICK_COUNT = 5;
+    ValueText axisVoltages[AXIS_TICK_COUNT];          /* y axis: 4.25 ... 2.6 V */
+    touchgfx::Box axisGridLines[AXIS_TICK_COUNT - 2]; /* across the bars at the inner ticks */
+    ValueText cellNumbers[DASHBOARD_CELL_COUNT];      /* x axis: 1 ... 28 */
 
     touchgfx::Box ntcFrames[DASHBOARD_PACK_NTC_COUNT];   /* red = hottest, blue = coldest */
     touchgfx::Box ntcTiles[DASHBOARD_PACK_NTC_COUNT];
@@ -51,6 +56,7 @@ private:
     void addLabel(touchgfx::TypedTextId textId, int16_t x, int16_t y, int16_t width);
     void setupStats();
     void setupCells();
+    void setupCellAxes();
     void setupNtcs();
     void updatePack(const DashboardData_t& data);
     void updateCellStats(const DashboardBms_t& bms);

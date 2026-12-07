@@ -73,9 +73,9 @@ uint32_t rgbFor12v(int32_t battery_12v_mV);
 
 /**
  * Colour of one cell bar on BATTERY: the voltage threshold colour when the
- * cell is out of the normal range (amber / red always win); otherwise green
- * for the highest cell, red for the lowest one, accent for the rest. No mark
- * when max == min (all cells equal).
+ * cell is out of the normal range (amber / red always win); otherwise
+ * RGB_MARK_HIGH for the highest cell, RGB_MARK_LOW for the lowest one,
+ * accent for the rest. No mark when max == min (all cells equal).
  */
 uint32_t rgbForCellBar(int32_t cell_mV, bool isHighest, bool isLowest);
 

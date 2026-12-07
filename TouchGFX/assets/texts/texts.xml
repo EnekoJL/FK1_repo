@@ -81,7 +81,13 @@
         <Translation Language="GB">CELL Δ</Translation>
       </Text>
       <Text Id="LBL_CELLS" Alignment="Left" TypographyId="Label">
-        <Translation Language="GB">CELLS 1-28</Translation>
+        <Translation Language="GB">CELL VOLTAGE (V)</Translation>
+      </Text>
+      <Text Id="WC_LABEL_C" Alignment="Center" TypographyId="Label">
+        <Translation Language="GB">&lt;&gt;</Translation>
+      </Text>
+      <Text Id="WC_LABEL_R" Alignment="Right" TypographyId="Label">
+        <Translation Language="GB">&lt;&gt;</Translation>
       </Text>
       <Text Id="LBL_DELTA_T" Alignment="Left" TypographyId="Label">
         <Translation Language="GB">ΔT (°C)</Translation>
@@ -239,7 +245,7 @@
     <Typography Id="Value" Font="BarlowSemiCondensed-SemiBold.ttf" Size="34" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhABCDEFGHIJKLMNOPQRSTUVWXYZ" />
     <Typography Id="ValueSmall" Font="BarlowSemiCondensed-SemiBold.ttf" Size="26" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-+:/# %°kmhx~ABCDEFGHIJKLMNOPQRSTUVWXYZ" />
     <Typography Id="Dial" Font="BarlowSemiCondensed-Medium.ttf" Size="28" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789" />
-    <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789-" />
+    <Typography Id="Label" Font="BarlowSemiCondensed-Medium.ttf" Size="20" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789.-" />
     <Typography Id="Chip" Font="BarlowSemiCondensed-SemiBold.ttf" Size="18" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="SplashTitle" Font="BarlowSemiCondensed-SemiBold.ttf" Size="36" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" />
     <Typography Id="SplashSub" Font="BarlowSemiCondensed-Medium.ttf" Size="22" Bpp="4" IsVector="no" Direction="LTR" FallbackCharacter="?" WildcardCharacters="0123456789." />
