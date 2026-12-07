@@ -98,6 +98,42 @@ static void test_colours()
     CHECK(DashboardFormat::rgbFor12v(8999) == RGB_DANGER);
 }
 
+static void test_battery_marks()
+{
+    /* Cell bars: green highest, red lowest, accent otherwise; thresholds win */
+    CHECK(DashboardFormat::rgbForCellBar(3700, false, false) == RGB_ACCENT);
+    CHECK(DashboardFormat::rgbForCellBar(3800, true, false) == RGB_OK);
+    CHECK(DashboardFormat::rgbForCellBar(3600, false, true) == RGB_DANGER);
+    CHECK(DashboardFormat::rgbForCellBar(3700, true, true) == RGB_ACCENT);    /* all equal */
+    CHECK(DashboardFormat::rgbForCellBar(4210, true, false) == RGB_WARNING);  /* over Ucl */
+    CHECK(DashboardFormat::rgbForCellBar(2900, false, true) == RGB_WARNING);  /* low warning */
+    CHECK(DashboardFormat::rgbForCellBar(4250, true, false) == RGB_DANGER);   /* Uup */
+
+    /* Pack NTCs: hottest / coldest / spread over the valid ones only */
+    const int16_t temps[5] = {3100, 3100, 5600, 3200, -27315};
+    DashboardFormat::TempExtremes_t e = DashboardFormat::tempExtremes(temps, 5);
+    CHECK(e.validCount == 4);
+    CHECK(e.hottest == 2);
+    CHECK(e.coldest == 0);   /* first one on ties */
+    CHECK(e.spread_cC == 2500);
+
+    const int16_t one[3] = {-27315, 4000, -27315};
+    e = DashboardFormat::tempExtremes(one, 3);
+    CHECK(e.validCount == 1);
+    CHECK(e.hottest == 1 && e.coldest == 1);
+    CHECK(e.spread_cC == 0);
+
+    const int16_t none[2] = {-27315, -27315};
+    e = DashboardFormat::tempExtremes(none, 2);
+    CHECK(e.validCount == 0);
+    CHECK(e.spread_cC == 0);
+
+    const int16_t negative[3] = {-500, 1000, -1200};
+    e = DashboardFormat::tempExtremes(negative, 3);
+    CHECK(e.hottest == 1 && e.coldest == 2);
+    CHECK(e.spread_cC == 2200);
+}
+
 static void test_alerts()
 {
     DashboardData_t d = nominal();
@@ -173,7 +209,7 @@ static void test_themes()
 {
     static const uint32_t ROLES[] = {RGB_BACKGROUND, RGB_PANEL, RGB_DIVIDER, RGB_TEXT, RGB_LABEL,
                                      RGB_ACCENT, RGB_OK, RGB_REGEN, RGB_WARNING, RGB_DANGER, RGB_STALE,
-                                     RGB_TRACK, RGB_ZONE_DIM, RGB_GROUP_BATTERY, RGB_GROUP_TEMPERATURES,
+                                     RGB_TRACK, RGB_ZONE_DIM, RGB_COLD, RGB_GROUP_BATTERY, RGB_GROUP_TEMPERATURES,
                                      RGB_GROUP_MOTOR, RGB_GROUP_CURRENTS};
     const unsigned count = sizeof(ROLES) / sizeof(ROLES[0]);
 
@@ -253,6 +289,7 @@ int main()
 {
     test_format();
     test_colours();
+    test_battery_marks();
     test_alerts();
     test_themes();
     test_splash_timeline();
