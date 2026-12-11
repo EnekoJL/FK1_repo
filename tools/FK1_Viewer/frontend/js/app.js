@@ -9,7 +9,7 @@ import { TrackMap } from "./map.js";
 import { Sessions } from "./sessions.js";
 import { SetupForm, setupSummary } from "./setup.js";
 import { RpmView } from "./rpm_view.js";
-import { on, setView, state } from "./state.js";
+import { on, setView, state, tvZoom } from "./state.js";
 
 const $ = (id) => document.getElementById(id);
 
@@ -222,8 +222,8 @@ function showPopover(pop, anchor, html) {
   if (visible) return;
   pop.innerHTML = html;
   const r = anchor.getBoundingClientRect();
-  pop.style.top = `${r.bottom + 6}px`;
-  pop.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+  pop.style.top = `${r.bottom / tvZoom + 6}px`;
+  pop.style.right = `${Math.max(8, (window.innerWidth - r.right) / tvZoom)}px`;
   pop.hidden = false;
 }
 
@@ -351,6 +351,7 @@ document.addEventListener("keydown", (e) => {
     return;
   }
   if (k === "?") { $("help").hidden = !$("help").hidden; return; }
+  if (k.toLowerCase() === "t") { cycleTv(); return; }
   if (!state.sessionId) return;
   const key = k.toLowerCase();
   if (key === "p") { toggleRpm(); return; }
@@ -368,6 +369,17 @@ document.addEventListener("keydown", (e) => {
     if (p) charts.toggleMax(p);
   }
 });
+
+/** T: modo tele off -> 150 -> 175 -> 200 % -> off. Reloads the page (the
+ *  scale is set before the charts load, js/tv_boot.js); the hash keeps the
+ *  session and view. */
+function cycleTv() {
+  const steps = [1, 1.5, 1.75, 2];
+  const next = steps[(steps.indexOf(tvZoom) + 1) % steps.length];
+  const url = new URL(location.href);
+  if (next === 1) url.searchParams.delete("tv"); else url.searchParams.set("tv", String(Math.round(next * 100)));
+  location.replace(url);
+}
 
 // ---- drag & drop anywhere -------------------------------------------------------------------
 
@@ -408,6 +420,7 @@ function toast(message, error = false) {
     const lap = lapN && state.laps?.laps.find((l) => l.kind === "lap" && String(l.n) === lapN);
     if (lap) selectLap(lap);
     if (params.get("v") === "rpm") toggleRpm(true);   // #s=<id>&v=rpm opens the Contra rpm view
+    if (params.get("v") === "sessions") sessions.open();   // #s=<id>&v=sessions opens the sessions page
     return;
   }
   try {

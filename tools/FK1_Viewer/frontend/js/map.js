@@ -9,6 +9,7 @@
 // with the mouse movement rotated into the map frame. Leaflet's own controls
 // would turn with the map, so zoom, scale and attribution live outside it.
 import { RAMP_CSS, rampColor } from "./format.js";
+import { tvZoom } from "./state.js";
 
 const BINS = 24;
 const BREAK_GAP_S = 2.0;       // no line across a GPS outage longer than this
@@ -238,7 +239,7 @@ export class TrackMap {
       if (!this.rot) return plain(e);
       const r = this.el.getBoundingClientRect();
       const a = -this.rot * Math.PI / 180;
-      const dx = e.clientX - (r.left + r.width / 2), dy = e.clientY - (r.top + r.height / 2);
+      const dx = (e.clientX - (r.left + r.width / 2)) / tvZoom, dy = (e.clientY - (r.top + r.height / 2)) / tvZoom;
       return L.point(dx * Math.cos(a) - dy * Math.sin(a) + this.el.offsetWidth / 2,
                      dx * Math.sin(a) + dy * Math.cos(a) + this.el.offsetHeight / 2);
     };
@@ -249,7 +250,7 @@ export class TrackMap {
     let last = null, moved = 0;
     const move = (e) => {
       const a = -this.rot * Math.PI / 180;
-      const dx = e.clientX - last.x, dy = e.clientY - last.y;
+      const dx = (e.clientX - last.x) / tvZoom, dy = (e.clientY - last.y) / tvZoom;
       last = { x: e.clientX, y: e.clientY };
       moved += Math.abs(dx) + Math.abs(dy);
       this.map.panBy(L.point(-(dx * Math.cos(a) - dy * Math.sin(a)), -(dx * Math.sin(a) + dy * Math.cos(a))), { animate: false });

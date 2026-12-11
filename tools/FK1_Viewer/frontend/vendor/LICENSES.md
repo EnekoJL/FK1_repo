@@ -1,4 +1,10 @@
-# Third-party files (copied unchanged from AMS_GitHub tools/AMS_Telemetry)
+# Third-party files (copied from AMS_GitHub tools/AMS_Telemetry)
+
+One local change: in `uPlot.iife.min.js` the mouse offset
+`l.clientX-ci.left` / `l.clientY-ci.top` is divided by `FK1_TV_ZOOM`
+(`js/tv_boot.js`), because with CSS zoom the browser gives the mouse and the
+plot rectangle in zoomed pixels while uPlot works in CSS pixels. Keep it if
+uPlot is updated.
 
 | File | Library | Version | License |
 |---|---|---|---|

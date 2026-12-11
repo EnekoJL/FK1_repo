@@ -1,6 +1,6 @@
 // One panel = header (title, channel chips, tools) + one uPlot chart.
 import { api } from "./api.js";
-import { state } from "./state.js";
+import { state, tvZoom } from "./state.js";
 import { enabledChannels, extraChannels, layout, saveLayout, setEnabledChannels, toggleExtra } from "./layout.js";
 import { CELL_IDS, slotForExtra } from "./panels.js";
 import { escapeHtml, fmtTime, fmtValue, limitClass, limitFor } from "./format.js";
@@ -12,7 +12,8 @@ const C = {
   warning: cssVar("--warning"), critical: cssVar("--critical"), cell: "#4d5a68", hv: cssVar("--hv"),
   line: cssVar("--line"),
 };
-const FONT = '400 11.5px "IBM Plex Sans", "Segoe UI", sans-serif';
+// Whole pixels: uPlot scales only the integer part of a font size ("11.5px" -> "11.8px" at 150 %).
+const FONT = '400 12px "IBM Plex Sans", "Segoe UI", sans-serif';
 const DEFAULT_HEIGHT = 170;
 const LIMIT_TAG = { motor_temp: "motor ", heatsink_temp: "disipador " };
 
@@ -168,7 +169,7 @@ export class ChartPanel {
   // ---- uPlot ----------------------------------------------------------------
 
   height() {
-    if (this.el.classList.contains("maximized")) return Math.max(200, window.innerHeight - this.head.offsetHeight - 30);
+    if (this.el.classList.contains("maximized")) return Math.max(200, window.innerHeight / tvZoom - this.head.offsetHeight - 30);
     return this.def.height || DEFAULT_HEIGHT;
   }
 

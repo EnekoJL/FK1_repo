@@ -7,12 +7,13 @@
 import { api } from "./api.js";
 import { escapeHtml, fmtTime } from "./format.js";
 import { dateLabel, sessionLabel, setupSummary } from "./setup.js";
-import { state } from "./state.js";
+import { state, tvZoom } from "./state.js";
 
 const css = getComputedStyle(document.documentElement);
 const cssVar = (name) => css.getPropertyValue(name).trim();
 const C = { ink2: cssVar("--ink-2"), grid: cssVar("--line-soft"), axis: cssVar("--line") };
-const FONT = '400 11.5px "IBM Plex Sans", "Segoe UI", sans-serif';
+// Whole pixels: uPlot scales only the integer part of a font size ("11.5px" -> "11.8px" at 150 %).
+const FONT = '400 12px "IBM Plex Sans", "Segoe UI", sans-serif';
 const HEIGHT = 170;
 const SLOTS = 7;
 const SYNC = "fk1-rpm";
@@ -292,7 +293,7 @@ export class RpmView {
         cursor: { sync: { key: SYNC, setSeries: false }, drag: { x: false, y: false }, points: { show: false } },
         scales: { x: { time: false } },
         axes: [
-          { stroke: C.ink2, font: FONT, size: 26, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.axis, width: 1, size: 4 },
+          { stroke: C.ink2, font: FONT, size: 26, space: 80, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.axis, width: 1, size: 4 },
             values: (u, vals) => vals.map((v) => `${v} rpm`) },
           { stroke: C.ink2, font: FONT, size: 58, grid: { stroke: C.grid, width: 1 }, ticks: { stroke: C.axis, width: 1, size: 4 } },
         ],
@@ -415,7 +416,7 @@ export class RpmView {
   height(el) {
     if (!el.classList.contains("maximized")) return HEIGHT;
     const used = el.querySelector(".panel-head").offsetHeight + el.querySelector(".rpm-vals").offsetHeight;
-    return Math.max(200, window.innerHeight - used - 30);
+    return Math.max(200, window.innerHeight / tvZoom - used - 30);
   }
 
   width(el) {

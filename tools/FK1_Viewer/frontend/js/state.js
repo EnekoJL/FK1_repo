@@ -10,6 +10,11 @@ export const state = {
   selectedLap: null,   // lap object or null (whole session)
 };
 
+/** Modo tele scale (js/tv_boot.js): the page has CSS zoom, so window sizes,
+ *  mouse positions and getBoundingClientRect are in zoomed pixels; divide by
+ *  this to get the CSS pixels styles and layout use. 1 = off. */
+export const tvZoom = window.FK1_TV_ZOOM || 1;
+
 const bus = new EventTarget();
 export const on = (type, fn) => bus.addEventListener(type, (e) => fn(e.detail));
 export const emit = (type, detail) => bus.dispatchEvent(new CustomEvent(type, { detail }));

@@ -3,7 +3,7 @@
 // than two units in one chart are not offered (unreadable).
 import { escapeHtml } from "./format.js";
 import { extraChannels, toggleExtra } from "./layout.js";
-import { state } from "./state.js";
+import { state, tvZoom } from "./state.js";
 
 const TABLE_NAMES = {
   inverter: "Inversor (Sevcon)", bms: "BMS", gps: "GPS", adc: "Sensores", logger_stats: "Logger SD",
@@ -37,8 +37,8 @@ export function openPicker(pop, anchor, panel, onChange) {
     <div class="pick-list"></div>
     <div class="row dim small">Con otra unidad se añade un eje a la derecha.</div>`;
   const r = anchor.getBoundingClientRect();
-  pop.style.top = `${Math.min(r.bottom + 6, window.innerHeight - 420)}px`;
-  pop.style.right = `${Math.max(8, window.innerWidth - r.right)}px`;
+  pop.style.top = `${Math.min(r.bottom / tvZoom + 6, window.innerHeight / tvZoom - 420)}px`;
+  pop.style.right = `${Math.max(8, (window.innerWidth - r.right) / tvZoom)}px`;
   pop.hidden = false;
   const search = pop.querySelector(".pick-search");
   search.addEventListener("input", () => render(search.value));
