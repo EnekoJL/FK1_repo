@@ -5,6 +5,24 @@ All notable changes to FK1_repo. Versions follow
 section "Versioning". Firmware, dashboard and `tools/FK1_Viewer` share one
 version.
 
+## [1.1.0] — 2026-12-11
+
+Viewer only; the firmware changes just its version number.
+
+### Tools
+- `tools/FK1_Viewer`: modo tele (key `T`, `?tv=150`): the whole viewer at
+  150 / 175 / 200 % for a TV in the box, charts sharp, mouse correct.
+- `tools/FK1_Viewer`: battery charge and energy used. Summary: Carga gastada
+  (Ah and % of the 75 Ah capacity test) and Energía gastada (kWh, Wh/km);
+  lap tower: Ah and Wh per lap; new chart «Carga y energía gastadas»
+  (running integral, Ah + kWh); sessions table: Ah / kWh per recording
+  (counted when it is first opened) and the day total (without SIM
+  recordings; charging in between is not known). Net values: regen counts
+  down. Link `#s=<id>&v=sessions` opens the sessions page.
+- Chart axis labels at a whole 12 px: uPlot scaled only the integer part of
+  11.5 px, so with Windows scaling (125 %) or browser zoom they came out
+  small (about 9 px).
+
 ## [1.0.0] — 2026-12-11
 
 First version of FK1_repo (until now `Testing_FK1`, repo `EnekoJL/Testing_FK1`;

@@ -17,9 +17,9 @@
 #define AMS_VERSION_H_
 
 #define FW_VERSION_MAJOR   1u
-#define FW_VERSION_MINOR   0u
+#define FW_VERSION_MINOR   1u
 #define FW_VERSION_PATCH   0u
-#define FW_VERSION_STRING  "1.0.0"
+#define FW_VERSION_STRING  "1.1.0"
 
 #include "AMS_task_config.h"   /* FEATURE_SIM_DATA_ENABLE */
 
