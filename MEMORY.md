@@ -4,13 +4,43 @@ Project memory for agents and people. Read it before working here; update it
 after every change (state, learnings, next steps). Project overview:
 [`README.md`](README.md).
 
+## 0. FK1_repo (2026-12-11)
+
+* The project is now **FK1_repo**: folder `C:\TouchGFXProjects\FK1_repo`
+  (WSL symlink `~/workdir/FK1_repo`), GitHub `EnekoJL/FK1_repo` (origin).
+  The old repo `EnekoJL/Testing_FK1` keeps the history up to `9f3b678` and is
+  no longer pushed to. Project files keep the name `Testing_FK1`
+  (`.ioc`, `.touchgfx`, CubeIDE project `Testing_FK1/Debug`): renaming them
+  means regenerating, not worth it.
+* **SemVer from v1.0.0** (README "Versioning", `CHANGELOG.md`):
+  `Core/Inc/AMS_Version.h` + `tools/FK1_Viewer/pyproject.toml`, tag `vX.Y.Z`.
+
+## 0b. Handoff 2026-12-11 (moving to another computer)
+
+* **Zip `Testing_FK1_v2.zip`** in Drive «Rodada Diciembre» (`1dmnxEr189Ji0wzdgt_WfzPfw3vxTabg1`),
+  next to v1 `Testing_FK1.zip` (2026-12-10). Whole repo incl. `.git` and `logs/`; left out
+  (rebuilt by themselves): `tools/FK1_Viewer/.venv` (`FK1_Viewer.bat` recreates it, ~45 s,
+  needs internet once), `logs/*/.cache` (viewer npz cache), `__pycache__`, CubeIDE
+  `Debug/` objects (only `.elf/.hex/.bin/.map/.list` kept).
+* **Nothing committed** since `9f3b678`: firmware `AMS_task_config.h`, launch file and all
+  FK1_Viewer work of 2026-12-11 are working-tree changes in the zip. Commit only when
+  the user says so.
+* **Viewer state:** 60 tests pass (`python3 -m pytest -q` in `tools/FK1_Viewer`; Node runs
+  `tests/js`). After updating the code **restart the viewer server** (an old server
+  answers 404 to the new `PUT …/setup`), then Ctrl+F5.
+* **Claude auto-memory** of the old machine (not in the repo): user is not a motor-control
+  expert → explain Sevcon / motor topics simply, in Spanish; FK1 Drive folder = «Rodada
+  Diciembre» with the test plan doc and the Sevcon DCF maps (FK1_12/26).
+* **Map:** satellite stays Esri, off by default (user, 2026-12-11); zoom to 22, z19 upscaled.
+  PNOA (IGN) background was tried and removed at the user's request.
+
 ## 1. Current state (2026-12-07)
 
 * **What:** one STM32F469I-DISCO image for the test ride at Circuito FK1 =
   dashboard of `Test_Lunes` + AMS_GitHub firmware subset (CAN, GPS, SD
   logger, Broker, BMS, 12 V ADC, blue PA0 + Aux PG14 buttons) + 2025 BMS config
   (ProgramaAlcañiz_2025: SPI2 pins, 5 NTCs, BMS_OK PG10). Location
-  `C:\TouchGFXProjects\Testing_FK1` (symlink `~/workdir/Testing_FK1` in WSL).
+  `C:\TouchGFXProjects\FK1_repo` (symlink `~/workdir/FK1_repo` in WSL).
 * **Verified:** gcc/Makefile ARM build and STM32CubeIDE headless Debug build
   (0 errors, 0 warnings); simulator (0 warnings) + screenshots of the 5 pages;
   388 Ceedling tests pass (2026-11-28); RAM 41.9 %, flash 14.4 %, heap 70.6 %.
@@ -99,6 +129,95 @@ after every change (state, learnings, next steps). Project overview:
   (2950 m, ~600 m straight). Test 0: bidirectional supply, 25 A, down to 2.6 V cell min
   (Ah from the supply meter; firmware BMS trips at 2.7 V = open question P13). Section 2.1 =
   Dec-12 weather 2016-2025 (ERA5 via Open-Meteo archive API, script was in the scratchpad).
+* **Sevcon maps for the Saturday 2026-12-12 ride (analysis 2026-12-09, nothing
+  changed or committed):** user update: test in a *polígono*, crown 72, ~6000 rpm
+  at ~145 km/h (41.4 rpm per km/h); goal = log currents to fit the Simulink MTPA /
+  field-weakening model of the Sevcon. New DCFs (name = Nm_kW_ImMin) in
+  `C:\Z-Eneko\CFD_Sevcon\data\originals\FK1`: `fk1_100_40_-250`, `fk1_110_35_-250`,
+  `fk1_110_35_-300`, `fk1_120_40_-250`. Read with CFD_Sevcon `--profile` / `--cli`.
+  * **Base for new maps = `fk1_110_35_-250`** (Claude recommended it; the user then
+    reviewed its parameters in DVT). It is the only file that is usable as it is.
+    `-300` differs ONLY in Im min (4641sub3), so it is the one clean A/B pair.
+  * **Traps:** `120_40` has a different TPDO mapping: the dashboard drops TPDO1/2/4
+    (DLC) and decodes TPDO3 wrongly (shows wrong Vbat / I / motor temperature),
+    so don't use it as it is. In `100_40` and `120_40`, `2921sub1` = 83 %, so the
+    real cap is 83 / 99.6 Nm. `4623sub2` battery discharge = 600 A (no real
+    limit). `4652` = 1: map 4615 is selected by Driveability Select 1 (the button),
+    so edit 4611 AND 4615. `100_40` vs `110_35` = 47 changes (not comparable).
+    SYNC 20 ms, so the TPDOs come at 50 Hz.
+  * **Facts from the DCF descriptions:** Ke (4641sub12) = V line RMS per electrical
+    rad/s, so psi = Ke*sqrt(2/3) = 0.0234 Wb and Kt = 0.248 Nm/A RMS (matches the
+    EPowerLabs ~0.245 in the TFE). With Ls 60 uH, the characteristic current is
+    276 A RMS. 4641sub2B "Percentage minimum allowed saturation of Ls" = the floor
+    of the Ls the Sevcon computes at run time: 40 %, default 100 % = Ls fixed; the TFE
+    puts the real Ls at about 80 % of 60 uH at 600 A peak. 4641subE Iq max
+    headroom = 85 % (default 92.6 %). Max drive mod index = 95 % in the DCF, but the
+    user's DVT screenshot shows 100 % (**open:** which is on the controller?).
+    Max brake mod index = 0 (default 85 %, **open**). 4641subC nominal V = 80 V vs
+    2C00 = 100.8 V (**open**). Is max 650 A RMS > official motor peak 500 A.
+  * **Estimate (Sevcon model, non-salient, m 0.95):** max torque at 6000 rpm is
+    about 51 Nm at 100 V (43 Nm with the 85 % headroom) and about 46 Nm at 90 V,
+    while the 110_35 map asks for 55 Nm, so it is voltage limited at the top.
+    Im min -250 vs -300 is equal with Ls 60 uH and gives +3–4 Nm if the real Ls is
+    48 uH (so that A/B measures the real Ls). The motor is salient
+    (Lq/Ld 1.14–1.25, EPowerLabs MTPA Id ≈ -140 A RMS at 110 Nm); the Sevcon
+    probably holds Id ≈ 0 at low speed: check it.
+    (A first estimate in chat took Ke as phase peak and was too high.)
+  * **Proposed (not confirmed by the user yet):** in all maps, Is max to 500 A RMS
+    and 4623sub2 to the battery / fuse limit. Maps, one change each on
+    110_35_-250: A base, B Im min -300, C 110 Nm / 40 kW (4611 + 4615: 0/110,
+    3472/110, 4000/95.4375, 4500/84.875, 5000/76.375, 5500/69.4375,
+    6000/63.625, 6500/58.75, 7000/54.5625), D flat 110 Nm to 7000 rpm (envelope;
+    battery limit first), E Iq headroom 92.6 %, F Ls saturation 80 %. If there is
+    little time, priority A → E → B. Don't touch the current / mod-index loop gains,
+    brake mod index or nominal V before having data.
+  * **Ride procedure:** full-throttle runs to the end of the straight; throttle steps
+    25–100 % at ~2500 / 4000 / 5000 rpm; constant speeds 40–140 km/h; throttle 0
+    below ~3500 rpm (Uq ≈ we*psi, to check Ke); repeat at high and low SOC.
+  * **Checks in the data:** sqrt(Id²+Iq²) vs 6078 (peak or RMS?); Id at low speed;
+    m = sqrt(Ud²+Uq²)/(Vbat/sqrt3); target vs actual Id/Iq; Vbat*Ibat vs T*w (the
+    Sevcon "actual torque" is an estimate). Offered, not done yet: an analysis
+    script in `tools/FK1_Telemetry` (Id–Iq plane, T–n envelope, m, Ke).
+* **FK1 ride Saturday 2026-12-12, 11:30–17:45 (plan 2026-12-11, revised same evening):** Google Doc
+  «AMS_FK1 test plan» in the team Drive folder «Rodada Diciembre» (next to «Plan dia
+  FK1»); it replaces the 2026-11-29 `docs/circuit/FK1_test_plan.md` for this ride.
+  New DCFs (Drive FK1_12/26): `fk1_100_35/40_-250/-300`, `fk1_100_100_-250` (100 Nm
+  flat to 7000 rpm). Crowns 72 then 64 (58 dropped, user); straight-only passes from 12:30 with
+  crown 72 on `100_100`, one pass per variant: T1 L60 sat40 (ref), T2 Sat100, T3 L40 Sat100,
+  T4 L80 Sat100, T5 Im300, T5b repeat of T1 (user chose sat 100 %); then 64 (T6 35 kW, T7, T8 40 kW).
+  `fk1_100_40_-250` DCF read: Is max 650 A (motor peak 500 A RMS: propose 500), max drive mod
+  index 95 %, Ke 0.02869 V/(rad/s) = psi·√3 (matches), nominal batt V 4641subC = 80 V vs pack 100.7 V nominal (28S NMC, user); user decided 2026-12-11 to keep 80 V "por si acaso" until Sevcon says what it is for,
+  profile max 6500 rpm, motor cutback 100→110 °C. Doc has a simple-language Ls / current / map
+  section for the user (not an expert in motor control). Findings from
+  `logs/2026-12-10_17-47-35` (map 100_40_-250): Sevcon Id/Iq/Ud/Uq are **phase RMS**
+  (psi 0.01665 Wb, 3·5·psi·402 A = 100 Nm), Id = 0 at low speed, no FW up to 3508 rpm
+  (|U| 79 % of Vbat/√6), pack R ≈ 24 mΩ, **apparent Lq from Ud ≈ 20 µH** (vs 60 µH;
+  open). Capacity test `logs/2026-12-10_20-13-08_gekko`: 75 Ah at 25 A to 2.64 V;
+  planning uses ~55 Ah usable on track.
+* **FK1_Viewer "Contra rpm" view (2026-12-11, user request, not committed):** `pulls.py`
+  (pulls = throttle ≥ 90 % for 1 s, rpm +1000, rising part; channels interpolated onto TPDO2
+  rpm rows, NaN beyond 0.1 s; 50 rpm bins; nm_per_A), `GET …/pulls`, `frontend/js/rpm_view.js`,
+  button «Contra rpm» / key P / `#…&v=rpm`; overlays pulls of several sessions; pull labels =
+  session name/setup, values per chart + table at cursor (starts at top shared rpm), foldable list.
+* **FK1_Viewer sessions page + bike setup (2026-12-11, user request, not committed):** setup =
+  name, crown, dcf, ls_uH, sat_pct, im_min_A, mod_max_pct, notes in session.json "setup" (folder
+  never renamed, links stable); `PUT …/setup`, `GET /api/setups`; form opens after upload
+  prefilled from previous session; sessions drawer = table by day with filters. Viewer temp
+  limits re-synced to DashboardLimits.hpp (FROM n -> n-0.5, ABOVE n -> n+0.5): test_limits
+  passes again. 60 tests, all pass; tests/js run with Node.
+* **FK1_Viewer computed channels (2026-12-11, user request, not committed):** new
+  `src/FK1_Viewer/derived.py` (power moved there too): Is, |U|, U max = Vbat/√6,
+  modulation index |U|/U max % (right axis of the Ud / Uq panel), apparent Lq
+  -Ud/(we·Iq) µH (own panel, |Iq| ≥ 50 A, rpm ≥ 500). Cache version 3 (old caches
+  rebuild). Panel series flag `added: true` + `layout.seen` so new default-on series
+  appear even where the user had saved toggles. 52 tests pass; `test_limits` fails
+  since 2026-12-06 (dashboard renamed `DASH_MOTOR_TEMP_*`; viewer limits not updated,
+  pre-existing). Tests run in a scratch venv (the Windows `.venv` has no pytest).
+  Same day (user chose option 1 of 2): **fixed colour per channel** (`slot` on every
+  series in `panels.js`, also single-series panels, which used the domain colour and
+  stacked three oranges); `slotForExtra` for ＋; `SLOT_CLASHES` from the dataviz
+  validator (s1-s7, s2-s4 ΔE 9.8 normal vision, s3-s5 colour-blind 0.4, ...). Option 2
+  (pick a colour per channel by clicking its swatch) offered, not done.
 * **Dashboard changes 2026-12-06 (user):** RIDE right column = BATTERY TEMP
   (hottest pack NTC, replaces POWER) / MOTOR TEMP / INVERTER TEMP; SYSTEM
   without the GPS block (GPS fields lat / lon / date / fix losses and
@@ -235,14 +354,14 @@ after every change (state, learnings, next steps). Project overview:
   `.cproject`. Do not regenerate in place without the pack: generate on a
   throwaway copy and merge Core / FATFS / new HAL files by hand (as done on
   2026-11-27). A headless run may try to download the pack: kill it.
-* **TouchGFX:** `tgfx.exe generate -p C:\TouchGFXProjects\Testing_FK1\TouchGFX\Testing_FK1.touchgfx`.
+* **TouchGFX:** `tgfx.exe generate -p C:\TouchGFXProjects\FK1_repo\TouchGFX\Testing_FK1.touchgfx`.
 * **Builds:** `TouchGFX/tools/build_target.sh` / `build_simulator.sh` inside
   `C:\TouchGFX\4.27.0\env\MinGW\msys\1.0\bin\bash.exe --login -c <script>`.
   CubeIDE headless: `stm32cubeidec.exe --launcher.suppressErrors -nosplash
   -application org.eclipse.cdt.managedbuilder.core.headlessbuild -data <tmp ws>
-  -import C:\TouchGFXProjects\Testing_FK1\STM32CubeIDE -build Testing_FK1/Debug`
+  -import C:\TouchGFXProjects\FK1_repo\STM32CubeIDE -build Testing_FK1/Debug`
   (use a temporary workspace, delete it after).
-* **Flash from WSL** (board on the ST-Link USB): `cd "/mnt/c/Program Files/STMicroelectronics/STM32Cube/STM32CubeProgrammer/bin" && ./STM32_Programmer_CLI.exe -c port=SWD -d 'C:\TouchGFXProjects\Testing_FK1\TouchGFX\build\bin\target.hex' -el ExternalLoader/N25Q128A_STM32469I-DISCO.stldr -hardRst`
+* **Flash from WSL** (board on the ST-Link USB): `cd "/mnt/c/Program Files/STMicroelectronics/STM32Cube/STM32CubeProgrammer/bin" && ./STM32_Programmer_CLI.exe -c port=SWD -d 'C:\TouchGFXProjects\FK1_repo\TouchGFX\build\bin\target.hex' -el ExternalLoader/N25Q128A_STM32469I-DISCO.stldr -hardRst`
   (the loader file is `...STM32469I-DISCO`, no "F"). `-l stlink` lists the probe.
 * **Console from WSL:** the VCP is **COM5**; WSL cannot open it, read it with
   PowerShell `System.IO.Ports.SerialPort` (115200). Start the capture before
@@ -428,5 +547,10 @@ Next steps (in order):
     *always*; during the 4.2 s splash at power-on it does not (user chose
     "always complete"). Review before scrutineering (option: pack voltage
     footer on the splash).
+
+12. **FK1 ride 2026-12-12:** follow the Google Doc «AMS_FK1 test plan». In the viewer:
+    give each uploaded session its bike setup (form opens after upload), compare Ls
+    variants in *Contra rpm* (Nm/A at similar Vbat). Tonight: max modulation 4641sub1E
+    95 → 100 % (back to 95 if unstable); 4641subC stays 80 V.
 
 See also "Pending decisions" in [`README.md`](README.md).

@@ -137,7 +137,7 @@ the panel init in `main.c`, no CPU cost) and mirrors the touch. Set it to 0 to
 see the DISCO the right way up on the desk. The simulator is never rotated.
 
 1. After changing `Testing_FK1.touchgfx` or `assets/` (texts, fonts):
-   `C:\TouchGFX\4.27.0\designer\tgfx.exe generate -p C:\TouchGFXProjects\Testing_FK1\TouchGFX\Testing_FK1.touchgfx`
+   `C:\TouchGFX\4.27.0\designer\tgfx.exe generate -p C:\TouchGFXProjects\FK1_repo\TouchGFX\Testing_FK1.touchgfx`
    (Designer closed). It also adds new `gui/` files to the CubeIDE `.project`.
 2. Simulator: `tools/build_simulator.sh` in the TouchGFX shell
    (`C:\TouchGFX\4.27.0\env\MinGW\msys\1.0\bin\bash.exe`), then
