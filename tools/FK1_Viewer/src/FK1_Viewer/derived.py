@@ -11,6 +11,10 @@ Uq are phase RMS. psi from Uq at no load = 0.01665 Wb and
 3 * 5 * psi * 402 A = 100 Nm, the torque the Sevcon reported.
 
 - power_kW: battery V x battery current (TPDO3 rows).
+- charge_used_Ah / energy_used_kWh: battery charge and energy taken since the
+  start of the recording, the running trapezoid integral of the battery
+  current and of power_kW (TPDO3 rows; net: regen counts down). A gap (lost
+  frames) adds nothing instead of being bridged, like stats.py.
 - is_A: stator current magnitude sqrt(Id^2 + Iq^2) (TPDO1 rows).
 - u_mag_V: stator voltage magnitude sqrt(Ud^2 + Uq^2) (TPDO4 rows).
 - u_max_V: the most phase RMS voltage the inverter can make from the battery
@@ -33,6 +37,19 @@ LQ_MIN_IQ_A = 50.0     # below this |Iq| the Ud / Iq ratio is noise
 LQ_MIN_RPM = 500.0     # below this speed we * Iq is too small
 
 Series = Tuple[np.ndarray, np.ndarray]   # (t, v)
+MIN_GAP_S = 0.5        # samples farther apart than this (and 10 x the usual step) are a gap
+
+
+def running_integral(t: np.ndarray, v: np.ndarray) -> np.ndarray:
+    """Running trapezoid integral of v over t (unit x s), 0 at the first sample;
+    a gap or a NaN neighbour adds nothing."""
+    if len(t) < 2:
+        return np.zeros(len(t))
+    dt = np.diff(t)
+    gap = max(10.0 * float(np.median(dt)), MIN_GAP_S)
+    step = 0.5 * (v[:-1] + v[1:]) * dt
+    ok = (dt <= gap) & np.isfinite(step)
+    return np.concatenate(([0.0], np.cumsum(np.where(ok, step, 0.0))))
 
 
 def _rows(cols: Dict[str, np.ndarray], tpdo: int) -> np.ndarray:
@@ -48,7 +65,10 @@ def inverter_channels(cols: Dict[str, np.ndarray], t: np.ndarray) -> Dict[str, S
 
     if {"battery_voltage_V", "inverter_battery_current_A"} <= have:
         r = _rows(cols, 3)
-        out["power_kW"] = (t[r], cols["battery_voltage_V"][r] * cols["inverter_battery_current_A"][r] / 1000.0)
+        power = cols["battery_voltage_V"][r] * cols["inverter_battery_current_A"][r] / 1000.0
+        out["power_kW"] = (t[r], power)
+        out["charge_used_Ah"] = (t[r], running_integral(t[r], cols["inverter_battery_current_A"][r]) / 3600.0)
+        out["energy_used_kWh"] = (t[r], running_integral(t[r], power) / 3600.0)
 
     if {"id_A", "iq_A"} <= have:
         r = _rows(cols, 1)

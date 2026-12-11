@@ -25,7 +25,7 @@ from FK1_Viewer import channels as ch
 from FK1_Viewer import derived
 
 CACHE_NAME = ".cache/arrays.npz"
-CACHE_VERSION = 3   # bump when the channel rules change (old caches are rebuilt)
+CACHE_VERSION = 4   # bump when the channel rules change (old caches are rebuilt)
 CHUNK_ROWS = 100_000
 TRACK_ID = "_track"
 

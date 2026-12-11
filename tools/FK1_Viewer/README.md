@@ -133,13 +133,15 @@ in the header):
 | **Add data to a chart** | `＋` on any chart lists every recorded channel (searchable). A channel with the chart's unit shares its axis; another unit gets a right-hand axis (two units at most). Added channels show a `✕` on their chip to remove them |
 | **Your own charts** | *＋ Añadir una gráfica* (below the charts, or in *Gráficas*) creates an empty chart; fill it with `＋`. Click its title to rename it, `✕` deletes it |
 | **Layout** | order, toggles and map / values visibility are kept in the browser (localStorage) |
-| **Keys** | `← →` pan · `+ −` zoom around the cursor · `M` map · `H` values · `?` help |
+| **Keys** | `← →` pan · `+ −` zoom around the cursor · `M` map · `H` values · `T` modo tele · `?` help |
 
 **Contra rpm** (button in the top bar, key `P`, `Esc` to go back; link
 `#s=<session>&v=rpm`). Finds the full-throttle pulls (throttle ≥ 90 % for
 1 s while the rpm climb 1000 or more; only the rising part) and draws par
 (real / pedido), Nm per ampere (par real / Is), Id (real / consigna), Is,
 modulation index, apparent Lq and Vbat **against rpm**, averaged every 50 rpm.
+Iq (real / consigna) too. Every chart has ↑ ↓ ▾ ⤢ like the main ones
+(order and folding remembered; `F` / `Esc` for full screen).
 
 - Pulls from other sessions are added from the list, so L40 / L60 / L80
   overlay; each colour is one pull, named by its session (name or setup).
@@ -150,12 +152,38 @@ modulation index, apparent Lq and Vbat **against rpm**, averaged every 50 rpm.
 - To pick the Ls: compare at similar Vbat; the one with most Nm/A without
   oscillating wins (test plan doc, section 5.2).
 
+**Modo tele** (key `T`; link `?tv=150`). The same viewer scaled up to be read
+on a TV in the box: `T` cycles 150 / 175 / 200 % / normal and reloads the page
+(the session stays). The scale is in the URL, so a second window on the TV
+can be scaled while the laptop one stays normal. `js/tv_boot.js` sets CSS zoom
+on the page and scales `devicePixelRatio` by the same factor before uPlot
+loads, so the charts are drawn sharp at the TV resolution; mouse positions
+are corrected (one line in `vendor/uPlot.iife.min.js`, see
+`vendor/LICENSES.md`). F11 = browser full screen.
+
 **Panels.** Each panel has one unit and one y axis. A second axis appears
 only when you add a channel with another unit (and in Tensiones Ud / Uq, for
 the modulation index).
 
+**Battery charge and energy** (Ah, kWh). The bike has no IVT-S, so they come
+from the Sevcon battery current and voltage (TPDO3, every 20 ms): Ah = integral
+of the current, kWh = integral of V × I (trapezoids; a gap of lost frames adds
+nothing). Net values: regen, if the map allows it, counts down. They show in:
+- the summary: Carga gastada (Ah and % of 75 Ah, the capacity test of
+  2026-12-10, `PACK_CAPACITY_AH` in `stats.py`) and Energía gastada (kWh and
+  Wh/km); the same for a selected lap;
+- the lap tower: Ah and Wh of each lap;
+- the chart «Carga y energía gastadas»: the running total since the start of
+  the recording (Ah left axis, kWh dashed on the right; with a steady pack
+  voltage the two lines lie together);
+- the sessions table: Ah and kWh of each recording (worked out the first time
+  it is opened, stored in its `session.json`, «—» until then) and the day
+  total (SIM recordings left out). The total does not know about charging in
+  between: take that off by hand. Compare with the Ah the charger puts back
+  to know how far to trust the Sevcon current.
+
 **Computed channels** (`derived.py`, not sent by the Sevcon): power, Is, |U|,
-U máx, modulation index, apparent Lq. Id, Iq, Ud and Uq are phase RMS (checked
+U máx, modulation index, apparent Lq, charge and energy used. Id, Iq, Ud and Uq are phase RMS (checked
 on the 2026-12-10 run: 3 · 5 · ψ · Iq gives the torque the Sevcon reports), so
 the most the inverter can apply is Vbat/√6. Each one uses the rows of the
 frame that carries its fastest input; a missing input is a gap.
@@ -218,6 +246,7 @@ they drift apart.
   - `charts.js` for zoom, cursor and layout;
   - `chart_panel.js` for one panel;
   - `rpm_view.js` for the Contra rpm view;
+  - `tv_boot.js` for the modo tele scale;
   - `sessions.js` for the sessions page, `setup.js` for the bike setup form and labels;
   - `map.js`, `hud.js`, `app.js`.
 - **Look:**

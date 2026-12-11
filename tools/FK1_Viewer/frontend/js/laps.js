@@ -1,7 +1,10 @@
 // Lap tower (the memorable element) and the summary column.
 // The summary shows the whole session, or the selected lap.
+// Charge / energy are net (regen already taken off); % over PACK_AH.
 import { escapeHtml, fmtDuration, fmtLap, fmtDelta, fmtNum, limitClass } from "./format.js";
 import { state } from "./state.js";
+
+const PACK_AH = 75;   // = stats.py PACK_CAPACITY_AH
 
 export class LapTower {
   constructor(el, { onSelect, onPickGate, onAutoGate }) {
@@ -45,7 +48,8 @@ export class LapTower {
 
   row(l, best, worst) {
     const selected = state.selectedLap && state.selectedLap.kind === l.kind && state.selectedLap.n === l.n;
-    const info = `<span>${fmtNum(l.distance_km, 2)} km</span><span>${fmtNum(l.ah_out, 2)} Ah</span><span>${fmtNum(l.speed_max_kmh, 0)} km/h</span>`;
+    const info = `<span>${fmtNum(l.distance_km, 2)} km</span><span>${fmtNum(l.ah_net, 2)} Ah</span>` +
+      `<span>${fmtNum(l.wh_net, 0)} Wh</span><span>${fmtNum(l.speed_max_kmh, 0)} km/h</span>`;
     if (l.kind !== "lap") {
       const name = l.kind === "out" ? "Salida" : "Entrada";
       return `<li class="lap partial${selected ? " selected" : ""}" data-key="${l.kind}${l.n}">
@@ -69,8 +73,8 @@ export function renderSummary(el, { onClearLap }) {
   const lap = state.selectedLap;
   const s = lap || report.summary;
   const title = lap ? (lap.kind === "lap" ? `Vuelta ${lap.n}` : lap.kind === "out" ? "Vuelta de salida" : "Vuelta de entrada") : "Sesión completa";
-  const stat = (value, unit, label, cls = "") =>
-    `<div class="stat ${cls}"><div class="v num">${value}${unit ? `<small>${unit}</small>` : ""}</div><div class="k">${label}</div></div>`;
+  const stat = (value, unit, label, cls = "", title = "") =>
+    `<div class="stat ${cls}"${title ? ` title="${title}"` : ""}><div class="v num">${value}${unit ? `<small>${unit}</small>` : ""}</div><div class="k">${label}</div></div>`;
   const tcls = (id, v) => limitClass(id, v);
 
   el.innerHTML = `
@@ -82,7 +86,11 @@ export function renderSummary(el, { onClearLap }) {
       ${stat(fmtNum(s.speed_max_kmh, 0), "km/h", "Velocidad máxima")}
       ${stat(fmtNum(s.rpm_max, 0), "rpm", "Régimen máximo", tcls("inverter.rpm", s.rpm_max))}
       ${stat(fmtNum(s.current_max_a, 0), "A", "Corriente máxima")}
-      ${stat(fmtNum(s.wh_per_km, 0), "Wh/km", "Consumo")}
+      ${stat(`${fmtNum(s.ah_net, 2)}<small>Ah</small><span class="pct">${fmtNum(s.battery_pct, 1)} %</span>`, "",
+        "Carga gastada", "", `Integral de la corriente de batería (Sevcon); % sobre ${PACK_AH} Ah (ensayo de capacidad del 10-12)`)}
+      ${stat(`${fmtNum(s.wh_net == null ? null : s.wh_net / 1000, 3)}<small>kWh</small><span class="pct">${fmtNum(s.wh_per_km, 0)} Wh/km</span>`, "",
+        "Energía gastada", "", "Integral de V × I de batería (Sevcon); Wh/km = consumo")}
+      ${s.ah_regen > 0.005 ? stat(`${fmtNum(s.ah_regen, 2)}<small>Ah</small> · ${fmtNum(s.wh_regen / 1000, 3)}`, "kWh", "Regenerado (ya descontado)") : ""}
       ${stat(`${fmtNum(s.pack_start_v, 1)}<span class="arrow">→</span>${fmtNum(s.pack_end_v, 1)}`, "V", "Tensión inicio → fin")}
       ${stat(fmtNum(s.motor_temp_max_c, 0), "°C", "Temp. máx. motor", tcls("inverter.motor_temp_C", s.motor_temp_max_c))}
       ${stat(fmtNum(s.heatsink_temp_max_c, 0), "°C", "Temp. máx. disipador", tcls("inverter.heatsink_temp_C", s.heatsink_temp_max_c))}

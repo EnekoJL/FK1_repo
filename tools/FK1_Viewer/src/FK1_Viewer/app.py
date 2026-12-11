@@ -22,7 +22,7 @@ from FK1_Viewer.decimate import minmax, value_at
 from FK1_Viewer.laps import Gate, Track, auto_gate, manual_gate
 from FK1_Viewer.limits import LIMITS
 from FK1_Viewer import pulls as pulls_mod
-from FK1_Viewer.stats import laps_report
+from FK1_Viewer.stats import laps_report, session_energy
 from FK1_Viewer.store import Store, StoreError
 
 FRONTEND_DIR = Path(__file__).resolve().parents[2] / "frontend"
@@ -132,6 +132,9 @@ def create_app(logs_root: Path, max_upload_B: int = 512 << 20) -> FastAPI:
         n_pulls = len(pulls_mod.find_pulls(data))
         if meta.get("pulls_n") != n_pulls:          # shown in the sessions table
             meta = store.update_meta(session_id, "pulls_n", n_pulls)
+        used = session_energy(data)                 # Ah / kWh in the sessions table
+        if meta.get("energy") != used:
+            meta = store.update_meta(session_id, "energy", used)
         summary_path = store.session_dir(session_id) / "summary.txt"
         return {
             "meta": meta,

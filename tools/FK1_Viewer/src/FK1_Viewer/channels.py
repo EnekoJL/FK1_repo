@@ -43,7 +43,7 @@ NOT_CHANNELS = {"seq", "timestamp_ms", "time_s", "tpdo", "result", "counter", "u
 SKIP_TABLES = {"can_raw", "file_header"}
 
 # Computed in derived.py (not sent by the Sevcon): power, Is, |U|, U max,
-# modulation index, apparent Lq. Their catalog entries are below.
+# modulation index, apparent Lq, charge and energy used. Their catalog entries are below.
 DERIVED_POWER_ID = "inverter.power_kW"
 
 CATALOG: Dict[str, ChannelDef] = {
@@ -68,6 +68,8 @@ CATALOG: Dict[str, ChannelDef] = {
     "inverter.inverter_battery_current_A": ChannelDef("I batería (Sevcon)", "A", BATTERY),
     "inverter.motor_current_rms_A": ChannelDef("I motor RMS", "A", CONTROL),
     DERIVED_POWER_ID: ChannelDef("Potencia", "kW", BATTERY),
+    "inverter.charge_used_Ah": ChannelDef("Carga gastada (acumulada)", "Ah", BATTERY),
+    "inverter.energy_used_kWh": ChannelDef("Energía gastada (acumulada)", "kWh", BATTERY),
     "inverter.is_A": ChannelDef("Is (√(Id²+Iq²))", "A", CONTROL),
     "inverter.u_mag_V": ChannelDef("|U| (√(Ud²+Uq²))", "V", CONTROL),
     "inverter.u_max_V": ChannelDef("U máx (Vbat/√6)", "V", CONTROL),

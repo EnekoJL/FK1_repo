@@ -1,10 +1,14 @@
 // Sessions drawer: saved sessions, loose recordings to import, upload with progress.
 import { api } from "./api.js";
-import { escapeHtml, fmtBytes, fmtDuration } from "./format.js";
+import { escapeHtml, fmtBytes, fmtDuration, fmtNum } from "./format.js";
 import { dateLabel } from "./setup.js";
 import { state } from "./state.js";
 
 const DAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const NOT_OPENED = `<span class="dim" title="Se calcula al abrir la sesión">—</span>`;
+const NO_CURRENT = `<span class="dim" title="Sin corriente de batería del Sevcon en esta grabación">·</span>`;
+/** Ah / kWh cell: value, not counted yet (session never opened) or no data. */
+const energyCell = (s, key, d) => (!s.energy ? NOT_OPENED : s.energy[key] == null ? NO_CURRENT : fmtNum(s.energy[key], d));
 const fmtN = (v, unit) => (v === null || v === undefined ? "" : `${Number(v.toFixed ? v.toFixed(2) : v)}${unit}`);
 
 export class Sessions {
@@ -84,7 +88,8 @@ export class Sessions {
     if (!this.all.length) { this.table.innerHTML = `<p class="muted">Ninguna sesión todavía: sube una grabación .bin.</p>`; return; }
     if (!rows.length) { this.table.innerHTML = `<p class="muted">Ninguna sesión con estos filtros.</p>`; return; }
     const head = `<tr><th>Nombre</th><th>Hora</th><th>Corona</th><th>DCF / mapa</th><th>Ls</th><th>Sat.</th>
-      <th>Im min</th><th>Mod.</th><th>Pasadas</th><th>Duración</th><th>Notas</th><th></th></tr>`;
+      <th>Im min</th><th>Mod.</th><th>Pasadas</th><th>Duración</th><th title="Carga gastada (neta)">Ah</th>
+      <th title="Energía gastada (neta)">kWh</th><th>Notas</th><th></th></tr>`;
     const out = [];
     let day = null;
     for (const s of rows) {
@@ -92,7 +97,8 @@ export class Sessions {
       if (d !== day) {
         day = d;
         const date = new Date(`${d}T12:00:00Z`);
-        out.push(`<tr class="day"><td colspan="12">${DAYS[date.getUTCDay()]} ${d.split("-").reverse().join("-")}</td></tr>`);
+        out.push(`<tr class="day"><td colspan="14">${DAYS[date.getUTCDay()]} ${d.split("-").reverse().join("-")}` +
+          `${this.dayTotal(d)}</td></tr>`);
       }
       const st = s.setup || {};
       const tags = (s.sim_data ? `<span class="tag tag-sim">SIM</span>` : "") +
@@ -108,6 +114,8 @@ export class Sessions {
         <td class="num">${fmtN(st.mod_max_pct, " %")}</td>
         <td class="num">${s.pulls_n ?? `<span class="dim" title="Se cuenta al abrir la sesión">—</span>`}</td>
         <td class="num">${fmtDuration(s.duration_s || 0)}</td>
+        <td class="num">${energyCell(s, "ah", 2)}</td>
+        <td class="num">${energyCell(s, "kwh", 3)}</td>
         <td class="notes" title="${escapeHtml(st.notes || "")}">${escapeHtml(st.notes || "")}</td>
         <td><button class="small ghost" data-edit="${escapeHtml(s.id)}" title="Nombre y configuración">✎ Editar</button></td>
       </tr>`);
@@ -119,6 +127,21 @@ export class Sessions {
       this.onOpen(tr.dataset.id);
     }));
     this.table.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this.onEdit(b.dataset.edit)));
+  }
+
+  /** Day row: Ah / kWh of every real recording of that day (whatever the
+   *  filters: it is what came out of the battery). Charging in between is not
+   *  known here: take it off by hand. */
+  dayTotal(day) {
+    const real = this.all.filter((s) => s.id.startsWith(day) && !s.sim_data);
+    const known = real.filter((s) => s.energy?.ah != null && s.energy?.kwh != null);
+    const notOpened = real.filter((s) => !s.energy).length;
+    if (!known.length) return "";
+    const ah = known.reduce((a, s) => a + s.energy.ah, 0);
+    const kwh = known.reduce((a, s) => a + s.energy.kwh, 0);
+    return `<span class="day-total" title="Suma de las salidas del día (sin las simuladas). Si se ha cargado entre medias, réstalo.">` +
+      `Total del día <b>${fmtNum(ah, 2)} Ah</b> · <b>${fmtNum(kwh, 3)} kWh</b>` +
+      `${notOpened ? ` · <span class="dim">${notOpened} sin abrir</span>` : ""}</span>`;
   }
 
   async importLoose(name, button) {

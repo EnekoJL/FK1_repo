@@ -172,7 +172,7 @@ class Store:
                 loose.append({"name": path.name, "size_B": size,
                               "mtime": datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds")})
         keys = ("id", "start_utc", "date_source", "duration_s", "sim_data", "fw_version", "source_name",
-                "size_B", "lost_records", "setup", "pulls_n")
+                "size_B", "lost_records", "setup", "pulls_n", "energy")
         return {"sessions": [{k: m.get(k) for k in keys} for m in sessions], "loose": loose}
 
     # ---- create -----------------------------------------------------------------

@@ -46,6 +46,12 @@ export const PANELS = [
     series: [{ ch: "inverter.inverter_battery_current_A", slot: 4 }] },
   { id: "power", title: "Potencia", unit: "kW", domain: "battery",
     series: [{ ch: "inverter.power_kW", slot: 5 }] },
+  // Running integrals of the battery current and the power (derived.py):
+  // same slots as current (4) and power (5); kWh takes the right axis. With
+  // a steady pack voltage the two lines lie on top of each other: kWh dashed
+  // so both show.
+  { id: "energy", title: "Carga y energía gastadas", unit: "Ah", domain: "battery",
+    series: [{ ch: "inverter.charge_used_Ah", slot: 4 }, { ch: "inverter.energy_used_kWh", slot: 5, dash: true }] },
   { id: "cells", title: "Celdas", unit: "V", domain: "cells", cells28: true,
     series: [{ ch: "bms.cell_min_V", slot: 1 }, { ch: "bms.cell_max_V", slot: 2 }] },
   { id: "cell_delta", title: "Desequilibrio de celdas", unit: "mV", domain: "cells", height: 110,

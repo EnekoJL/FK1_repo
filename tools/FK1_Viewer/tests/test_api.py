@@ -112,6 +112,8 @@ def test_gps_only_recording(client, tmp_path):
     laps = client.get(f"/api/sessions/{sid}/laps").json()
     assert laps["summary"]["distance_km"] > 1 and laps["summary"]["ah_out"] is None
     assert laps["summary"]["laps"] >= 1                       # laps from the GPS alone
+    listed = next(x for x in client.get("/api/sessions").json()["sessions"] if x["id"] == sid)
+    assert listed["energy"] == {"ah": None, "kwh": None}     # opened, but no battery current
     assert client.get(f"/api/sessions/{sid}/at", params={"t": 10}).status_code == 200
     assert client.get(f"/api/sessions/{sid}/series", params={"ch": "gps.speed_kmh"}).status_code == 200
 
@@ -144,6 +146,17 @@ def test_setup_save_edit_list_and_validation(client, session_id, logs_root):
     assert client.put("/api/sessions/2026-01-01_00-00-00/setup", json={}).status_code == 404
     assert client.put(url, json={}).json() == {}                            # empty = removed
     assert client.get("/api/sessions").json()["sessions"][0]["setup"] is None
+
+
+def test_energy_in_summary_and_sessions_table(client, session_id):
+    s = client.get(f"/api/sessions/{session_id}/laps").json()["summary"]
+    assert s["ah_net"] == pytest.approx(s["ah_out"]) and s["ah_regen"] == 0
+    assert s["battery_pct"] == pytest.approx(100.0 * s["ah_net"] / 75.0, abs=0.01)
+    assert client.get("/api/sessions").json()["sessions"][0]["energy"] is None   # counted when opened
+    client.get(f"/api/sessions/{session_id}")
+    e = client.get("/api/sessions").json()["sessions"][0]["energy"]
+    assert e["ah"] == pytest.approx(s["ah_net"], abs=1e-3)
+    assert e["kwh"] == pytest.approx(s["wh_net"] / 1000.0, abs=1e-4)
 
 
 def test_meta_counts_pulls(client, session_id):

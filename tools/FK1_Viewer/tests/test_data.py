@@ -33,6 +33,27 @@ def test_derived_power_and_battery(session_dir):
     assert data.channels["inverter.power_kW"].v[0] == pytest.approx(90.0 * 50.0 / 1000.0)
 
 
+def test_derived_charge_and_energy_used(session_dir):
+    # conftest: 50 A at 90 V on every TPDO3 frame, 500 frames 20 ms apart
+    c = build_from_csvs(session_dir).channels
+    ah, kwh = c["inverter.charge_used_Ah"], c["inverter.energy_used_kWh"]
+    span_s = float(ah.t[-1] - ah.t[0])
+    assert ah.v[0] == 0.0 and kwh.v[0] == 0.0
+    assert ah.v[-1] == pytest.approx(50.0 * span_s / 3600.0, rel=1e-4)
+    assert kwh.v[-1] == pytest.approx(4.5 * span_s / 3600.0, rel=1e-4)
+    assert np.all(np.diff(ah.v) >= 0)                                       # only discharge here
+
+
+def test_running_integral_skips_gaps_and_counts_regen_down():
+    t = np.array([0.0, 0.02, 0.04, 5.0, 5.02, 5.04])                        # 5 s of lost frames
+    v = np.array([100.0, 100.0, 100.0, -50.0, -50.0, np.nan])
+    out = derived.running_integral(t, v)
+    assert out[2] == pytest.approx(4.0)                                     # 100 A x 0.04 s
+    assert out[3] == pytest.approx(4.0)                                     # the gap adds nothing
+    assert out[4] == pytest.approx(3.0)                                     # regen: -50 A x 0.02 s
+    assert out[5] == pytest.approx(3.0)                                     # NaN neighbour adds nothing
+
+
 def test_derived_voltage_and_current_channels(session_dir):
     # conftest burst: Id -1 A, Iq 200 A, Ud 10 V, Uq 20 V, 90 V, rpm 3000 at burst 0
     c = build_from_csvs(session_dir).channels

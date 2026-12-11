@@ -5,6 +5,7 @@ bike has no IVT-S): Ah out = integral of the positive current, Ah regen =
 of the negative one; Wh the same with V x I. Integrals skip gaps (lost
 records, no frames) instead of bridging them. Distance is the sum of the
 straight segments between GPS fixes (fix only, no segment across an outage).
+battery_pct = net Ah over PACK_CAPACITY_AH.
 """
 
 import math
@@ -16,6 +17,7 @@ from FK1_Viewer.data import Channel, SessionData
 from FK1_Viewer.laps import MAX_FIX_GAP_S, Track, crossings, lap_windows
 
 MOVING_KMH = 5.0
+PACK_CAPACITY_AH = 75.0   # capacity test of 2026-12-10 (logs/..._gekko): 75 Ah at 25 A to 2.64 V
 CURRENT_ID = "inverter.inverter_battery_current_A"
 POWER_ID = "inverter.power_kW"
 
@@ -82,14 +84,34 @@ def _distance_moving(track: Track, t0: float, t1: float):
     return dist, moving
 
 
-def window_stats(data: SessionData, track: Track, t0: float, t1: float) -> Dict[str, object]:
+def energy(data: SessionData, t0: float, t1: float) -> Dict[str, Optional[float]]:
+    """Battery charge (Ah) and energy (Wh) over [t0, t1]: out, regen and net
+    (out - regen); None without battery current / power."""
     ch = data.channels.get
-    dist_m, moving_s = _distance_moving(track, t0, t1)
     ah_out = _integral(ch(CURRENT_ID), t0, t1, "pos")
     ah_regen = _integral(ch(CURRENT_ID), t0, t1, "neg")
     wh_out = _integral(ch(POWER_ID), t0, t1, "pos")
     wh_regen = _integral(ch(POWER_ID), t0, t1, "neg")
-    wh_net = None if wh_out is None else (wh_out - (wh_regen or 0.0)) * 1000.0 / 3600.0
+    ah = lambda as_: None if as_ is None else as_ / 3600.0          # A s -> Ah
+    wh = lambda kws: None if kws is None else kws * 1000.0 / 3600.0  # kW s -> Wh
+    out = {"ah_out": ah(ah_out), "ah_regen": ah(ah_regen), "wh_out": wh(wh_out), "wh_regen": wh(wh_regen)}
+    out["ah_net"] = None if out["ah_out"] is None else out["ah_out"] - (out["ah_regen"] or 0.0)
+    out["wh_net"] = None if out["wh_out"] is None else out["wh_out"] - (out["wh_regen"] or 0.0)
+    return out
+
+
+def session_energy(data: SessionData) -> Dict[str, Optional[float]]:
+    """Net Ah and kWh of a whole recording (sessions table); None values when
+    the recording has no battery current (e.g. GPS only)."""
+    e = energy(data, 0.0, data.duration_s)
+    return {"ah": _r(e["ah_net"], 3), "kwh": _r(None if e["wh_net"] is None else e["wh_net"] / 1000.0, 4)}
+
+
+def window_stats(data: SessionData, track: Track, t0: float, t1: float) -> Dict[str, object]:
+    ch = data.channels.get
+    dist_m, moving_s = _distance_moving(track, t0, t1)
+    e = energy(data, t0, t1)
+    wh_net = e["wh_net"]
     km = dist_m / 1000.0
     cell_min, cell_min_t = _extreme(ch("bms.cell_min_V"), t0, t1, "min")
     cell_max, cell_max_t = _extreme(ch("bms.cell_max_V"), t0, t1, "max")
@@ -102,10 +124,12 @@ def window_stats(data: SessionData, track: Track, t0: float, t1: float) -> Dict[
         "speed_max_kmh": _r(vmax, 1),
         "speed_avg_kmh": _r(km / (moving_s / 3600.0), 1) if moving_s > 0 else None,
         "rpm_max": _r(_extreme(ch("inverter.rpm"), t0, t1, "max")[0], 0),
-        "ah_out": _r(None if ah_out is None else ah_out / 3600.0, 3),
-        "ah_regen": _r(None if ah_regen is None else ah_regen / 3600.0, 3),
-        "wh_out": _r(None if wh_out is None else wh_out * 1000.0 / 3600.0, 1),
-        "wh_regen": _r(None if wh_regen is None else wh_regen * 1000.0 / 3600.0, 1),
+        "ah_out": _r(e["ah_out"], 3),
+        "ah_regen": _r(e["ah_regen"], 3),
+        "ah_net": _r(e["ah_net"], 3),
+        "battery_pct": _r(None if e["ah_net"] is None else 100.0 * e["ah_net"] / PACK_CAPACITY_AH, 2),
+        "wh_out": _r(e["wh_out"], 1),
+        "wh_regen": _r(e["wh_regen"], 1),
         "wh_net": _r(wh_net, 1),
         "wh_per_km": _r(wh_net / km, 1) if wh_net is not None and km > 0.05 else None,
         "power_max_kw": _r(_extreme(ch(POWER_ID), t0, t1, "max")[0], 1),
