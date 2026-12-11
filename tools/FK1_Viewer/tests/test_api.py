@@ -114,3 +114,38 @@ def test_gps_only_recording(client, tmp_path):
     assert laps["summary"]["laps"] >= 1                       # laps from the GPS alone
     assert client.get(f"/api/sessions/{sid}/at", params={"t": 10}).status_code == 200
     assert client.get(f"/api/sessions/{sid}/series", params={"ch": "gps.speed_kmh"}).status_code == 200
+
+
+def test_pulls_endpoint(client, session_id):
+    res = client.get(f"/api/sessions/{session_id}/pulls").json()
+    assert res["step_rpm"] == 50
+    assert res["pulls"] == []      # the synthetic rpm only wobbles 3000-3490: no full-throttle pull
+
+
+def test_setup_save_edit_list_and_validation(client, session_id, logs_root):
+    url = f"/api/sessions/{session_id}/setup"
+    body = {"name": " T3 L40 Sat100 ", "crown": 72, "dcf": "fk1_100_100_-250", "ls_uH": 40,
+            "sat_pct": 100, "im_min_A": -250, "mod_max_pct": 95, "notes": ""}
+    saved = client.put(url, json=body).json()
+    assert saved["name"] == "T3 L40 Sat100" and saved["ls_uH"] == 40 and "notes" not in saved
+    assert saved["edited_at"]
+    listing = client.get("/api/sessions").json()["sessions"][0]
+    assert listing["setup"]["crown"] == 72
+    # a mistake is corrected by saving again
+    fixed = client.put(url, json={**body, "ls_uH": 80}).json()
+    assert fixed["ls_uH"] == 80
+    setups = client.get("/api/setups").json()["setups"]
+    assert setups == [{"crown": 72, "dcf": "fk1_100_100_-250", "ls_uH": 80.0, "sat_pct": 100.0,
+                       "im_min_A": -250.0, "mod_max_pct": 95.0, "sessions": 1, "last_session": session_id}]
+    # the recording itself is untouched, the setup lives in session.json
+    assert "setup" in (logs_root / session_id / "session.json").read_text(encoding="utf-8")
+    assert client.put(url, json={"im_min_A": 250}).status_code == 422      # Im min is negative
+    assert client.put(url, json={"crown": 7}).status_code == 422
+    assert client.put("/api/sessions/2026-01-01_00-00-00/setup", json={}).status_code == 404
+    assert client.put(url, json={}).json() == {}                            # empty = removed
+    assert client.get("/api/sessions").json()["sessions"][0]["setup"] is None
+
+
+def test_meta_counts_pulls(client, session_id):
+    client.get(f"/api/sessions/{session_id}")
+    assert client.get("/api/sessions").json()["sessions"][0]["pulls_n"] == 0

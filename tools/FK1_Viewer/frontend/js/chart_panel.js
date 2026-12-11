@@ -2,7 +2,7 @@
 import { api } from "./api.js";
 import { state } from "./state.js";
 import { enabledChannels, extraChannels, layout, saveLayout, setEnabledChannels, toggleExtra } from "./layout.js";
-import { CELL_IDS } from "./panels.js";
+import { CELL_IDS, slotForExtra } from "./panels.js";
 import { escapeHtml, fmtTime, fmtValue, limitClass, limitFor } from "./format.js";
 
 const css = getComputedStyle(document.documentElement);
@@ -33,13 +33,17 @@ export class ChartPanel {
   seriesDefs() {
     const own = this.def.series;
     const extra = extraChannels(this.def.id).filter((ch) => !own.some((s) => s.ch === ch));
-    const single = own.length === 1 && extra.length === 0;
-    const list = own.concat(extra.map((ch, i) => ({ ch, slot: ((own.length + i) % 7) + 1, extra: true })));
+    const used = own.filter((s) => s.slot).map((s) => s.slot);
+    const list = own.concat(extra.map((ch) => {
+      const slot = slotForExtra(ch, used);
+      used.push(slot);
+      return { ch, slot, extra: true };
+    }));
     return list.map((s) => {
       const c = state.catalog.get(s.ch);
       return {
         ...s,
-        color: single ? cssVar(`--d-${this.def.domain}`) : cssVar(`--s${s.slot || 1}`),
+        color: s.ref ? C.ink2 : cssVar(`--s${s.slot || 1}`),
         label: c ? c.label : s.ch,
         unit: c ? c.unit : "",
         available: !!(c && c.available),

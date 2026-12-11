@@ -7,6 +7,8 @@ import { LapTower, renderSummary } from "./laps.js";
 import { layout, panelDef, resetLayout, saveLayout } from "./layout.js";
 import { TrackMap } from "./map.js";
 import { Sessions } from "./sessions.js";
+import { SetupForm, setupSummary } from "./setup.js";
+import { RpmView } from "./rpm_view.js";
 import { on, setView, state } from "./state.js";
 
 const $ = (id) => document.getElementById(id);
@@ -15,7 +17,9 @@ const charts = new Charts($("panels"));
 const cursorBar = new CursorBar($("cursorbar"));
 const map = new TrackMap($("map"), { onPick: (t) => charts.showCursor(t) });
 const tower = new LapTower($("tower"), { onSelect: selectLap, onPickGate: pickGate, onAutoGate: autoGate });
-const sessions = new Sessions({ onOpen: (id) => openSession(id), toast });
+const setupForm = new SetupForm({ toast, onSaved: (id, setup) => setupSaved(id, setup) });
+const sessions = new Sessions({ onOpen: (id) => openSession(id), onEdit: (id, opts) => setupForm.open(id, opts), toast });
+const rpmView = new RpmView($("rpm-view"), { toast });
 
 const MONTHS = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
 
@@ -58,6 +62,7 @@ async function openSession(id) {
   charts.build();
   requestAnimationFrame(() => map.invalidate());
   requestCursorValues(Math.min(1, meta.duration_s));
+  rpmView.reset();
 }
 
 function renderHeader(meta) {
@@ -65,10 +70,26 @@ function renderHeader(meta) {
   const d = new Date(m.start_utc);
   const title = `${d.getUTCDate()} ${MONTHS[d.getUTCMonth()]} ${d.getUTCFullYear()}, ${m.start_utc.slice(11, 16)} UTC`;
   const src = { gps: "", filename: " (fecha del nombre del fichero)", upload: " (fecha de subida)" }[m.date_source] || "";
+  const st = m.setup || {};
+  const summary = setupSummary(st);
   $("session-info").innerHTML =
-    `<span class="title">${escapeHtml(title)}</span>` +
+    (st.name ? `<span class="title-stack"><span class="title">${escapeHtml(st.name)}</span><span class="meta-date">${escapeHtml(title)}</span></span>`
+      : `<span class="title">${escapeHtml(title)}</span>`) +
+    `<button id="btn-setup" class="setup-chip${summary ? "" : " empty"}" title="Nombre y configuración de la moto en esta sesión (editar)">` +
+    `${summary ? escapeHtml(summary) : "＋ Configuración de la moto"} ✎</button>` +
     (m.sim_data ? `<span class="sim-pill">SIM</span>` : "") +
     `<span class="meta">${fmtDuration(meta.duration_s)} de grabación${escapeHtml(src)}, ${escapeHtml(m.source_name)}, firmware ${escapeHtml(m.fw_version || "?")}${m.debug_build ? " (Debug)" : ""}</span>`;
+  $("btn-setup").addEventListener("click", () => setupForm.open(state.sessionId));
+}
+
+/** Setup saved from the form: refresh every place that shows it. */
+function setupSaved(id, setup) {
+  if (id === state.sessionId) {
+    state.meta.meta.setup = Object.keys(setup).length ? setup : null;
+    renderHeader(state.meta);
+  }
+  if (sessions.isOpen) sessions.refresh();
+  rpmView.setupChanged(id, setup);
 }
 
 function renderBanners(m) {
@@ -159,6 +180,13 @@ on("cursor", () => {
 
 function applyVisibility() {
   const has = !!state.sessionId;
+  const rpm = rpmView.open;
+  $("btn-rpm").setAttribute("aria-pressed", rpm);
+  $("panels").hidden = rpm;
+  if (rpm) {
+    ["deck", "cursorbar", "btn-add-chart"].forEach((id) => { $(id).hidden = true; });
+    return;
+  }
   $("deck").hidden = !has;
   $("deck").classList.toggle("collapsed", !layout.deckVisible);
   $("deck").classList.toggle("no-map", !layout.mapVisible);
@@ -169,6 +197,15 @@ function applyVisibility() {
   $("btn-map").setAttribute("aria-pressed", layout.mapVisible);
   $("btn-hud").setAttribute("aria-pressed", layout.hudVisible);
   setTimeout(() => { map.invalidate(); charts.onResize(); }, 80);
+}
+
+/** Contra rpm view: replaces the time charts until closed (button, P or Esc). */
+function toggleRpm(force) {
+  if (!state.sessionId) return;
+  const open = force ?? !rpmView.open;
+  if (open) rpmView.show(); else rpmView.hide();
+  applyVisibility();
+  if (!open) requestAnimationFrame(() => charts.build());
 }
 
 function toggle(key) { layout[key] = !layout[key]; saveLayout(); applyVisibility(); }
@@ -243,6 +280,7 @@ $("btn-add-chart").addEventListener("click", () => charts.addCustom());
 $("btn-deck").addEventListener("click", () => toggle("deckVisible"));
 $("btn-map").addEventListener("click", toggleMap);
 $("btn-hud").addEventListener("click", () => toggle("hudVisible"));
+$("btn-rpm").addEventListener("click", () => toggleRpm());
 $("btn-reset").addEventListener("click", () => (state.selectedLap ? selectLap(null) : charts.resetZoom()));
 $("btn-help").addEventListener("click", () => { $("help").hidden = false; });
 // ---- map: zoom, rotation (kept for every session: same circuit), full screen ----
@@ -304,15 +342,19 @@ document.addEventListener("keydown", (e) => {
   if (k === "Escape") {
     if (map.picking) map.stopPick();
     else if ($("map-wrap").classList.contains("full")) toggleMapFull(false);
+    else if (setupForm.isOpen) setupForm.close();
     else if (!$("help").hidden) $("help").hidden = true;
     else if (!$("drawer").hidden) sessions.close();
     else if (!$("panels-menu").hidden || !$("files-menu").hidden || !$("picker").hidden) closePopovers();
+    else if (rpmView.open) { if (!rpmView.restore()) toggleRpm(false); }
     else if (!charts.restore() && state.selectedLap) selectLap(null);
     return;
   }
   if (k === "?") { $("help").hidden = !$("help").hidden; return; }
   if (!state.sessionId) return;
   const key = k.toLowerCase();
+  if (key === "p") { toggleRpm(); return; }
+  if (rpmView.open) { if (key === "f") rpmView.maxUnderMouse(); return; }
   if (key === "m") toggleMap();
   else if (key === "r") toggle("deckVisible");
   else if (key === "h") toggle("hudVisible");
@@ -365,6 +407,7 @@ function toast(message, error = false) {
     const lapN = params.get("lap");                // #s=<id>&lap=3 opens on that lap
     const lap = lapN && state.laps?.laps.find((l) => l.kind === "lap" && String(l.n) === lapN);
     if (lap) selectLap(lap);
+    if (params.get("v") === "rpm") toggleRpm(true);   // #s=<id>&v=rpm opens the Contra rpm view
     return;
   }
   try {

@@ -12,7 +12,7 @@ import numpy as np
 from fastapi import FastAPI, File, HTTPException, Query, Request, UploadFile
 from fastapi.responses import FileResponse, JSONResponse
 from fastapi.staticfiles import StaticFiles
-from pydantic import BaseModel
+from pydantic import BaseModel, Field
 from starlette.background import BackgroundTask
 
 from FK1_Parser.log_format import BMS_FAULT_BITS
@@ -21,6 +21,7 @@ from FK1_Viewer.data import SessionCache, SessionData
 from FK1_Viewer.decimate import minmax, value_at
 from FK1_Viewer.laps import Gate, Track, auto_gate, manual_gate
 from FK1_Viewer.limits import LIMITS
+from FK1_Viewer import pulls as pulls_mod
 from FK1_Viewer.stats import laps_report
 from FK1_Viewer.store import Store, StoreError
 
@@ -44,7 +45,7 @@ def _clean(arr: np.ndarray, digits: int) -> List[Optional[float]]:
 def _channel_catalog(data: SessionData) -> List[Dict[str, object]]:
     items = []
     for cid, c in data.channels.items():
-        d = ch.channel_def(c.table, c.column) if cid != ch.DERIVED_POWER_ID else ch.CATALOG[cid]
+        d = ch.channel_def(c.table, c.column)
         finite = c.v[np.isfinite(c.v)]
         span = float(c.t[-1] - c.t[0]) if len(c.t) > 1 else 0.0
         items.append({
@@ -59,6 +60,18 @@ def _channel_catalog(data: SessionData) -> List[Dict[str, object]]:
 
 class ImportRequest(BaseModel):
     name: str
+
+
+class SetupRequest(BaseModel):
+    """Bike setup of one recording; every field optional (empty = not known)."""
+    name: Optional[str] = Field(None, max_length=80)
+    notes: Optional[str] = Field(None, max_length=500)
+    crown: Optional[int] = Field(None, ge=20, le=150)
+    dcf: Optional[str] = Field(None, max_length=120)
+    ls_uH: Optional[float] = Field(None, gt=0, le=1000)
+    sat_pct: Optional[float] = Field(None, ge=0, le=100)
+    im_min_A: Optional[float] = Field(None, ge=-1000, le=0)
+    mod_max_pct: Optional[float] = Field(None, ge=10, le=120)
 
 
 class GateRequest(BaseModel):
@@ -102,10 +115,23 @@ def create_app(logs_root: Path, max_upload_B: int = 512 << 20) -> FastAPI:
         session_id, existed = store.import_loose(req.name)
         return {"id": session_id, "existed": existed}
 
+    @app.get("/api/setups")
+    def setups():
+        return {"setups": store.setups()}
+
+    @app.put("/api/sessions/{session_id}/setup")
+    def set_setup(session_id: str, req: SetupRequest):
+        data = req.model_dump() if hasattr(req, "model_dump") else req.dict()
+        clean = {k: (v.strip() if isinstance(v, str) else v) for k, v in data.items()}
+        return store.set_setup(session_id, clean).get("setup") or {}
+
     @app.get("/api/sessions/{session_id}")
     def session_meta(session_id: str):
         meta = store.meta(session_id)
         data = session_data(session_id)
+        n_pulls = len(pulls_mod.find_pulls(data))
+        if meta.get("pulls_n") != n_pulls:          # shown in the sessions table
+            meta = store.update_meta(session_id, "pulls_n", n_pulls)
         summary_path = store.session_dir(session_id) / "summary.txt"
         return {
             "meta": meta,
@@ -142,6 +168,19 @@ def create_app(logs_root: Path, max_upload_B: int = 512 << 20) -> FastAPI:
                 value = value_at(c.t, c.v, t, 3.0 * c.gap_s)
                 values[cid] = None if value is None else round(value, 4)
         return {"t": t, "values": values}
+
+    @app.get("/api/sessions/{session_id}/pulls")
+    def pulls(session_id: str):
+        """Full-throttle pulls, each signal averaged per rpm bin (Contra rpm view)."""
+        out = []
+        for p in pulls_mod.find_pulls(session_data(session_id)):
+            out.append({**{k: p[k] for k in ("n", "rpm_start", "rpm_max")},
+                        "t0": round(p["t0"], 3), "t1": round(p["t1"], 3),
+                        "vbat_start": None if p["vbat_start"] is None else round(p["vbat_start"], 1),
+                        "vbat_min": None if p["vbat_min"] is None else round(p["vbat_min"], 1),
+                        "rpm": p["rpm"],
+                        "series": {k: _clean(v, 3) for k, v in p["series"].items()}})
+        return {"step_rpm": pulls_mod.RPM_STEP, "pulls": out}
 
     @app.get("/api/sessions/{session_id}/track")
     def track(session_id: str):

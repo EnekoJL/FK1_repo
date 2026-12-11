@@ -5,7 +5,7 @@ import { PANELS } from "./panels.js";
 const KEY = "fk1viewer.layout.v1";
 
 function defaults() {
-  return { order: PANELS.map((p) => p.id), hidden: {}, collapsed: {}, channels: {}, extra: {}, custom: [],
+  return { order: PANELS.map((p) => p.id), hidden: {}, collapsed: {}, channels: {}, seen: {}, extra: {}, custom: [],
            cells28: false, mapVisible: true, hudVisible: true, deckVisible: true };
 }
 
@@ -38,13 +38,22 @@ export function panelDef(id) {
   return c ? { id: c.id, title: c.title, domain: "other", series: [], custom: true } : null;
 }
 
-/** Enabled channel ids of a panel's own series (saved toggles, else the defaults). */
+const defaultOn = (panel) => panel.series.filter((s) => s.on !== false).map((s) => s.ch);
+
+/** Enabled channel ids of a panel's own series: the saved toggles, plus any
+ *  default-on series added to the panel after they were saved; else the defaults. */
 export function enabledChannels(panel) {
-  return layout.channels[panel.id] || panel.series.filter((s) => s.on !== false).map((s) => s.ch);
+  const saved = layout.channels[panel.id];
+  if (!saved) return defaultOn(panel);
+  // Toggles saved before `seen` existed: every series but the `added` ones was there.
+  const seen = layout.seen[panel.id] || panel.series.filter((s) => !s.added).map((s) => s.ch);
+  return saved.concat(defaultOn(panel).filter((ch) => !seen.includes(ch) && !saved.includes(ch)));
 }
 
 export function setEnabledChannels(panelId, ids) {
   layout.channels[panelId] = ids;
+  const panel = PANELS.find((p) => p.id === panelId);
+  if (panel) layout.seen[panelId] = panel.series.map((s) => s.ch);
   saveLayout();
 }
 

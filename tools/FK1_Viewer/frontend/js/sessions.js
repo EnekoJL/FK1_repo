@@ -1,16 +1,25 @@
 // Sessions drawer: saved sessions, loose recordings to import, upload with progress.
 import { api } from "./api.js";
 import { escapeHtml, fmtBytes, fmtDuration } from "./format.js";
+import { dateLabel } from "./setup.js";
 import { state } from "./state.js";
 
+const DAYS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const fmtN = (v, unit) => (v === null || v === undefined ? "" : `${Number(v.toFixed ? v.toFixed(2) : v)}${unit}`);
+
 export class Sessions {
-  constructor({ onOpen, toast }) {
+  constructor({ onOpen, onEdit, toast }) {
     this.onOpen = onOpen;
+    this.onEdit = onEdit;
     this.toast = toast;
     this.drawer = document.getElementById("drawer");
-    this.list = document.getElementById("session-list");
+    this.table = document.getElementById("session-table");
     this.loose = document.getElementById("loose-list");
     this.bar = document.getElementById("upload-bar");
+    this.all = [];
+    this.filters = { q: document.getElementById("sess-q"), day: document.getElementById("sess-day"),
+      crown: document.getElementById("sess-crown"), ls: document.getElementById("sess-ls") };
+    Object.values(this.filters).forEach((f) => f.addEventListener("input", () => this.renderTable()));
     const input = document.getElementById("file-input");
     input.addEventListener("change", () => { if (input.files[0]) this.upload(input.files[0]); input.value = ""; });
     const dz = document.getElementById("dropzone");
@@ -26,18 +35,14 @@ export class Sessions {
 
   close() { this.drawer.hidden = true; }
 
+  get isOpen() { return !this.drawer.hidden; }
+
   async refresh() {
     let data;
     try { data = await api.sessions(); } catch (err) { this.toast(err.message, true); return; }
-    this.list.innerHTML = data.sessions.length ? data.sessions.map((s) => `
-      <li class="item${s.id === state.sessionId ? " current" : ""}" data-id="${escapeHtml(s.id)}">
-        <span class="when">${escapeHtml(s.id.replace("_", " ").replace(/-(\d\d)-(\d\d)(_\d+)?$/, ":$1:$2$3"))}</span>
-        <span class="meta">${fmtDuration(s.duration_s || 0)}, firmware ${escapeHtml(s.fw_version || "?")}</span>
-        ${s.sim_data ? `<span class="tag tag-sim">SIM</span>` : ""}
-        ${s.lost_records ? `<span class="tag tag-lost">${s.lost_records} perdidos</span>` : ""}
-      </li>`).join("") : `<li class="muted">Ninguna todavía</li>`;
-    this.list.querySelectorAll("li[data-id]").forEach((li) =>
-      li.addEventListener("click", () => { this.close(); this.onOpen(li.dataset.id); }));
+    this.all = data.sessions;
+    this.fillFilters();
+    this.renderTable();
 
     this.loose.innerHTML = data.loose.length ? data.loose.map((f) => `
       <li><span class="meta">${escapeHtml(f.name)}, ${fmtBytes(f.size_B)}</span>
@@ -47,14 +52,84 @@ export class Sessions {
       b.addEventListener("click", () => this.importLoose(b.dataset.name, b)));
   }
 
+  fillFilters() {
+    const keep = (sel, opts, all) => {
+      const v = sel.value;
+      sel.innerHTML = `<option value="">${all}</option>` + opts.map(([val, txt]) => `<option value="${escapeHtml(val)}">${escapeHtml(txt)}</option>`).join("");
+      if (opts.some(([val]) => val === v)) sel.value = v;
+    };
+    const days = [...new Set(this.all.map((s) => s.id.slice(0, 10)))];
+    keep(this.filters.day, days.map((d) => [d, d.split("-").reverse().join("-")]), "Todos los días");
+    const crowns = [...new Set(this.all.map((s) => s.setup?.crown).filter((v) => v != null))].sort((a, b) => b - a);
+    keep(this.filters.crown, crowns.map((c) => [String(c), `Corona ${c}`]), "Todas las coronas");
+    const ls = [...new Set(this.all.map((s) => s.setup?.ls_uH).filter((v) => v != null))].sort((a, b) => a - b);
+    keep(this.filters.ls, ls.map((l) => [String(l), `Ls ${l} µH`]), "Todas las Ls");
+  }
+
+  filtered() {
+    const q = this.filters.q.value.trim().toLowerCase();
+    const day = this.filters.day.value, crown = this.filters.crown.value, ls = this.filters.ls.value;
+    return this.all.filter((s) => {
+      const st = s.setup || {};
+      if (day && !s.id.startsWith(day)) return false;
+      if (crown && String(st.crown) !== crown) return false;
+      if (ls && String(st.ls_uH) !== ls) return false;
+      if (q && ![st.name, st.dcf, st.notes, s.source_name, s.id].some((x) => x && String(x).toLowerCase().includes(q))) return false;
+      return true;
+    });
+  }
+
+  renderTable() {
+    const rows = this.filtered();
+    if (!this.all.length) { this.table.innerHTML = `<p class="muted">Ninguna sesión todavía: sube una grabación .bin.</p>`; return; }
+    if (!rows.length) { this.table.innerHTML = `<p class="muted">Ninguna sesión con estos filtros.</p>`; return; }
+    const head = `<tr><th>Nombre</th><th>Hora</th><th>Corona</th><th>DCF / mapa</th><th>Ls</th><th>Sat.</th>
+      <th>Im min</th><th>Mod.</th><th>Pasadas</th><th>Duración</th><th>Notas</th><th></th></tr>`;
+    const out = [];
+    let day = null;
+    for (const s of rows) {
+      const d = s.id.slice(0, 10);
+      if (d !== day) {
+        day = d;
+        const date = new Date(`${d}T12:00:00Z`);
+        out.push(`<tr class="day"><td colspan="12">${DAYS[date.getUTCDay()]} ${d.split("-").reverse().join("-")}</td></tr>`);
+      }
+      const st = s.setup || {};
+      const tags = (s.sim_data ? `<span class="tag tag-sim">SIM</span>` : "") +
+        (s.lost_records ? `<span class="tag tag-lost">${s.lost_records} perdidos</span>` : "");
+      out.push(`<tr class="sess${s.id === state.sessionId ? " current" : ""}" data-id="${escapeHtml(s.id)}">
+        <td class="name">${st.name ? escapeHtml(st.name) : `<span class="dim">sin nombre</span>`} ${tags}</td>
+        <td class="num">${escapeHtml(dateLabel(s.id).slice(6))}</td>
+        <td class="num">${st.crown ?? ""}</td>
+        <td>${escapeHtml(st.dcf || "")}</td>
+        <td class="num">${fmtN(st.ls_uH, " µH")}</td>
+        <td class="num">${fmtN(st.sat_pct, " %")}</td>
+        <td class="num">${fmtN(st.im_min_A, " A")}</td>
+        <td class="num">${fmtN(st.mod_max_pct, " %")}</td>
+        <td class="num">${s.pulls_n ?? `<span class="dim" title="Se cuenta al abrir la sesión">—</span>`}</td>
+        <td class="num">${fmtDuration(s.duration_s || 0)}</td>
+        <td class="notes" title="${escapeHtml(st.notes || "")}">${escapeHtml(st.notes || "")}</td>
+        <td><button class="small ghost" data-edit="${escapeHtml(s.id)}" title="Nombre y configuración">✎ Editar</button></td>
+      </tr>`);
+    }
+    this.table.innerHTML = `<table>${head}${out.join("")}</table>`;
+    this.table.querySelectorAll("tr.sess").forEach((tr) => tr.addEventListener("click", (e) => {
+      if (e.target.closest("[data-edit]")) return;
+      this.close();
+      this.onOpen(tr.dataset.id);
+    }));
+    this.table.querySelectorAll("[data-edit]").forEach((b) => b.addEventListener("click", () => this.onEdit(b.dataset.edit)));
+  }
+
   async importLoose(name, button) {
     button.disabled = true;
     button.textContent = "Decodificando…";
     try {
       const res = await api.importLoose(name);
       this.close();
-      this.onOpen(res.id);
+      await this.onOpen(res.id);
       this.toast(res.existed ? "Ya estaba importada: abierta" : `Importada como ${res.id}`);
+      if (!res.existed) this.onEdit(res.id, { fresh: true });
     } catch (err) {
       this.toast(err.message, true);
       button.disabled = false;
@@ -76,8 +151,9 @@ export class Sessions {
     try {
       const res = await api.upload(file, progress);
       this.close();
-      this.onOpen(res.id);
+      await this.onOpen(res.id);
       this.toast(res.existed ? "Esta grabación ya estaba guardada: abierta" : `Guardada en logs/${res.id}`);
+      if (!res.existed) this.onEdit(res.id, { fresh: true });
     } catch (err) {
       this.toast(`No se pudo subir: ${err.message}`, true);
     } finally {

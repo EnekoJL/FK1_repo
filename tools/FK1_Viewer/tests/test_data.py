@@ -1,8 +1,11 @@
-"""CSV -> channel arrays: TPDO split, NaN rules, derived power, cache."""
+"""CSV -> channel arrays: TPDO split, NaN rules, derived channels, cache."""
+
+import math
 
 import numpy as np
 import pytest
 
+from FK1_Viewer import derived
 from FK1_Viewer.data import build_from_csvs, load_session, read_table
 from FK1_Viewer.store import Store
 from conftest import FRAME_PERIOD_MS, NO_FIX_GPS, SPIKE_FRAME
@@ -28,6 +31,40 @@ def test_rpm_only_from_tpdo2_rows(session_dir):
 def test_derived_power_and_battery(session_dir):
     data = build_from_csvs(session_dir)
     assert data.channels["inverter.power_kW"].v[0] == pytest.approx(90.0 * 50.0 / 1000.0)
+
+
+def test_derived_voltage_and_current_channels(session_dir):
+    # conftest burst: Id -1 A, Iq 200 A, Ud 10 V, Uq 20 V, 90 V, rpm 3000 at burst 0
+    c = build_from_csvs(session_dir).channels
+    assert c["inverter.is_A"].v[0] == pytest.approx(math.hypot(1.0, 200.0), rel=1e-4)
+    assert c["inverter.u_mag_V"].v[0] == pytest.approx(math.hypot(10.0, 20.0), rel=1e-4)
+    assert c["inverter.u_max_V"].v[0] == pytest.approx(90.0 / math.sqrt(6.0), rel=1e-4)
+    assert c["inverter.mod_index_pct"].v[0] == pytest.approx(100.0 * math.hypot(10.0, 20.0) * math.sqrt(6.0) / 90.0,
+                                                          rel=1e-4)
+    we = 5 * 3000 * 2 * math.pi / 60
+    assert c["inverter.lq_app_uH"].v[0] == pytest.approx(-10.0 / (we * 200.0) * 1e6, rel=1e-4)
+    # one sample per real frame of the TPDO that carries the fastest input
+    assert len(c["inverter.u_mag_V"].t) == len(c["inverter.ud_V"].t) == 500
+    assert np.array_equal(c["inverter.is_A"].t, c["inverter.id_A"].t)
+
+
+def test_derived_gaps_instead_of_invented_values():
+    t = np.arange(4, dtype=np.float64)
+    nan = np.nan
+    cols = {
+        "tpdo": np.array([4.0, 4.0, 4.0, 4.0]),
+        "ud_V": np.array([-12.0, -12.0, -12.0, nan]), "uq_V": np.array([30.0, 30.0, 30.0, 30.0]),
+        "battery_voltage_V": np.array([nan, 107.0, 107.0, 107.0]),
+        "iq_A": np.array([400.0, 400.0, 10.0, 400.0]), "rpm": np.array([3500.0, 3500.0, 3500.0, 3500.0]),
+    }
+    out = derived.inverter_channels(cols, t)
+    mod = out["mod_index_pct"][1]
+    assert np.isnan(mod[0]) and np.isfinite(mod[1]) and np.isnan(mod[3])   # no Vbat yet / no Ud
+    lq = out["lq_app_uH"][1]
+    assert np.isfinite(lq[1]) and np.isnan(lq[2])                           # |Iq| too small for the ratio
+    assert lq[1] == pytest.approx(12.0 / (5 * 3500 * 2 * math.pi / 60 * 400.0) * 1e6)
+    assert "power_kW" not in out and "is_A" not in out                      # inputs not in the table
+    assert derived.inverter_channels({"ud_V": cols["ud_V"]}, t) == {}       # no TPDO column
 
 
 def test_gps_speed_masked_without_fix_and_track(session_dir):

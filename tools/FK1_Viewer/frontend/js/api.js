@@ -4,6 +4,7 @@ async function json(url, opts) {
   if (!r.ok) {
     let detail = "";
     try { detail = (await r.json()).detail; } catch { /* not JSON */ }
+    if (Array.isArray(detail)) detail = detail.map((d) => `${(d.loc || []).slice(-1)[0] ?? ""}: ${d.msg}`).join("; ");
     throw new Error(detail || `HTTP ${r.status}`);
   }
   return r.json();
@@ -22,6 +23,11 @@ export const api = {
     json(`${base(id)}/series?` + new URLSearchParams({ ch: ids.join(","), t0, t1, n }), { signal }),
   at: (id, t, signal) => json(`${base(id)}/at?t=${t}`, { signal }),
   laps: (id) => json(`${base(id)}/laps`),
+  pulls: (id) => json(`${base(id)}/pulls`),
+  setups: () => json("/api/setups"),
+  setSetup: (id, body) => json(`${base(id)}/setup`, {
+    method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),
+  }),
   setGate: (id, lat, lon) => json(`${base(id)}/gate`, {
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify({ lat, lon }),
   }),

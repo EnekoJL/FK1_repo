@@ -29,7 +29,7 @@ Windows Python (3.10+, `py` launcher or `python` on PATH):
 **From WSL:**
 
 ```bash
-cd /mnt/c/TouchGFXProjects/Testing_FK1/tools/FK1_Viewer
+cd /mnt/c/TouchGFXProjects/FK1_repo/tools/FK1_Viewer
 python3 run.py            # opens http://localhost:8050 in the Windows browser
 ```
 
@@ -43,7 +43,8 @@ python3 run.py            # opens http://localhost:8050 in the Windows browser
 Needs Python ≥ 3.10 with `fastapi`, `uvicorn`, `python-multipart` and `numpy`
 (all already in WSL). Works **offline**: the libraries are in
 `frontend/vendor`, and the track is drawn without map tiles. The *Satélite*
-button adds Esri imagery only when there is internet.
+button adds Esri imagery only when there is internet. Zoom goes to 22
+(~2 m scale bar); past z19 the photo is scaled up, so it gets blurry.
 
 ## Sessions
 
@@ -67,6 +68,25 @@ Testing_FK1/logs/2026-01-01_10-00-04/      date of the first GPS fix (else the f
 - **Downloads:** *Descargas* gives each CSV, the `.bin`, or a zip of the
   whole folder.
 - **Git:** `logs/` is git-ignored.
+
+**Sessions page** (*Sesiones*): every session in a table grouped by day,
+with its name, time, bike setup, number of full-throttle pulls (counted the
+first time it is opened), duration and notes. Filters: text (name, DCF,
+notes), day, crown, Ls. A click opens the session; **✎ Editar** opens its form.
+
+**Bike setup of a recording** (form: ✎ in the session row, or the setup label
+in the header):
+
+- name (e.g. "T3 L40 Sat100"), crown, DCF / map, Ls (4641subA), minimum Ls
+  saturation (4641sub2B), Im min (4641sub3), max modulation (4641sub1E), notes;
+- after an upload or import the form opens by itself, **prefilled with the
+  previous session's setup**: if nothing changed, *Guardar* is one click;
+  *Configuraciones usadas* lists every combination used so far;
+- stored as `"setup"` in the session's `session.json` (with `edited_at`); the
+  recording, the CSVs and the folder name are never changed, so links
+  (`#s=<folder>`) keep working. Edit it again any time to correct a mistake;
+- shown in the header, the sessions table and the Contra rpm view (each pull
+  is named by its session).
 
 ## Summary and laps (top of the page)
 
@@ -115,8 +135,30 @@ Testing_FK1/logs/2026-01-01_10-00-04/      date of the first GPS fix (else the f
 | **Layout** | order, toggles and map / values visibility are kept in the browser (localStorage) |
 | **Keys** | `← →` pan · `+ −` zoom around the cursor · `M` map · `H` values · `?` help |
 
+**Contra rpm** (button in the top bar, key `P`, `Esc` to go back; link
+`#s=<session>&v=rpm`). Finds the full-throttle pulls (throttle ≥ 90 % for
+1 s while the rpm climb 1000 or more; only the rising part) and draws par
+(real / pedido), Nm per ampere (par real / Is), Id (real / consigna), Is,
+modulation index, apparent Lq and Vbat **against rpm**, averaged every 50 rpm.
+
+- Pulls from other sessions are added from the list, so L40 / L60 / L80
+  overlay; each colour is one pull, named by its session (name or setup).
+- Values at the cursor rpm: in a row under each chart title and in the table
+  at the top. The cursor starts at the highest rpm every selected pull
+  reached, so values show without touching the mouse.
+- The pull list on the left folds (◀ / ▶; remembered).
+- To pick the Ls: compare at similar Vbat; the one with most Nm/A without
+  oscillating wins (test plan doc, section 5.2).
+
 **Panels.** Each panel has one unit and one y axis. A second axis appears
-only when you add a channel with another unit.
+only when you add a channel with another unit (and in Tensiones Ud / Uq, for
+the modulation index).
+
+**Computed channels** (`derived.py`, not sent by the Sevcon): power, Is, |U|,
+U máx, modulation index, apparent Lq. Id, Iq, Ud and Uq are phase RMS (checked
+on the 2026-12-10 run: 3 · 5 · ψ · Iq gives the torque the Sevcon reports), so
+the most the inverter can apply is Vbat/√6. Each one uses the rows of the
+frame that carries its fastest input; a missing input is a gap.
 
 | Panel | Channels |
 |---|---|
@@ -124,15 +166,16 @@ only when you add a channel with another unit.
 | RPM | rpm (amber line at 4500, red at 6000) |
 | Acelerador | throttle |
 | Par | demand (dashed), actual |
-| Corrientes Id / Iq | targets (dashed), measured, motor RMS |
-| Tensiones Ud / Uq | Ud, Uq |
+| Corrientes Id / Iq | targets (dashed), measured, motor RMS, Is = √(Id² + Iq²) (both off by default) |
+| Tensiones Ud / Uq | Ud, Uq, \|U\| = √(Ud² + Uq²), U máx = Vbat/√6 (dashed) and the modulation index \|U\| / U máx in % on the right axis: ~95–100 % and flat = voltage limited, the Sevcon is in field weakening |
+| Inductancia aparente Lq | −Ud / (ωe · Iq), ωe = 5 · rpm · 2π/60 (Rs · Id neglected); only where \|Iq\| ≥ 50 A and rpm ≥ 500 |
 | Tensión batería | Sevcon battery V, BMS pack V |
 | Corriente batería | Sevcon battery current |
 | Potencia | Sevcon V × I |
 | Celdas | min / max + "28 celdas" (limit lines 2.50 / 3.00 / 4.20 / 4.25 V, BMS_OK trip 2.70 / 4.30 V dotted) |
 | Desequilibrio | cell delta |
-| Temperaturas motor / inversor | motor (110 / 130 °C), heatsink (70 / 80 °C derating), MCU |
-| Temperaturas batería | NTC 1–5 (45 / 60 °C), NTC max |
+| Temperaturas motor / inversor | motor (amber from 90, red from 111 °C), heatsink (amber from 61, red from 80 °C), MCU |
+| Temperaturas batería | NTC 1–5 (amber from 41, red from 55 °C), NTC max |
 | Batería 12 V | 12 V |
 | Logger SD | max write / sync ms |
 | IVT-S (no montado) | only if the file has IVT-S frames (simulation) |
@@ -160,18 +203,23 @@ they drift apart.
   | `store.py` | session folders, file names, dedup, import |
   | `data.py` | CSV → numpy arrays per channel, plus the cache |
   | `channels.py` | labels, units, domains |
+  | `derived.py` | computed channels (power, Is, \|U\|, U máx, modulation index, Lq) |
+  | `pulls.py` | full-throttle pulls and their signals per 50 rpm (Contra rpm view) |
   | `decimate.py` | min/max per bucket, so peaks are never lost |
   | `limits.py` | the limits above |
   | `app.py` | the API |
 
 - **API:** `GET /api/sessions`, `POST /api/sessions` (upload),
   `POST /api/sessions/import`, `GET /api/sessions/{id}` (catalog),
-  `…/series?ch=&t0=&t1=&n=`, `…/at?t=`, `…/track`, `…/files`, `…/zip`.
+  `PUT …/setup` (bike setup, validated), `GET /api/setups` (setups used),
+  `…/series?ch=&t0=&t1=&n=`, `…/at?t=`, `…/track`, `…/pulls`, `…/files`, `…/zip`.
 - **Frontend** (`frontend/`, plain ES modules, no build):
   - uPlot 1.6.30 for the charts, Leaflet 1.9.4 for the map (`vendor/LICENSES.md`);
   - `charts.js` for zoom, cursor and layout;
   - `chart_panel.js` for one panel;
-  - `map.js`, `hud.js`, `sessions.js`, `app.js`.
+  - `rpm_view.js` for the Contra rpm view;
+  - `sessions.js` for the sessions page, `setup.js` for the bike setup form and labels;
+  - `map.js`, `hud.js`, `app.js`.
 - **Look:**
   - slate blue-grey background;
   - one signature colour, the orange of the bike's high-voltage cabling, kept
@@ -180,8 +228,18 @@ they drift apart.
   - typeface IBM Plex Sans (variable, OFL, `vendor/fonts`), tabular figures,
     compact sizes (13 px text) so it fits a laptop at 125–150 % Windows
     scaling;
-  - series use a colour-blind-checked categorical palette, and red / amber
-    are reserved for limits.
+  - series use a colour-blind-checked categorical palette (7 slots), and
+    red / amber are reserved for limits;
+  - **every channel keeps its colour in every chart** (`panels.js`: its
+    `slot`); a channel added with `＋` keeps it too unless that chart already
+    uses it. d axis = blue and q axis = orange in Id / Iq, Ud / Uq and Lq;
+    U máx is a grey dashed reference line;
+  - slots were picked so no chart repeats the colour of the chart above or
+    below (except the d / q pairs) and no chart mixes two slots that are hard
+    to tell apart (`SLOT_CLASHES`, from the dataviz palette validator:
+    normal-vision ΔE < 15 or colour-blind ΔE < 8). Only three slots at a time
+    never clash, so Ud / Uq (4 lines) and the 5 NTCs keep one or two close
+    pairs: read them from the chips and the cursor values.
 
   Designed with Anthropic's `frontend-design` skill (installed in
   `~/.claude/skills`).
@@ -192,7 +250,8 @@ they drift apart.
 ## Tests
 
 ```bash
-python3 -m pytest -q      # 49 tests: store, data, decimation, laps / energy, API, limits, frontend served
+python3 -m pytest -q      # 60 tests: store, setups, data, pulls, decimation, laps / energy, API, limits,
+                          # frontend served, frontend labels (tests/js, run with Node when installed)
 ```
 
 The tests build synthetic recordings with

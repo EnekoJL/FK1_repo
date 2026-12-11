@@ -94,3 +94,23 @@ def test_bad_session_ids_are_404(logs_root, sid):
     with pytest.raises(StoreError) as err:
         Store(logs_root).session_dir(sid)
     assert err.value.status == 404
+
+
+def test_setup_is_kept_in_session_json_and_grouped(logs_root, make_bin):
+    store = Store(logs_root, now=lambda: datetime(2026, 12, 12, 12, 0, 0, tzinfo=timezone.utc))
+    a, _ = _upload(store, make_bin("a.bin"))
+    b, _ = _upload(store, make_bin("b.bin", bursts=400))
+    bin_before = (logs_root / a / "a.bin").read_bytes()
+    l60 = {"crown": 72, "dcf": "fk1_100_40_-250", "ls_uH": 60.0, "sat_pct": 40.0}
+    saved = store.set_setup(a, {**l60, "name": "T1 L60", "notes": "", "unknown": 1})["setup"]
+    assert saved == {**l60, "name": "T1 L60", "edited_at": "2026-12-12T12:00:00+00:00"}
+    store.set_setup(b, {**l60, "name": "T5b repeat"})
+    # same machine configuration, different names -> one entry used twice
+    assert store.setups() == [{**l60, "sessions": 2, "last_session": b}]
+    store.set_setup(b, {**l60, "ls_uH": 40.0})                   # corrected afterwards
+    assert sorted(s["ls_uH"] for s in store.setups()) == [40.0, 60.0]
+    listed = {s["id"]: s for s in store.list()["sessions"]}
+    assert listed[b]["setup"]["ls_uH"] == 40.0 and "name" not in listed[b]["setup"]
+    store.set_setup(a, {"name": "", "notes": None})              # emptied -> removed
+    assert "setup" not in store.meta(a)
+    assert (logs_root / a / "a.bin").read_bytes() == bin_before  # the recording is never touched

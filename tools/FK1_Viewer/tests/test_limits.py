@@ -29,12 +29,13 @@ def _limit(name):
 def test_rpm_and_temperatures(c):
     assert _limit("rpm")["amber_hi"] == c["DASH_RPM_NOMINAL_rpm"]
     assert _limit("rpm")["red_hi"] == c["DASH_RPM_MAX_rpm"]
-    assert _limit("motor_temp")["amber_hi"] == c["DASH_MOTOR_TEMP_WARN_cC"] / 100
-    assert _limit("motor_temp")["red_hi"] == c["DASH_MOTOR_TEMP_MAX_cC"] / 100
-    assert _limit("heatsink_temp")["amber_hi"] == c["DASH_HEATSINK_TEMP_WARN_cC"] / 100
-    assert _limit("heatsink_temp")["red_hi"] == c["DASH_HEATSINK_TEMP_MAX_cC"] / 100
-    assert _limit("cell_temp")["amber_hi"] == c["DASH_CELL_CHARGE_MAX_TEMP_cC"] / 100
-    assert _limit("cell_temp")["red_hi"] == c["DASH_CELL_DISCHARGE_MAX_TEMP_cC"] / 100
+    # the dashboard compares whole degrees: FROM n -> n - 0.5, ABOVE n -> n + 0.5 on the raw value
+    assert _limit("motor_temp")["amber_hi"] == c["DASH_MOTOR_TEMP_WARN_FROM_C"] - 0.5
+    assert _limit("motor_temp")["red_hi"] == c["DASH_MOTOR_TEMP_RED_ABOVE_C"] + 0.5
+    assert _limit("heatsink_temp")["amber_hi"] == c["DASH_HEATSINK_TEMP_WARN_ABOVE_C"] + 0.5
+    assert _limit("heatsink_temp")["red_hi"] == c["DASH_HEATSINK_TEMP_RED_FROM_C"] - 0.5
+    assert _limit("cell_temp")["amber_hi"] == c["DASH_BATT_TEMP_WARN_ABOVE_C"] + 0.5
+    assert _limit("cell_temp")["red_hi"] == c["DASH_BATT_TEMP_RED_FROM_C"] - 0.5
 
 
 def test_cell_and_pack_voltage(c):

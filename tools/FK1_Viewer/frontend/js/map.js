@@ -15,13 +15,15 @@ const BREAK_GAP_S = 2.0;       // no line across a GPS outage longer than this
 const M_PER_DEG_LAT = 110540;
 const M_PER_DEG_LON_EQ = 111320;
 
+const MAX_ZOOM = 22;   // ~4 cm per pixel: zoom on a corner or the start line
+
 export class TrackMap {
   constructor(el, { onPick }) {
     this.el = el;
     this.wrap = el.parentElement;
     this.onPick = onPick;
     this.rot = 0;
-    this.map = L.map(el, { zoomControl: false, attributionControl: false, dragging: false, zoomSnap: 0.25 });
+    this.map = L.map(el, { zoomControl: false, attributionControl: false, dragging: false, zoomSnap: 0.25, maxZoom: MAX_ZOOM });
     L.control.scale({ imperial: false, position: "bottomright" }).addTo(this.map);
     this.patchMouse();
     this.enableDrag();
@@ -34,7 +36,9 @@ export class TrackMap {
     this.sized = false;
     this.satellite = L.tileLayer(
       "https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}",
-      { maxZoom: 19 });
+      // Esri has photos down to z19 almost everywhere (z20 in some places):
+      // beyond that the z19 tiles are scaled up instead of "no data" tiles.
+      { maxNativeZoom: 19, maxZoom: MAX_ZOOM });
     this.satStatus = document.getElementById("sat-status");
     this.satellite.on("tileerror", () => { this.satStatus.textContent = "sin conexión"; });
     this.satellite.on("tileload", () => { this.satStatus.textContent = ""; });

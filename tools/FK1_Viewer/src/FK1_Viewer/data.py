@@ -5,7 +5,8 @@ Rules (never show something that was not measured):
 - inverter / IVT-S columns are taken only from the rows of the frame that
   carries them (see channels.split_key), so each sample is a real frame;
 - GPS speed and the track only where fix_valid = 1;
-- a channel with no finite value is "not available" (hidden in the UI).
+- a channel with no finite value is "not available" (hidden in the UI);
+- computed channels (power, |U|, modulation index, ...) come from derived.py.
 
 The arrays are cached in <session>/.cache/arrays.npz; loaded sessions stay
 in a small LRU. After loading nothing is mutated, so reads need no lock.
@@ -21,9 +22,10 @@ from typing import Dict, List, Optional
 import numpy as np
 
 from FK1_Viewer import channels as ch
+from FK1_Viewer import derived
 
 CACHE_NAME = ".cache/arrays.npz"
-CACHE_VERSION = 2   # bump when the channel rules change (old caches are rebuilt)
+CACHE_VERSION = 3   # bump when the channel rules change (old caches are rebuilt)
 CHUNK_ROWS = 100_000
 TRACK_ID = "_track"
 
@@ -144,12 +146,9 @@ def build_from_csvs(session_dir: Path) -> SessionData:
             rows = (selector == key[1]) if selector is not None else np.ones(len(t), dtype=bool)
             channels[f"{table}.{column}"] = _channel(table, column, t[rows], values[rows])
 
-        if table == "inverter" and {"battery_voltage_V", "inverter_battery_current_A", "tpdo"} <= cols.keys():
-            rows = cols["tpdo"] == 3
-            power = cols["battery_voltage_V"][rows] * cols["inverter_battery_current_A"][rows] / 1000.0
-            cid = ch.DERIVED_POWER_ID
-            channels[cid] = Channel(cid, "inverter", "power_kW", t[rows], power.astype(np.float32),
-                                    _gap_s(t[rows]))
+        if table == "inverter":
+            for column, (dt, dv) in derived.inverter_channels(cols, t).items():
+                channels[f"{table}.{column}"] = _channel(table, column, dt, dv)
     return SessionData(channels, *track, duration_s=duration)
 
 

@@ -10,7 +10,7 @@ const ITEMS = [
   ["Par dem / act", ["inverter.torque_demand_Nm", "inverter.torque_actual_Nm"]],
   "|",
   ["Id ref / real", ["inverter.target_id_A", "inverter.id_A"]], ["Iq ref / real", ["inverter.target_iq_A", "inverter.iq_A"]],
-  ["Ud / Uq", ["inverter.ud_V", "inverter.uq_V"]],
+  ["Ud / Uq", ["inverter.ud_V", "inverter.uq_V"]], ["Modulación", ["inverter.mod_index_pct"]],
   "|",
   ["I batería", ["inverter.inverter_battery_current_A"]], ["Potencia", ["inverter.power_kW"]],
   ["Pack", ["bms.pack_V"]], ["Celda mín", ["bms.cell_min_V"], "bms.cell_min_id"], ["Celda máx", ["bms.cell_max_V"], "bms.cell_max_id"],

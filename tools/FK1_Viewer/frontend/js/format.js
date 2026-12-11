@@ -1,6 +1,6 @@
 // Number / time formatting, limit classification, the speed colour ramp.
 
-const DECIMALS = { "rpm": 0, "%": 0, "km/h": 1, "Nm": 1, "A": 1, "V": 2, "kW": 1, "°C": 1, "mV": 0, "ms": 0, "As": 0, "Ah": 3, "°": 0, "": 0 };
+const DECIMALS = { "rpm": 0, "%": 0, "km/h": 1, "Nm": 1, "A": 1, "V": 2, "kW": 1, "°C": 1, "mV": 0, "ms": 0, "As": 0, "Ah": 3, "°": 0, "µH": 1, "": 0 };
 
 export function decimalsFor(id, unit) {
   if (/^bms\.cell_(\d\d|min|max)_V$/.test(id)) return 3;

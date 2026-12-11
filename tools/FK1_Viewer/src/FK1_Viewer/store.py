@@ -26,6 +26,10 @@ from FK1_Parser.convert import convert
 from FK1_Parser.main import format_summary
 
 SESSION_ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_\d+)?$")
+# What the user says about the bike for a recording (session.json "setup").
+# CONFIG_FIELDS describe the machine; name and notes only this recording.
+CONFIG_FIELDS = ("crown", "dcf", "ls_uH", "sat_pct", "im_min_A", "mod_max_pct")
+SETUP_FIELDS = ("name", "notes") + CONFIG_FIELDS
 NAME_DATE_RE = re.compile(r"(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})")
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]")
 INCOMING = ".incoming"
@@ -111,6 +115,33 @@ class Store:
             tmp.replace(path)
         return meta
 
+    # ---- bike setup (name, crown, Sevcon DCF and parameters, notes) ---------------
+
+    def set_setup(self, session_id: str, setup: Dict[str, object]) -> Dict[str, object]:
+        """Stores the user's description of the bike for this recording in
+        session.json ("setup"). Empty fields are dropped; an empty setup removes
+        it. The recording files are never touched."""
+        clean = {k: v for k, v in setup.items() if k in SETUP_FIELDS and v not in (None, "")}
+        if clean:
+            clean["edited_at"] = self._now().isoformat(timespec="seconds")
+        return self.update_meta(session_id, "setup", clean or None)
+
+    def setups(self) -> List[Dict[str, object]]:
+        """Distinct bike configurations used so far (no name / notes), newest
+        session first, each with how many sessions used it."""
+        seen: Dict[tuple, Dict[str, object]] = {}
+        for meta in self._sessions():
+            setup = meta.get("setup") or {}
+            config = {k: setup[k] for k in CONFIG_FIELDS if k in setup}
+            if not config:
+                continue
+            key = tuple(sorted(config.items()))
+            if key in seen:
+                seen[key]["sessions"] += 1
+            else:
+                seen[key] = {**config, "sessions": 1, "last_session": meta.get("id")}
+        return list(seen.values())
+
     def file_path(self, session_id: str, name: str) -> Path:
         folder = self.session_dir(session_id)
         if name not in self.list_files(session_id):
@@ -141,7 +172,7 @@ class Store:
                 loose.append({"name": path.name, "size_B": size,
                               "mtime": datetime.fromtimestamp(path.stat().st_mtime).isoformat(timespec="seconds")})
         keys = ("id", "start_utc", "date_source", "duration_s", "sim_data", "fw_version", "source_name",
-                "size_B", "lost_records")
+                "size_B", "lost_records", "setup", "pulls_n")
         return {"sessions": [{k: m.get(k) for k in keys} for m in sessions], "loose": loose}
 
     # ---- create -----------------------------------------------------------------
