@@ -12,8 +12,11 @@ after every change (state, learnings, next steps). Project overview:
   no longer pushed to. Project files keep the name `Testing_FK1`
   (`.ioc`, `.touchgfx`, CubeIDE project `Testing_FK1/Debug`): renaming them
   means regenerating, not worth it.
-* **SemVer from v1.0.0** (README "Versioning", `CHANGELOG.md`):
-  `Core/Inc/AMS_Version.h` + `tools/FK1_Viewer/pyproject.toml`, tag `vX.Y.Z`.
+* **SemVer for the viewer only** (user, 2026-12-11: "solo lo quiero para el
+  viewer, el programa en C no cambia"): `tools/FK1_Viewer/pyproject.toml`,
+  tag `vX.Y.Z`, `CHANGELOG.md`. Firmware stays `FW_VERSION` 0.3.0
+  (`Core/Inc/AMS_Version.h`, back to `9f3b678`); never bump it for viewer
+  releases.
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 

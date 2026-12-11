@@ -223,24 +223,23 @@ Broker and SD log are the real code), 28 cells and 5 NTCs, 12 V, GPS with fix.
 
 ## Versioning
 
-[Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, one version
-for the whole repo (firmware, dashboard and `tools/FK1_Viewer` go together).
-Current version and history: [`CHANGELOG.md`](CHANGELOG.md).
+[Semantic Versioning](https://semver.org) for **`tools/FK1_Viewer`** only:
+`MAJOR.MINOR.PATCH` in `tools/FK1_Viewer/pyproject.toml`, git tags `vX.Y.Z`,
+history in [`CHANGELOG.md`](CHANGELOG.md).
 
-* **MAJOR**: a change that breaks what the bike, the SD files or the viewer
-  expect: SD log format, CAN / pin assignments, dropping a page or a feature.
-* **MINOR**: something new that keeps the rest working: a page, a channel,
-  a viewer view.
+* **MAJOR**: a change that breaks what was there: sessions saved before no
+  longer open, a view or a link removed.
+* **MINOR**: something new that keeps the rest working: a view, a chart, a
+  computed channel.
 * **PATCH**: a fix or a tweak (colours, limits, labels) with nothing new.
 
-The version lives in `Core/Inc/AMS_Version.h` (shown on the boot splash and
-written in every SD file header, so each recording says which firmware made
-it) and in `tools/FK1_Viewer/pyproject.toml`. To release:
+The firmware keeps its own number, `FW_VERSION_*` in `Core/Inc/AMS_Version.h`
+(0.3.0, the AMS_GitHub version it was built from; shown on the boot splash
+and in every SD file header). It is not bumped for viewer releases.
 
-1. Change both to the new version and add its section to `CHANGELOG.md`.
-2. Build and flash (the splash shows the new number).
-3. Commit `chore(release): vX.Y.Z`, tag it `git tag -a vX.Y.Z -m "vX.Y.Z"`,
-   push with `git push origin main --tags`.
+To release the viewer: change `pyproject.toml`, add the section to
+`CHANGELOG.md`, commit `chore(release): vX.Y.Z`, tag it
+`git tag -a vX.Y.Z -m "vX.Y.Z"` and push with `git push origin main --tags`.
 
 ## Build, flash, test
 

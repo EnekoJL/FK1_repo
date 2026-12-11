@@ -1,6 +1,6 @@
 [project]
 name = "fk1-viewer"
-version = "1.1.0"  # = FK1_repo version (Core/Inc/AMS_Version.h)
+version = "1.1.0"  # FK1_repo tags vX.Y.Z = this version (README "Versioning")
 description = "Local web viewer for Testing_FK1 SD recordings (.bin)"
 requires-python = ">=3.10"
 dependencies = ["fastapi>=0.110", "uvicorn>=0.28", "python-multipart>=0.0.9", "numpy>=1.24"]

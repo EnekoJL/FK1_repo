@@ -1,13 +1,12 @@
 # Changelog
 
-All notable changes to FK1_repo. Versions follow
-[Semantic Versioning](https://semver.org); the rules are in `README.md`,
-section "Versioning". Firmware, dashboard and `tools/FK1_Viewer` share one
-version.
+Versions of `tools/FK1_Viewer` ([Semantic Versioning](https://semver.org);
+rules in `README.md`, section "Versioning"). The firmware keeps its own
+number (`Core/Inc/AMS_Version.h`, 0.3.0) and does not change with these.
 
 ## [1.1.0] — 2026-12-11
 
-Viewer only; the firmware changes just its version number.
+Viewer only.
 
 ### Tools
 - `tools/FK1_Viewer`: modo tele (key `T`, `?tv=150`): the whole viewer at
@@ -25,9 +24,11 @@ Viewer only; the firmware changes just its version number.
 
 ## [1.0.0] — 2026-12-11
 
-First version of FK1_repo (until now `Testing_FK1`, repo `EnekoJL/Testing_FK1`;
-the firmware reported the AMS_GitHub version, 0.3.0). The image for the
-Circuito FK1 ride of 2026-12-12.
+First tagged version of FK1_repo (until now `Testing_FK1`, repo
+`EnekoJL/Testing_FK1`): the image and the viewer for the Circuito FK1 ride of
+2026-12-12. The tags v1.0.0 and v1.1.0 also set the firmware number to
+1.0.0 / 1.1.0; that was undone after v1.1.0 (firmware stays 0.3.0, the
+version is the viewer's only).
 
 ### Firmware (STM32F469I-DISCO)
 - AMS tasks for the bike: CAN2 Sevcon Gen4 (TPDO1–4, 7-byte TPDO4 with the
@@ -42,7 +43,7 @@ Circuito FK1 ride of 2026-12-12.
   light / dark theme; 180° screen.
 - BATTERY: cell bars on a 2.6–4.25 V axis with max / min marks, NTC
   extremes and delta T.
-- 4.2 s boot animation of the team logo, with the firmware version.
+- 4.2 s boot animation of the team logo, with the firmware version (0.3.0).
 
 ### Tools
 - `tools/FK1_Telemetry`: SD log to CSV.
