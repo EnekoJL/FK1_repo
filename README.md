@@ -1,4 +1,4 @@
-# Testing_FK1 — bike firmware + dashboard for the FK1 track day
+# FK1_repo — bike firmware + dashboard for the FK1 track day
 
 Firmware for the **STM32F469I-DISCO** of the MotoStudent Electric bike, for
 the test ride at **Circuito FK1** (Villaverde de Medina, Valladolid). One
@@ -221,10 +221,31 @@ Broker and SD log are the real code), 28 cells and 5 NTCs, 12 V, GPS with fix.
   DATA warning and `file_header.csv` has `sim_data = 1`.
 * Set it back to 0 and reflash before the bike.
 
+## Versioning
+
+[Semantic Versioning](https://semver.org): `MAJOR.MINOR.PATCH`, one version
+for the whole repo (firmware, dashboard and `tools/FK1_Viewer` go together).
+Current version and history: [`CHANGELOG.md`](CHANGELOG.md).
+
+* **MAJOR**: a change that breaks what the bike, the SD files or the viewer
+  expect: SD log format, CAN / pin assignments, dropping a page or a feature.
+* **MINOR**: something new that keeps the rest working: a page, a channel,
+  a viewer view.
+* **PATCH**: a fix or a tweak (colours, limits, labels) with nothing new.
+
+The version lives in `Core/Inc/AMS_Version.h` (shown on the boot splash and
+written in every SD file header, so each recording says which firmware made
+it) and in `tools/FK1_Viewer/pyproject.toml`. To release:
+
+1. Change both to the new version and add its section to `CHANGELOG.md`.
+2. Build and flash (the splash shows the new number).
+3. Commit `chore(release): vX.Y.Z`, tag it `git tag -a vX.Y.Z -m "vX.Y.Z"`,
+   push with `git push origin main --tags`.
+
 ## Build, flash, test
 
 * **STM32CubeIDE**: *File → Import → Existing Projects into Workspace* →
-  `C:\TouchGFXProjects\Testing_FK1\STM32CubeIDE`. Build Debug.
+  `C:\TouchGFXProjects\FK1_repo\STM32CubeIDE`. Build Debug.
 * **Flashing needs the QSPI external loader** (fonts and texts are in the
   QSPI flash): in the CubeIDE debug configuration, *Debugger → External
   loaders → Add* `N25Q128A_STM32F469I-DISCO`. Without it you get garbage text

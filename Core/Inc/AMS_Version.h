@@ -2,25 +2,24 @@
  * @file    AMS_Version.h
  * @brief   Firmware version, Semantic Versioning (MAJOR.MINOR.PATCH).
  *
- *          The four FW_VERSION_* lines are written by
- *          `python3 tools/version/version.py bump major|minor|patch` when dev
- *          is released into main: do not edit them by hand. Rules (what is a
- *          major / minor / patch change, release steps):
- *          docs/guides/Versioning.md. History: CHANGELOG.md.
- *          Testing_FK1: mirror of the AMS_GitHub `dev` version this
- *          image is built from (no version.py here: change the four lines
- *          by hand when FK1 takes a newer AMS release).
+ *          Version of FK1_repo (firmware, dashboard and tools/FK1_Viewer
+ *          released together), kept by hand: README.md, section
+ *          "Versioning", says when to bump major / minor / patch and the
+ *          release steps. History: CHANGELOG.md. Git tag vX.Y.Z on main.
+ *          Up to 0.3.0 this mirrored the AMS_GitHub `dev` version; from
+ *          1.0.0 it is FK1_repo's own.
  *
- *          Shown in the SD file header and the LiveLink hello (record 0x01)
- *          and, in the Debug build, on the boot console line.
+ *          Shown on the boot splash, in the SD file header and the LiveLink
+ *          hello (record 0x01) and, in the Debug build, on the boot console
+ *          line.
  */
 #ifndef AMS_VERSION_H_
 #define AMS_VERSION_H_
 
-#define FW_VERSION_MAJOR   0u
-#define FW_VERSION_MINOR   3u
+#define FW_VERSION_MAJOR   1u
+#define FW_VERSION_MINOR   0u
 #define FW_VERSION_PATCH   0u
-#define FW_VERSION_STRING  "0.3.0"
+#define FW_VERSION_STRING  "1.0.0"
 
 #include "AMS_task_config.h"   /* FEATURE_SIM_DATA_ENABLE */
 
