@@ -62,7 +62,8 @@ after every change (state, learnings, next steps). Project overview:
   map of 100 Nm / 35 kW still active (torque vs rpm identical to 14-11), demand 120 and Im -400
   applied. Open: read the DCF back from the Sevcon (4611/4615/4652). Summary doc for the team:
   Claude Doc «Rodada FK1 12-12-2026: resumen de pruebas»
-  (https://claude.ai/artifact/U56MzuEHgjRmbMGykNdzPw).
+  (https://claude.ai/artifact/U56MzuEHgjRmbMGykNdzPw); Google Doc copy in Drive «Rodada Diciembre»
+  (`1bNKuARp9uqlsgDjLPhmaP7O3HJybFPqJ3UpU1dfkv7E`).
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 
