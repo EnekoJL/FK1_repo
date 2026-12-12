@@ -64,6 +64,8 @@ after every change (state, learnings, next steps). Project overview:
   Claude Doc «Rodada FK1 12-12-2026: resumen de pruebas»
   (https://claude.ai/artifact/U56MzuEHgjRmbMGykNdzPw); Google Doc copy in Drive «Rodada Diciembre»
   (`1bNKuARp9uqlsgDjLPhmaP7O3HJybFPqJ3UpU1dfkv7E`).
+  Agent reports as Google Docs + zip of `logs/analisis_2026-12-12/` in Drive subfolder
+  «Análisis rodada 12-12-2026» (`1JFongdN3eFisdNlbDWD6yHn3CHPtRgBt`).
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 
