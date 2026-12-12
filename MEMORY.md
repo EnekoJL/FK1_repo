@@ -45,6 +45,25 @@ after every change (state, learnings, next steps). Project overview:
   Id / Iq panel, «Is ref / real» in the HUD, cache v5, layout.js inserts new panels next
   to their PANELS neighbour. CHANGELOG [Unreleased]. 63 pytest pass, JS tests pass.
 
+* **Ride 2026-12-12 analysed (5 agents, same evening; reports in git-ignored
+  `logs/analisis_2026-12-12/`, start with `RESUMEN.md`):** closed ~1.79 km circuit, 9 CAN
+  sessions, 53 km, ~79 Ah (partial recharge ~6–13 Ah at lunch, not logged), best lap 91.0 s.
+  Findings: Ls 20/60/100 changed nothing measurable (confounded with falling pack V; motor
+  Lq ≈ 22 µH, Ld ≈ 13–15 µH; check 4641subA was applied); Im -100 limits top speed
+  (~5060 rpm), -400 only used at low pack V (target ≤ -343 A); limits = 100 Nm then 35 kW
+  mechanical. Data say crown 64 from 16:05 local (43.9 → 38.9 rpm per km/h upright; 41.4 was
+  wrong) and throttle scaling 80 → 100 → 120 % (not in session.json). Anomalies: **51 s with
+  no CAN frame at all while riding** (14-06 session, 15:07:24 local; `AutoBusOff = DISABLE`,
+  cause open), cell 15 +18 % R and 2.889 V at 510 A (Sevcon cutback below ~85 V), Id ripple
+  ∝ rpm with Is peaks 631 A, Ud ≠ 0 at no load (encoder offset?), Sevcon Ibat is computed not
+  measured, no IVT frames, GPS rows duplicated ~2.7×. 44.5 V on 12-14 = inverter power-off.
+  User confirmed crown 64 for the last two sessions (session.json fixed). Afternoon setup was
+  `fk1_100_40_-250` edited to 120 Nm / 40 kW + Im -400, **DCF not saved**; the data show the 4611
+  map of 100 Nm / 35 kW still active (torque vs rpm identical to 14-11), demand 120 and Im -400
+  applied. Open: read the DCF back from the Sevcon (4611/4615/4652). Summary doc for the team:
+  Claude Doc «Rodada FK1 12-12-2026: resumen de pruebas»
+  (https://claude.ai/artifact/U56MzuEHgjRmbMGykNdzPw).
+
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 
 * **Zip `Testing_FK1_v2.zip`** in Drive «Rodada Diciembre» (`1dmnxEr189Ji0wzdgt_WfzPfw3vxTabg1`),
