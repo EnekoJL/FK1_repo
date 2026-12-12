@@ -67,6 +67,9 @@ def test_derived_voltage_and_current_channels(session_dir):
     # one sample per real frame of the TPDO that carries the fastest input
     assert len(c["inverter.u_mag_V"].t) == len(c["inverter.ud_V"].t) == 500
     assert np.array_equal(c["inverter.is_A"].t, c["inverter.id_A"].t)
+    tid, tiq = c["inverter.target_id_A"].v[0], c["inverter.target_iq_A"].v[0]
+    assert c["inverter.is_target_A"].v[0] == pytest.approx(math.hypot(tid, tiq), rel=1e-4)
+    assert np.array_equal(c["inverter.is_target_A"].t, c["inverter.target_id_A"].t)
 
 
 def test_derived_gaps_instead_of_invented_values():

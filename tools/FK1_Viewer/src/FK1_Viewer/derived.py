@@ -16,6 +16,8 @@ Uq are phase RMS. psi from Uq at no load = 0.01665 Wb and
   current and of power_kW (TPDO3 rows; net: regen counts down). A gap (lost
   frames) adds nothing instead of being bridged, like stats.py.
 - is_A: stator current magnitude sqrt(Id^2 + Iq^2) (TPDO1 rows).
+- is_target_A: the same for the targets, sqrt(Id target^2 + Iq target^2)
+  (TPDO1 rows).
 - u_mag_V: stator voltage magnitude sqrt(Ud^2 + Uq^2) (TPDO4 rows).
 - u_max_V: the most phase RMS voltage the inverter can make from the battery
   with space vector modulation, Vbat / sqrt(6) (TPDO4 rows).
@@ -73,6 +75,10 @@ def inverter_channels(cols: Dict[str, np.ndarray], t: np.ndarray) -> Dict[str, S
     if {"id_A", "iq_A"} <= have:
         r = _rows(cols, 1)
         out["is_A"] = (t[r], np.hypot(cols["id_A"][r], cols["iq_A"][r]))
+
+    if {"target_id_A", "target_iq_A"} <= have:
+        r = _rows(cols, 1)
+        out["is_target_A"] = (t[r], np.hypot(cols["target_id_A"][r], cols["target_iq_A"][r]))
 
     if {"ud_V", "uq_V"} <= have:
         r = _rows(cols, 4)

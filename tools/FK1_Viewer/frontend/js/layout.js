@@ -16,7 +16,13 @@ function load() {
     const d = { ...defaults(), ...saved };
     const known = new Set(PANELS.map((p) => p.id).concat((d.custom || []).map((c) => c.id)));
     const order = (saved.order || []).filter((id) => known.has(id));
-    known.forEach((id) => order.includes(id) || order.push(id));   // panels added later
+    // Panels added later go right after their neighbour in PANELS (else at the end).
+    PANELS.forEach((p, i) => {
+      if (order.includes(p.id)) return;
+      const after = i > 0 ? order.indexOf(PANELS[i - 1].id) : -1;
+      order.splice(after >= 0 ? after + 1 : (i === 0 ? 0 : order.length), 0, p.id);
+    });
+    known.forEach((id) => order.includes(id) || order.push(id));   // custom charts
     return { ...d, order };
   } catch {
     return defaults();

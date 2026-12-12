@@ -71,6 +71,7 @@ CATALOG: Dict[str, ChannelDef] = {
     "inverter.charge_used_Ah": ChannelDef("Carga gastada (acumulada)", "Ah", BATTERY),
     "inverter.energy_used_kWh": ChannelDef("Energía gastada (acumulada)", "kWh", BATTERY),
     "inverter.is_A": ChannelDef("Is (√(Id²+Iq²))", "A", CONTROL),
+    "inverter.is_target_A": ChannelDef("Is consigna", "A", CONTROL),
     "inverter.u_mag_V": ChannelDef("|U| (√(Ud²+Uq²))", "V", CONTROL),
     "inverter.u_max_V": ChannelDef("U máx (Vbat/√6)", "V", CONTROL),
     "inverter.mod_index_pct": ChannelDef("Índice modulación |U|/U máx", "%", CONTROL),

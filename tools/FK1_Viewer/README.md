@@ -182,7 +182,7 @@ nothing). Net values: regen, if the map allows it, counts down. They show in:
   between: take that off by hand. Compare with the Ah the charger puts back
   to know how far to trust the Sevcon current.
 
-**Computed channels** (`derived.py`, not sent by the Sevcon): power, Is, |U|,
+**Computed channels** (`derived.py`, not sent by the Sevcon): power, Is, Is target, |U|,
 U máx, modulation index, apparent Lq, charge and energy used. Id, Iq, Ud and Uq are phase RMS (checked
 on the 2026-12-10 run: 3 · 5 · ψ · Iq gives the torque the Sevcon reports), so
 the most the inverter can apply is Vbat/√6. Each one uses the rows of the
@@ -194,7 +194,8 @@ frame that carries its fastest input; a missing input is a gap.
 | RPM | rpm (amber line at 4500, red at 6000) |
 | Acelerador | throttle |
 | Par | demand (dashed), actual |
-| Corrientes Id / Iq | targets (dashed), measured, motor RMS, Is = √(Id² + Iq²) (both off by default) |
+| Corrientes Id / Iq | targets (dashed), measured, motor RMS (off by default) |
+| Corriente de estator Is | Is = √(Id² + Iq²) and its target √(Id cons² + Iq cons²) (dashed); the Sevcon limits Is with Is max (4641sub2) |
 | Tensiones Ud / Uq | Ud, Uq, \|U\| = √(Ud² + Uq²), U máx = Vbat/√6 (dashed) and the modulation index \|U\| / U máx in % on the right axis: ~95–100 % and flat = voltage limited, the Sevcon is in field weakening |
 | Inductancia aparente Lq | −Ud / (ωe · Iq), ωe = 5 · rpm · 2π/60 (Rs · Id neglected); only where \|Iq\| ≥ 50 A and rpm ≥ 500 |
 | Tensión batería | Sevcon battery V, BMS pack V |

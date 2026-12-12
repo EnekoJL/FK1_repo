@@ -26,8 +26,11 @@ export const PANELS = [
       { ch: "inverter.target_id_A", slot: 1, dash: true }, { ch: "inverter.id_A", slot: 1 },
       { ch: "inverter.target_iq_A", slot: 2, dash: true }, { ch: "inverter.iq_A", slot: 2 },
       { ch: "inverter.motor_current_rms_A", slot: 3, on: false },
-      { ch: "inverter.is_A", slot: 5, on: false, added: true },
     ] },
+  // Stator current magnitude (derived.py), the current the Sevcon limits with
+  // Is max (4641sub2, 650 A in the FK1 DCFs). Own slot, target dashed.
+  { id: "is", title: "Corriente de estator Is", unit: "A", domain: "control",
+    series: [{ ch: "inverter.is_target_A", slot: 5, dash: true }, { ch: "inverter.is_A", slot: 5 }] },
   // |U|, U max, modulation index and Lq are computed (derived.py). The
   // modulation index (%) takes the right axis; Lq (µH) is a third unit, so it
   // has its own panel. U max is a ceiling: grey reference line. A fourth slot

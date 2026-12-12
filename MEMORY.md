@@ -18,6 +18,33 @@ after every change (state, learnings, next steps). Project overview:
   (`Core/Inc/AMS_Version.h`, back to `9f3b678`); never bump it for viewer
   releases.
 
+* **End of 2026-12-11 (eve of the ride):** viewer v1.1.0 pushed (b461f5a):
+  modo tele (key T, `?tv=150`), battery Ah / kWh (summary, lap tower, chart
+  «Carga y energía gastadas», sessions table + day total), Contra rpm with
+  Id / Iq targets and movable / full-screen charts. Firmware unchanged
+  (0.3.0, SIM 0, GPS UART 6); `target.hex` rebuilt, 0 warnings. Google Doc
+  «AMS_FK1 test plan» updated the same night (viewer from GitHub, Ah of the
+  charger vs the viewer, saturation 80-90 % as an alternative to Sat100).
+  Ride plan for T1: straight, crown 72, `100_100`, reference L60 sat 40 %;
+  then change only the saturation. Offered, not done: Id oscillation and mean
+  Nm/A per pull in Contra rpm; a cleaner apparent Lq.
+
+* **Current-loop gains in the DCFs (read 2026-12-12):** all 6 FK1_12/26 DCFs (Drive =
+  `C:\Z-Eneko\CFD_Sevcon\fk1`, same sizes), the 4 in `data/originals/FK1` and
+  Motorland_Carrera2 are equal: Kp q 4641subD 0x0200 = 2.0 (8.8; default 89.6),
+  Ki q 4641subF 0x4000 = 0.5 (1.15; default 0.867), Kp d 4641sub21 0x0133 = 1.2,
+  Ki d 4641sub22 0x2666 = 0.3 (d = 0.6 × q, same Ki/Kp 0.25); `Primer_mapa_fk1` had d = 0
+  (= same as q). 4650sub1 = 0: gains NOT decoupled (bit 4), NO gain scheduling (bit 5).
+  Ls 4641subA 0x03EF = 60.02 µH (-8.24), floor 4641sub2B 40 %. The DCF does not say whether
+  Ls scales the PI gains or only feeds FW / Id min (-Ke/(√3·Ls) = -276 A); open, ask Sevcon
+  or trace. Sevcon helper (Step 4): auto Ls/Ke only if NVM value = 0, Iq > 12.5 % Is max,
+  we > 250 rad/s (npp 5 → 477 rpm) for 5 s; commissioned Ls = upper bound of on-line Ls.
+
+* **Viewer «Corriente de estator Is» chart (user, 2026-12-12, not committed):** own panel
+  `is` after `idq` (Is + new derived `inverter.is_target_A` dashed, slot 5), Is out of the
+  Id / Iq panel, «Is ref / real» in the HUD, cache v5, layout.js inserts new panels next
+  to their PANELS neighbour. CHANGELOG [Unreleased]. 63 pytest pass, JS tests pass.
+
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 
 * **Zip `Testing_FK1_v2.zip`** in Drive «Rodada Diciembre» (`1dmnxEr189Ji0wzdgt_WfzPfw3vxTabg1`),

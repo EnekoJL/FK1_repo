@@ -4,6 +4,15 @@ Versions of `tools/FK1_Viewer` ([Semantic Versioning](https://semver.org);
 rules in `README.md`, section "Versioning"). The firmware keeps its own
 number (`Core/Inc/AMS_Version.h`, 0.3.0) and does not change with these.
 
+## [Unreleased]
+
+### Tools
+- `tools/FK1_Viewer`: new chart «Corriente de estator Is» below Id / Iq:
+  Is = √(Id² + Iq²) and its target (dashed, new computed channel
+  `inverter.is_target_A`); also «Is ref / real» in the cursor strip. Is
+  leaves the Id / Iq chart. A chart added in a new version now appears next
+  to its neighbour instead of at the end of a saved order. Cache version 5.
+
 ## [1.1.0] — 2026-12-11
 
 Viewer only.
