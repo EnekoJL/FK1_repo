@@ -88,7 +88,12 @@ void vd_AMS_GPS_StartReceive(void)
         /* DMA path (USART6 / production): one-shot idle-line DMA reception.
          * HAL automatically enables the DMA stream and the UART idle line
          * interrupt. When the RX line goes idle or the buffer fills, HAL
-         * calls HAL_UARTEx_RxEventCallback() — defined below. */
+         * calls HAL_UARTEx_RxEventCallback() — defined below.
+         * The stream MUST be DMA_NORMAL (.ioc / stm32f4xx_hal_msp.c): in
+         * DMA_CIRCULAR the callback's size is the write position in the
+         * buffer, not the burst, so every burst re-sent the 1-2 previous RMC
+         * from the buffer start (logged x2.7, late) and the sentence split at
+         * the wrap was lost (~26 % of the epochs): rides up to 2026-12-12. */
         HAL_UARTEx_ReceiveToIdle_DMA(s_phuart, s_dma_buf, sizeof(s_dma_buf));
 
         /* Disable the DMA half-transfer interrupt — we only want the idle/full
