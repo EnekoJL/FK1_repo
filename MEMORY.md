@@ -66,6 +66,17 @@ after every change (state, learnings, next steps). Project overview:
   (`1bNKuARp9uqlsgDjLPhmaP7O3HJybFPqJ3UpU1dfkv7E`).
   Agent reports as Google Docs + zip of `logs/analisis_2026-12-12/` in Drive subfolder
   «Análisis rodada 12-12-2026» (`1JFongdN3eFisdNlbDWD6yHn3CHPtRgBt`).
+* **2026-12-12 setups checked against the data (2026-12-13):** the 6 FK1_12/26 DCFs differ only
+  in the 4611 map (35 / 40 / 100 kW) and Im min; throttle scaling is in none of them (2920sub1
+  100 %, 2921sub1 83 % but its triggers 2931 = 0). Every 12-12 session ran the 4611 map of
+  `fk1_100_35_-250` (measured torque / map = 1.000 above 4300 rpm, 0.889 against 40 kW). Torque
+  demand at full throttle 80 Nm (12-00, 12-14), 100 (14-06…14-29), 120 (15-05, 15-21). Modulation
+  ceiling (0.5 s median of |U|·√6/Vbat above 4300 rpm) 95 % in 12-00, ~100 % from 12-14. Im min
+  shows only when the target Id clamps (-250, -100); -400 only bounded (≤ -343). Ls / sat can't be
+  seen. session.json setups rewritten with notes; the two short sessions without CAN (13-52-45,
+  14-59-21) deleted, their .bin kept in `logs/`. 12-10 sessions: < 3600 rpm, map not provable.
+  New setup field `torque_cmd_Nm` («Par pedido a gas 100 %», user asked 2026-12-13):
+  filled 80 / 100 / 120 on 12-12 and 100 on the two 12-10 sessions with a setup.
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 
