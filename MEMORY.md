@@ -77,6 +77,15 @@ after every change (state, learnings, next steps). Project overview:
   14-59-21) deleted, their .bin kept in `logs/`. 12-10 sessions: < 3600 rpm, map not provable.
   New setup field `torque_cmd_Nm` («Par pedido a gas 100 %», user asked 2026-12-13):
   filled 80 / 100 / 120 on 12-12 and 100 on the two 12-10 sessions with a setup.
+* **GPS vs CAN time (user doubt, checked 2026-12-13):** all sources share the MCU tick (drift
+  vs GPS UTC 0-6 ppm). The GPS was late in the viewer: 140-180 ms vs rpm. Causes: (1) USART6 RX
+  DMA was `DMA_CIRCULAR` while the code re-reads the buffer from its start each idle event →
+  every burst re-logged 1-2 old RMC (×2.7 rows, out of order) and the sentence split at the
+  256 B wrap was lost (~26 % epochs); (2) NEO-M9N delay ≈ 0.13 s (first arrivals steady,
+  p95 +6 ms). Fixed: viewer `gps_time.py` (first arrival per epoch, t = UTC on the tick clock −
+  0.13 s; residual −30…+10 ms, cache v6); firmware DMA → `DMA_NORMAL` (.ioc + msp), gcc build OK,
+  **not flashed yet**, FW_VERSION stays 0.3.0. The 12-12 agent reports used the raw GPS rows
+  (agent A measured the 0.15 s lag; GPS-vs-CAN timing details there may be off by that).
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 
