@@ -11,13 +11,14 @@ export const CONFIG = [
   ["sat_pct", "Saturación mín. de Ls (4641sub2B)", "%", 'type="number" step="any" min="0" max="100"'],
   ["im_min_A", "Im min (4641sub3)", "A", 'type="number" step="any" min="-1000" max="0" placeholder="-250"'],
   ["mod_max_pct", "Modulación máx. (4641sub1E)", "%", 'type="number" step="any" min="10" max="120"'],
+  ["torque_cmd_Nm", "Par pedido a gas 100 % (escala del puño)", "Nm", 'type="number" step="any" min="0" max="300" placeholder="100"'],
 ];
-const NUMERIC = new Set(["crown", "ls_uH", "sat_pct", "im_min_A", "mod_max_pct"]);
+const NUMERIC = new Set(["crown", "ls_uH", "sat_pct", "im_min_A", "mod_max_pct", "torque_cmd_Nm"]);
 const KNOWN_DCFS = ["fk1_100_35_-250", "fk1_100_35_-300", "fk1_100_40_-250", "fk1_100_40_-300", "fk1_100_100_-250"];
 
 const num = (v) => (Number.isInteger(v) ? String(v) : String(Number(v.toFixed(2))));
 
-/** "72 · 100_100_-250 · L40 Sat100 · Im-250 · Mod95" ("" if nothing is set). */
+/** "72 · 100_100_-250 · L40 Sat100 · Im-250 · Mod95 · Par120" ("" if nothing is set). */
 export function setupSummary(s) {
   if (!s) return "";
   const parts = [];
@@ -27,6 +28,7 @@ export function setupSummary(s) {
   if (ls) parts.push(ls);
   if (s.im_min_A != null) parts.push(`Im${num(s.im_min_A)}`);
   if (s.mod_max_pct != null) parts.push(`Mod${num(s.mod_max_pct)}`);
+  if (s.torque_cmd_Nm != null) parts.push(`Par${num(s.torque_cmd_Nm)}`);
   return parts.join(" · ");
 }
 

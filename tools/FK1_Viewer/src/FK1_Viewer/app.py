@@ -72,6 +72,8 @@ class SetupRequest(BaseModel):
     sat_pct: Optional[float] = Field(None, ge=0, le=100)
     im_min_A: Optional[float] = Field(None, ge=-1000, le=0)
     mod_max_pct: Optional[float] = Field(None, ge=10, le=120)
+    # torque the Sevcon asks for at full throttle (throttle scaling, set live with DVT)
+    torque_cmd_Nm: Optional[float] = Field(None, ge=0, le=300)
 
 
 class GateRequest(BaseModel):

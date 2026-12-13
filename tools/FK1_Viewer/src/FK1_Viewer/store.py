@@ -28,7 +28,7 @@ from FK1_Parser.main import format_summary
 SESSION_ID_RE = re.compile(r"^\d{4}-\d{2}-\d{2}_\d{2}-\d{2}-\d{2}(_\d+)?$")
 # What the user says about the bike for a recording (session.json "setup").
 # CONFIG_FIELDS describe the machine; name and notes only this recording.
-CONFIG_FIELDS = ("crown", "dcf", "ls_uH", "sat_pct", "im_min_A", "mod_max_pct")
+CONFIG_FIELDS = ("crown", "dcf", "ls_uH", "sat_pct", "im_min_A", "mod_max_pct", "torque_cmd_Nm")
 SETUP_FIELDS = ("name", "notes") + CONFIG_FIELDS
 NAME_DATE_RE = re.compile(r"(\d{4})(\d{2})(\d{2})_(\d{2})(\d{2})(\d{2})")
 SAFE_NAME_RE = re.compile(r"[^A-Za-z0-9._-]")

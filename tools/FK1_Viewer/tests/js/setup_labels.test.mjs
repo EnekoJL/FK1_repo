@@ -6,6 +6,7 @@ const setup = { crown: 72, dcf: "fk1_100_40_-250", ls_uH: 40, sat_pct: 100, im_m
 assert.equal(setupSummary(setup), "72 · 100_40_-250 · L40 Sat100 · Im-250 · Mod95");
 assert.equal(setupSummary({ ls_uH: 62.5 }), "L62.5");
 assert.equal(setupSummary({ sat_pct: 40 }), "Sat40");
+assert.equal(setupSummary({ ...setup, torque_cmd_Nm: 120 }), "72 · 100_40_-250 · L40 Sat100 · Im-250 · Mod95 · Par120");
 assert.equal(setupSummary(null), "");
 assert.equal(setupSummary({ name: "only a name" }), "");
 

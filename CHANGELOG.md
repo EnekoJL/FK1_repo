@@ -12,6 +12,10 @@ number (`Core/Inc/AMS_Version.h`, 0.3.0) and does not change with these.
   `inverter.is_target_A`); also «Is ref / real» in the cursor strip. Is
   leaves the Id / Iq chart. A chart added in a new version now appears next
   to its neighbour instead of at the end of a saved order. Cache version 5.
+- `tools/FK1_Viewer`: new bike setup field «Par pedido a gas 100 %»
+  (`torque_cmd_Nm`, the throttle scaling set live on the Sevcon): in the form,
+  the sessions table (column «Par ped.»), the setup label (`Par120`) and the
+  list of setups used.
 
 ## [1.1.0] — 2026-12-11
 

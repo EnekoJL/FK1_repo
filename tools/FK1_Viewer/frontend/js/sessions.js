@@ -88,7 +88,7 @@ export class Sessions {
     if (!this.all.length) { this.table.innerHTML = `<p class="muted">Ninguna sesión todavía: sube una grabación .bin.</p>`; return; }
     if (!rows.length) { this.table.innerHTML = `<p class="muted">Ninguna sesión con estos filtros.</p>`; return; }
     const head = `<tr><th>Nombre</th><th>Hora</th><th>Corona</th><th>DCF / mapa</th><th>Ls</th><th>Sat.</th>
-      <th>Im min</th><th>Mod.</th><th>Pasadas</th><th>Duración</th><th title="Carga gastada (neta)">Ah</th>
+      <th>Im min</th><th>Mod.</th><th title="Par pedido a gas 100 % (escala del puño)">Par ped.</th><th>Pasadas</th><th>Duración</th><th title="Carga gastada (neta)">Ah</th>
       <th title="Energía gastada (neta)">kWh</th><th>Notas</th><th></th></tr>`;
     const out = [];
     let day = null;
@@ -97,7 +97,7 @@ export class Sessions {
       if (d !== day) {
         day = d;
         const date = new Date(`${d}T12:00:00Z`);
-        out.push(`<tr class="day"><td colspan="14">${DAYS[date.getUTCDay()]} ${d.split("-").reverse().join("-")}` +
+        out.push(`<tr class="day"><td colspan="15">${DAYS[date.getUTCDay()]} ${d.split("-").reverse().join("-")}` +
           `${this.dayTotal(d)}</td></tr>`);
       }
       const st = s.setup || {};
@@ -112,6 +112,7 @@ export class Sessions {
         <td class="num">${fmtN(st.sat_pct, " %")}</td>
         <td class="num">${fmtN(st.im_min_A, " A")}</td>
         <td class="num">${fmtN(st.mod_max_pct, " %")}</td>
+        <td class="num">${fmtN(st.torque_cmd_Nm, " Nm")}</td>
         <td class="num">${s.pulls_n ?? `<span class="dim" title="Se cuenta al abrir la sesión">—</span>`}</td>
         <td class="num">${fmtDuration(s.duration_s || 0)}</td>
         <td class="num">${energyCell(s, "ah", 2)}</td>

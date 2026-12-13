@@ -78,7 +78,9 @@ notes), day, crown, Ls. A click opens the session; **✎ Editar** opens its form
 in the header):
 
 - name (e.g. "T3 L40 Sat100"), crown, DCF / map, Ls (4641subA), minimum Ls
-  saturation (4641sub2B), Im min (4641sub3), max modulation (4641sub1E), notes;
+  saturation (4641sub2B), Im min (4641sub3), max modulation (4641sub1E), torque
+  asked for at full throttle (Nm: the throttle scaling, set live with DVT and in no
+  DCF; read it from `torque_demand_Nm` at 100 % throttle), notes;
 - after an upload or import the form opens by itself, **prefilled with the
   previous session's setup**: if nothing changed, *Guardar* is one click;
   *Configuraciones usadas* lists every combination used so far;
