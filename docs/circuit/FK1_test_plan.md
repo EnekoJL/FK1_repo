@@ -281,7 +281,7 @@ Todos los TPDO del Sevcon van a la SD en crudo. `FK1_Telemetry` los pasa a `inve
 | 3 | `battery_voltage_V`, `motor_current_rms_A`, `inverter_battery_current_A`, `motor_temp_C` |
 | 4 | `ud_V`, `uq_V`, `throttle_pct`, `heatsink_temp_C` |
 
-Además: GPS a 10 Hz (velocidad, posición y vueltas), BMS a 10 Hz (celdas y NTC) y ADC (12 V).
+Además: GPS a 20 Hz, solo frases RMC (velocidad, posición y vueltas), BMS a 10 Hz (celdas y NTC) y ADC (12 V).
 
 TODO: confirmar las unidades del Sevcon. ¿Id/Iq y Ud/Uq son de pico o RMS? ¿La escala 1/16 es correcta en todos los campos?
 

@@ -77,6 +77,9 @@ after every change (state, learnings, next steps). Project overview:
   14-59-21) deleted, their .bin kept in `logs/`. 12-10 sessions: < 3600 rpm, map not provable.
   New setup field `torque_cmd_Nm` («Par pedido a gas 100 %», user asked 2026-12-13):
   filled 80 / 100 / 120 on 12-12 and 100 on the two 12-10 sessions with a setup.
+* **GPS receiver setup (user, 2026-12-13):** NEO-M9N at **20 Hz, RMC only** (set on the
+  receiver; the firmware drops any other sentence and logs every RMC, `LOG_GPS_EVERY_N_RMC` 1).
+  Older docs saying "GPS 10 Hz" are wrong (the SIM task and test fixtures do use 10 Hz).
 * **GPS vs CAN time (user doubt, checked 2026-12-13):** all sources share the MCU tick (drift
   vs GPS UTC 0-6 ppm). The GPS was late in the viewer: 140-180 ms vs rpm. Causes: (1) USART6 RX
   DMA was `DMA_CIRCULAR` while the code re-reads the buffer from its start each idle event →
@@ -86,6 +89,14 @@ after every change (state, learnings, next steps). Project overview:
   0.13 s; residual −30…+10 ms, cache v6); firmware DMA → `DMA_NORMAL` (.ioc + msp), gcc build OK,
   **not flashed yet**, FW_VERSION stays 0.3.0. The 12-12 agent reports used the raw GPS rows
   (agent A measured the 0.15 s lag; GPS-vs-CAN timing details there may be off by that).
+* **Data timing audit, all 11 CAN sessions of 12-10 / 12-12 (2026-12-13):** tick never goes back
+  in any table (seq↓ = uint16 wrap 65535→0 only); 0 SD records lost; CAN 50.0 Hz per TPDO,
+  TPDO1→4 within 1-2 ms of one SYNC, Vbat on TPDO4 rows from the same burst 100 % (14-06: 2
+  rows after the 51 s gap); the only other CAN gaps (50-90 ms, 1 per session) are at key-off
+  (rpm 0, last seconds). BMS pack V vs Sevcon V: lag 0 ± 10 ms, offset +0.3…+0.6 V; BMS 10 Hz,
+  ADC 4 Hz, no gaps. GPS after the viewer fix: −10…+20 ms vs rpm on 12-12 (−30/−60 ms on the slow
+  12-10 runs); distance from positions = integral of GPS speed within 0.5 %; 64 % of the
+  epochs 50 ms apart (the rest lost by the DMA bug, 100 ms steps).
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 

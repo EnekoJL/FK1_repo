@@ -115,7 +115,7 @@ in the header):
   - **Mover meta**, then a click on the map, sets it by hand. It snaps to the
     track and the riding direction and is saved in `session.json`.
     *Volver a automática* undoes it.
-  - Laps are timed by interpolating between the 10 Hz GPS fixes. A crossing
+  - Laps are timed by interpolating between the GPS fixes (20 Hz, RMC only). A crossing
     must be in the riding direction and within ±15 m of the line, and two
     crossings less than 15 s apart count as one.
   - When the real FK1 finish coordinates are known they can become the
