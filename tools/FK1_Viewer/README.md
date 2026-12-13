@@ -218,6 +218,11 @@ frame that carries its fastest input; a missing input is a gap.
 - Inverter channels use only the frames that carry them, so every point is a
   real CAN frame.
 - GPS speed and the track only count where there is a fix.
+- GPS on the CAN time: one row per GPS epoch (the firmware up to 2026-12-12
+  logged each epoch 2-3 times, late), placed at the moment it was measured =
+  its UTC on the board clock minus the receiver delay, 0.13 s
+  (`gps_time.py`, measured against motor rpm). Speed and rpm then agree within
+  ±0.03 s.
 - Records lost on the board show as breaks in the lines, plus a banner.
 - Files recorded in simulation show a striped **DATOS SIMULADOS** banner.
 
@@ -282,7 +287,7 @@ they drift apart.
 ## Tests
 
 ```bash
-python3 -m pytest -q      # 60 tests: store, setups, data, pulls, decimation, laps / energy, API, limits,
+python3 -m pytest -q      # 69 tests: store, setups, data, pulls, decimation, laps / energy, API, limits,
                           # frontend served, frontend labels (tests/js, run with Node when installed)
 ```
 

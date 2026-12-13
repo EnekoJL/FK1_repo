@@ -6,7 +6,20 @@ number (`Core/Inc/AMS_Version.h`, 0.3.0) and does not change with these.
 
 ## [Unreleased]
 
+### Firmware (STM32F469I-DISCO)
+- GPS: the USART6 RX DMA is now `DMA_NORMAL` (was `DMA_CIRCULAR`, `.ioc` and
+  `stm32f4xx_hal_msp.c`). In circular mode every burst re-sent the 1-2
+  previous RMC sentences from the buffer start (GPS rows ×2.7, logged late
+  and out of order) and the sentence split where the 256 B buffer wrapped
+  was lost (~26 % of the 20 Hz epochs). Version number unchanged (0.3.0).
+
 ### Tools
+- `tools/FK1_Viewer`: GPS on the same time as the CAN data. Each GPS epoch is
+  kept once (its first arrival; repeated and older epochs dropped) and placed
+  at the time it was measured: its UTC on the board clock minus the
+  receiver delay (0.13 s, measured against motor rpm). Before, the GPS speed
+  and the track point were 0.14-0.18 s late against the CAN channels; now
+  within ±0.03 s. Cache version 6.
 - `tools/FK1_Viewer`: new chart «Corriente de estator Is» below Id / Iq:
   Is = √(Id² + Iq²) and its target (dashed, new computed channel
   `inverter.is_target_A`); also «Is ref / real» in the cursor strip. Is

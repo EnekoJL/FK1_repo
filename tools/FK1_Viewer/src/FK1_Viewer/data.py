@@ -4,6 +4,7 @@ Rules (never show something that was not measured):
 - empty CSV cell = NaN (open NTC, sensor not fitted, "no data");
 - inverter / IVT-S columns are taken only from the rows of the frame that
   carries them (see channels.split_key), so each sample is a real frame;
+- GPS: one row per epoch, at the time it was measured (gps_time.py);
 - GPS speed and the track only where fix_valid = 1;
 - a channel with no finite value is "not available" (hidden in the UI);
 - computed channels (power, |U|, modulation index, ...) come from derived.py.
@@ -22,10 +23,10 @@ from typing import Dict, List, Optional
 import numpy as np
 
 from FK1_Viewer import channels as ch
-from FK1_Viewer import derived
+from FK1_Viewer import derived, gps_time
 
 CACHE_NAME = ".cache/arrays.npz"
-CACHE_VERSION = 5   # bump when the channel rules change (old caches are rebuilt)
+CACHE_VERSION = 6   # bump when the channel rules change (old caches are rebuilt)
 CHUNK_ROWS = 100_000
 TRACK_ID = "_track"
 
@@ -73,14 +74,15 @@ def _to_numbers(values: List[str]) -> Optional[np.ndarray]:
 
 def read_table(path: Path) -> Dict[str, np.ndarray]:
     """CSV -> {column: array}. Numeric columns as float64; tpdo / result kept
-    (result as text array) for the frame split; other text columns dropped."""
+    (result as text array) for the frame split, utc_iso (text) for the GPS
+    epoch times; other text columns dropped."""
     with open(path, newline="", encoding="utf-8") as handle:
         reader = csv.reader(handle)
         header = next(reader, None)
         if not header:
             return {}
         parts: Dict[str, list] = {name: [] for name in header}
-        keep_text = {"result"}
+        keep_text = {"result", "utc_iso"}
         dropped = set()
         while True:
             chunk = [row for _, row in zip(range(CHUNK_ROWS), reader)]
@@ -126,6 +128,12 @@ def build_from_csvs(session_dir: Path) -> SessionData:
         if t is None or len(t) == 0:
             continue
         duration = max(duration, float(t[-1]))
+
+        if table == "gps" and "utc_iso" in cols:
+            epochs = gps_time.epoch_rows(t, cols["utc_iso"])
+            if epochs is not None:
+                rows, t = epochs
+                cols = {name: values[rows] for name, values in cols.items()}
 
         if table == "gps" and "fix_valid" in cols:
             fix = cols["fix_valid"] == 1
