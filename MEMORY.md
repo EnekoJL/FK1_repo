@@ -14,9 +14,10 @@ after every change (state, learnings, next steps). Project overview:
   means regenerating, not worth it.
 * **SemVer for the viewer only** (user, 2026-12-11: "solo lo quiero para el
   viewer, el programa en C no cambia"): `tools/FK1_Viewer/pyproject.toml`,
-  tag `vX.Y.Z`, `CHANGELOG.md`. Firmware stays `FW_VERSION` 0.3.0
-  (`Core/Inc/AMS_Version.h`, back to `9f3b678`); never bump it for viewer
-  releases.
+  tag `vX.Y.Z`, `CHANGELOG.md`. Firmware `FW_VERSION` (`Core/Inc/AMS_Version.h`)
+  is never bumped for viewer releases; it mirrors the AMS_GitHub `dev` version
+  with the same fixes: 0.3.0 → **0.3.1** on 2026-12-14 (user asked, GPS DMA + re-arm
+  fixes, = AMS v0.3.1). No git tag for it here (the `vX.Y.Z` tags are the viewer's).
 
 * **End of 2026-12-11 (eve of the ride):** viewer v1.1.0 pushed (b461f5a):
   modo tele (key T, `?tv=150`), battery Ah / kWh (summary, lap tower, chart
@@ -107,7 +108,8 @@ after every change (state, learnings, next steps). Project overview:
   `s_ui32_rx_restarts` for the debugger. Error callback re-arms only if RxState READY (IT-mode
   noise / framing errors keep the reception running). 20 driver tests, 462 total pass, gcc
   build 0 warnings, **not flashed**. Same fix on AMS_GitHub branch `fix/gps-dma-normal`
-  (from `dev`, not pushed). Optional, not done: force DMA_NORMAL at runtime if a CubeMX
+  (from `dev`), merged `--no-ff` into AMS `dev` + `release: v0.3.1` + tag `v0.3.1` on `dev`
+  (user OK 2026-12-14; **not pushed**). FK1 FW_VERSION → 0.3.1 too. Optional, not done: force DMA_NORMAL at runtime if a CubeMX
   regeneration brings back CIRCULAR.
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)

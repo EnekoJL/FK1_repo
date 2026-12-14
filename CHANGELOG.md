@@ -2,16 +2,21 @@
 
 Versions of `tools/FK1_Viewer` ([Semantic Versioning](https://semver.org);
 rules in `README.md`, section "Versioning"). The firmware keeps its own
-number (`Core/Inc/AMS_Version.h`, 0.3.0) and does not change with these.
+number (`Core/Inc/AMS_Version.h`, 0.3.1) and does not change with these.
 
 ## [Unreleased]
 
-### Firmware (STM32F469I-DISCO)
+### Firmware (STM32F469I-DISCO) 0.3.0 → 0.3.1 (= AMS_GitHub v0.3.1, same GPS fixes)
 - GPS: the USART6 RX DMA is now `DMA_NORMAL` (was `DMA_CIRCULAR`, `.ioc` and
   `stm32f4xx_hal_msp.c`). In circular mode every burst re-sent the 1-2
   previous RMC sentences from the buffer start (GPS rows ×2.7, logged late
   and out of order) and the sentence split where the 256 B buffer wrapped
-  was lost (~26 % of the 20 Hz epochs). Version number unchanged (0.3.0).
+  was lost (~26 % of the 20 Hz epochs).
+- GPS: a refused UART re-arm no longer leaves the GPS dead until reboot.
+  `b_AMS_GPS_StartReceive()` returns the HAL result; the GPS task restarts the
+  reception when it is not armed or silent for 2 s (one console line on loss,
+  one on recovery). The error callback re-arms only when the HAL ended the
+  reception.
 
 ### Tools
 - `tools/FK1_Viewer`: GPS on the same time as the CAN data. Each GPS epoch is

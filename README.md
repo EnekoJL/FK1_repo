@@ -234,7 +234,7 @@ history in [`CHANGELOG.md`](CHANGELOG.md).
 * **PATCH**: a fix or a tweak (colours, limits, labels) with nothing new.
 
 The firmware keeps its own number, `FW_VERSION_*` in `Core/Inc/AMS_Version.h`
-(0.3.0, the AMS_GitHub version it was built from; shown on the boot splash
+(0.3.1, the AMS_GitHub version it was built from; shown on the boot splash
 and in every SD file header). It is not bumped for viewer releases.
 
 To release the viewer: change `pyproject.toml`, add the section to
