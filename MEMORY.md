@@ -97,6 +97,18 @@ after every change (state, learnings, next steps). Project overview:
   ADC 4 Hz, no gaps. GPS after the viewer fix: −10…+20 ms vs rpm on 12-12 (−30/−60 ms on the slow
   12-10 runs); distance from positions = integral of GPS speed within 0.5 %; 64 % of the
   epochs 50 ms apart (the rest lost by the DMA bug, 100 ms steps).
+* **GPS reception re-arm checked (user, 2026-12-14):** AMS_GitHub has the same driver and
+  still `DMA_CIRCULAR` on every branch (main, dev, isabellenhute_can, bruno/gps-validation):
+  the bug came from there. HAL F4 1.8.5 read: in DMA_NORMAL the idle / TC event leaves RxState
+  READY, so the re-arm in the callback works. New: `b_AMS_GPS_StartReceive()` returns the HAL
+  result (`b_AMS_GPS_IsReceiving()`), `b_AMS_GPS_RestartReceive()` (task only: UART IRQ masked,
+  `HAL_UART_AbortReceive`, arm), burst counter; GPS task watchdog `prv_check_reception()`
+  restarts when not armed or no burst for 2 s, one console line on loss and one on recovery,
+  `s_ui32_rx_restarts` for the debugger. Error callback re-arms only if RxState READY (IT-mode
+  noise / framing errors keep the reception running). 20 driver tests, 462 total pass, gcc
+  build 0 warnings, **not flashed**. Same fix on AMS_GitHub branch `fix/gps-dma-normal`
+  (from `dev`, not pushed). Optional, not done: force DMA_NORMAL at runtime if a CubeMX
+  regeneration brings back CIRCULAR.
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 

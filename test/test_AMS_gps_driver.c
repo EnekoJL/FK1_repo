@@ -57,7 +57,9 @@ void tearDown(void) {}
 
 void test_T00_StartReceive_before_init_does_nothing(void)
 {
-    vd_AMS_GPS_StartReceive();
+    TEST_ASSERT_FALSE(b_AMS_GPS_StartReceive());
+    TEST_ASSERT_FALSE(b_AMS_GPS_RestartReceive());
+    TEST_ASSERT_FALSE(b_AMS_GPS_IsReceiving());
 }
 
 /* =========================================================================
@@ -77,7 +79,8 @@ void test_StartReceive_with_dma_wired_uses_dma_reception(void)
     HAL_UARTEx_ReceiveToIdle_DMA_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
     HAL_UARTEx_ReceiveToIdle_DMA_IgnoreArg_pData();
 
-    vd_AMS_GPS_StartReceive();
+    TEST_ASSERT_TRUE(b_AMS_GPS_StartReceive());
+    TEST_ASSERT_TRUE(b_AMS_GPS_IsReceiving());
 }
 
 /* =========================================================================
@@ -95,7 +98,8 @@ void test_StartReceive_without_dma_falls_back_to_interrupt_reception(void)
     HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
     HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
 
-    vd_AMS_GPS_StartReceive();
+    TEST_ASSERT_TRUE(b_AMS_GPS_StartReceive());
+    TEST_ASSERT_TRUE(b_AMS_GPS_IsReceiving());
 }
 
 /* =========================================================================
@@ -183,7 +187,7 @@ void test_RxEvent_on_other_uart_is_ignored(void)
 
 void test_Error_on_bound_uart_rearms(void)
 {
-    UART_HandleTypeDef huart = {0};
+    UART_HandleTypeDef huart = { .RxState = HAL_UART_STATE_READY };
     vd_AMS_GPS_Init(&huart);
 
     HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
@@ -200,4 +204,147 @@ void test_Error_on_other_uart_is_ignored(void)
 
     HAL_UART_ErrorCallback(&other);
     HAL_UART_ErrorCallback(NULL);
+}
+
+/* =========================================================================
+ * Checked re-arm (2026-12-14): a refused arm call (HAL_BUSY / HAL_ERROR)
+ * must show up in b_AMS_GPS_IsReceiving() so the task can restart it;
+ * before, the GPS stayed dead until reboot without any sign.
+ * ========================================================================= */
+
+void test_StartReceive_refused_by_hal_reports_not_receiving(void)
+{
+    DMA_HandleTypeDef dma;
+    UART_HandleTypeDef huart = {0};
+    huart.hdmarx = &dma;
+    vd_AMS_GPS_Init(&huart);
+
+    HAL_UARTEx_ReceiveToIdle_DMA_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_BUSY);
+    HAL_UARTEx_ReceiveToIdle_DMA_IgnoreArg_pData();
+
+    TEST_ASSERT_FALSE(b_AMS_GPS_StartReceive());
+    TEST_ASSERT_FALSE(b_AMS_GPS_IsReceiving());
+}
+
+void test_StartReceive_it_refused_by_hal_reports_not_receiving(void)
+{
+    UART_HandleTypeDef huart = {0};
+    vd_AMS_GPS_Init(&huart);
+
+    HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_ERROR);
+    HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
+
+    TEST_ASSERT_FALSE(b_AMS_GPS_StartReceive());
+    TEST_ASSERT_FALSE(b_AMS_GPS_IsReceiving());
+}
+
+void test_Init_clears_the_receiving_flag(void)
+{
+    UART_HandleTypeDef huart = {0};
+    vd_AMS_GPS_Init(&huart);
+    HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
+    TEST_ASSERT_TRUE(b_AMS_GPS_StartReceive());
+
+    vd_AMS_GPS_Init(&huart);
+
+    TEST_ASSERT_FALSE(b_AMS_GPS_IsReceiving());
+}
+
+void test_RxEvent_rearm_refused_reports_not_receiving(void)
+{
+    UART_HandleTypeDef huart = {0};
+    vd_AMS_GPS_Init(&huart);
+    vd_AMS_GPS_RegisterRxHandler(spy_rx_handler);
+
+    HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_BUSY);
+    HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
+
+    HAL_UARTEx_RxEventCallback(&huart, 70u);
+
+    TEST_ASSERT_EQUAL_INT(1, s_rx_calls);
+    TEST_ASSERT_FALSE(b_AMS_GPS_IsReceiving());
+}
+
+void test_RxEvent_counts_bursts_on_the_bound_uart_only(void)
+{
+    UART_HandleTypeDef bound = {0};
+    UART_HandleTypeDef other = {0};
+    vd_AMS_GPS_Init(&bound);
+    vd_AMS_GPS_RegisterRxHandler(NULL);
+    uint32_t ui32_before = ui32_AMS_GPS_GetBurstCount();
+
+    HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&bound, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
+    HAL_UARTEx_RxEventCallback(&bound, 70u);
+    HAL_UARTEx_RxEventCallback(&other, 70u);
+
+    TEST_ASSERT_EQUAL_UINT32(ui32_before + 1u, ui32_AMS_GPS_GetBurstCount());
+}
+
+/* A non-blocking error (noise / framing in IT mode) leaves the reception
+ * running (RxState BUSY_RX): no arm call, still receiving. */
+void test_Error_with_reception_still_running_does_not_rearm(void)
+{
+    UART_HandleTypeDef huart = {0};
+    vd_AMS_GPS_Init(&huart);
+    HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
+    TEST_ASSERT_TRUE(b_AMS_GPS_StartReceive());
+
+    huart.RxState = HAL_UART_STATE_BUSY_RX;
+    HAL_UART_ErrorCallback(&huart);
+
+    TEST_ASSERT_TRUE(b_AMS_GPS_IsReceiving());
+}
+
+/* =========================================================================
+ * RestartReceive: UART IRQ masked, reception aborted, armed again, IRQ back.
+ * ========================================================================= */
+
+void test_Restart_on_usart6_masks_irq_aborts_and_rearms(void)
+{
+    DMA_HandleTypeDef dma;
+    UART_HandleTypeDef huart = { .Instance = USART6, .hdmarx = &dma };
+    HAL_NVIC_SetPriority_Expect(USART6_IRQn, 5, 0);
+    HAL_NVIC_EnableIRQ_Expect(USART6_IRQn);
+    vd_AMS_GPS_Init(&huart);
+
+    HAL_NVIC_DisableIRQ_Expect(USART6_IRQn);
+    HAL_UART_AbortReceive_ExpectAndReturn(&huart, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_DMA_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_DMA_IgnoreArg_pData();
+    HAL_NVIC_EnableIRQ_Expect(USART6_IRQn);
+
+    TEST_ASSERT_TRUE(b_AMS_GPS_RestartReceive());
+    TEST_ASSERT_TRUE(b_AMS_GPS_IsReceiving());
+}
+
+void test_Restart_refused_by_hal_reports_not_receiving_and_unmasks_irq(void)
+{
+    UART_HandleTypeDef huart = { .Instance = USART3 };
+    HAL_NVIC_SetPriority_Expect(USART3_IRQn, 5, 0);
+    HAL_NVIC_EnableIRQ_Expect(USART3_IRQn);
+    vd_AMS_GPS_Init(&huart);
+
+    HAL_NVIC_DisableIRQ_Expect(USART3_IRQn);
+    HAL_UART_AbortReceive_ExpectAndReturn(&huart, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_BUSY);
+    HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
+    HAL_NVIC_EnableIRQ_Expect(USART3_IRQn);
+
+    TEST_ASSERT_FALSE(b_AMS_GPS_RestartReceive());
+    TEST_ASSERT_FALSE(b_AMS_GPS_IsReceiving());
+}
+
+void test_Restart_on_other_uart_touches_no_irq(void)
+{
+    UART_HandleTypeDef huart = {0};
+    vd_AMS_GPS_Init(&huart);
+
+    HAL_UART_AbortReceive_ExpectAndReturn(&huart, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_IT_ExpectAndReturn(&huart, NULL, GPS_DMA_BUF_SIZE, HAL_OK);
+    HAL_UARTEx_ReceiveToIdle_IT_IgnoreArg_pData();
+
+    TEST_ASSERT_TRUE(b_AMS_GPS_RestartReceive());
 }

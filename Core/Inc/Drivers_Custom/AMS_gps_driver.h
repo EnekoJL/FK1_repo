@@ -13,8 +13,10 @@
  * Usage (called from AMS_GPS_Task):
  *   vd_AMS_GPS_Init(&huart6);                    // or &huart3 for bench testing
  *   vd_AMS_GPS_RegisterRxHandler(my_isr_handler);
- *   vd_AMS_GPS_StartReceive();                   // arms first reception
+ *   (void)b_AMS_GPS_StartReceive();              // arms first reception
  *   // The driver re-arms by itself after every burst and after UART errors.
+ *   // The task polls b_AMS_GPS_IsReceiving() / ui32_AMS_GPS_GetBurstCount()
+ *   // and calls b_AMS_GPS_RestartReceive() if reception stopped or went silent.
  */
 
 #ifndef DRIVERS_CUSTOM_AMS_GPS_DRIVER_H_
@@ -60,8 +62,30 @@ void vd_AMS_GPS_RegisterRxHandler(GPS_RxHandler_t p_handler);
  * @brief Arms (or re-arms) a single idle-line reception (DMA or IT) into
  *        the driver's internal buffer. Called once by the task at init; the
  *        driver re-arms by itself afterwards.
+ * @return true if the HAL accepted it. false (HAL_BUSY / HAL_ERROR, or not
+ *         initialised) = reception stopped: no more bursts until
+ *         b_AMS_GPS_RestartReceive().
  */
-void vd_AMS_GPS_StartReceive(void);
+bool b_AMS_GPS_StartReceive(void);
+
+/**
+ * @brief Task context only. Aborts whatever reception the HAL holds (with
+ *        the UART IRQ masked) and arms a new one: recovers a stopped or
+ *        stuck reception. Harmless if the GPS is just not sending.
+ * @return Same as b_AMS_GPS_StartReceive().
+ */
+bool b_AMS_GPS_RestartReceive(void);
+
+/**
+ * @brief true while a reception is armed (the last arm call returned HAL_OK).
+ */
+bool b_AMS_GPS_IsReceiving(void);
+
+/**
+ * @brief Bursts received on the bound UART since boot (wraps at 2^32).
+ *        No change for a while = GPS silent or reception stuck.
+ */
+uint32_t ui32_AMS_GPS_GetBurstCount(void);
 
 /* HAL UART callbacks defined by this driver (same prototypes as the HAL
  * declares in stm32f4xx_hal_uart.h; repeated here so the host tests, whose

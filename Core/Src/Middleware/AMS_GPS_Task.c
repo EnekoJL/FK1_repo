@@ -19,7 +19,9 @@
  *     which drops bursts with no "$xxRMC" header (b_GPS_BurstContainsRmc)
  *     and otherwise copies the burst into a GPS_NmeaPacket_t and posts it to
  *     the FreeRTOS queue (timeout=0).
- *  5. The driver re-arms reception for the next sentence.
+ *  5. The driver re-arms reception for the next sentence. If that fails, or
+ *     no burst arrives for 2 s, the task aborts and re-arms it
+ *     (prv_check_reception).
  *  6. vd_GPS_Manager_TaskProcess() wakes, drains the queue, parses with minmea,
  *     and calls b_Broker_Update_GPSData().
  *
@@ -49,6 +51,10 @@
 
 #define GPS_DISCONNECT_TIMEOUT_MS  2000U
 
+/** No burst for this long (the receiver sends 20 per second) = reception
+ *  stuck or GPS silent: abort and re-arm the UART reception. */
+#define GPS_RX_SILENCE_RESTART_MS  2000U
+
 /** One slot in the RX queue — holds a complete raw NMEA burst.
  *  GPS_DMA_BUF_SIZE comes from AMS_gps_driver.h so the packet always fits
  *  whatever the driver's buffer can deliver. */
@@ -69,6 +75,14 @@ static osMessageQueueId_t s_gps_rx_queue = NULL;
 
 /** SD log: keep 1 of every LOG_GPS_EVERY_N_RMC RMC records (0x30). */
 static LogDecimator_t s_log_gps;
+
+/** Reception watchdog (prv_check_reception): last burst count seen, when it
+ *  last changed, restarts done since boot (read it with the debugger) and
+ *  whether reception is lost right now (log once per loss / recovery). */
+static uint32_t s_ui32_rx_bursts_seen   = 0u;
+static uint32_t s_ui32_rx_last_burst_ms = 0u;
+static uint32_t s_ui32_rx_restarts      = 0u;
+static bool     s_b_rx_lost             = false;
 
 /* -----------------------------------------------------------------------
  * Private helpers
@@ -100,7 +114,10 @@ void vd_GPS_Task_Init(UART_HandleTypeDef *phuart)
     vd_AMS_GPS_RegisterRxHandler(vd_GPS_RxQueue_PostFromISR);
 
     /* 3. Arm the first reception (DMA or IT — see AMS_gps_driver.c) */
-    vd_AMS_GPS_StartReceive();
+    if (!b_AMS_GPS_StartReceive()) {
+        AMS_LOG_ERROR("[GPS] ERROR: first UART reception not armed, task will retry\r\n");
+    }
+    s_ui32_rx_last_burst_ms = osKernelGetTickCount();
 
     AMS_LOG("[GPS] Task initialized on %s @ 115200 baud (%s)\r\n",
            (phuart->Instance == USART3) ? "USART3" :
@@ -132,6 +149,47 @@ void vd_GPS_RxQueue_PostFromISR(const uint8_t *p_data, uint16_t ui16_size)
 
     /* Timeout = 0: never block in ISR context. Drop the packet if queue is full. */
     osMessageQueuePut(s_gps_rx_queue, &packet, 0u, 0u);
+}
+
+/**
+ * @brief Reception watchdog, every loop pass (at least every 500 ms). The
+ *        driver re-arms in its ISR after each burst; if that arm call failed
+ *        (b_AMS_GPS_IsReceiving() false) or no burst arrived for
+ *        GPS_RX_SILENCE_RESTART_MS (a HAL state that stopped reception without
+ *        an error, or GPS unplugged), abort and re-arm. Without this a failed
+ *        re-arm left the GPS dead until reboot with nothing on the console.
+ *        Logs once when reception is lost and once when it comes back.
+ */
+static void prv_check_reception(void)
+{
+    uint32_t ui32_now_ms = osKernelGetTickCount();
+    uint32_t ui32_bursts = ui32_AMS_GPS_GetBurstCount();
+
+    if (ui32_bursts != s_ui32_rx_bursts_seen) {
+        s_ui32_rx_bursts_seen   = ui32_bursts;
+        s_ui32_rx_last_burst_ms = ui32_now_ms;
+        if (s_b_rx_lost && b_AMS_GPS_IsReceiving()) {
+            s_b_rx_lost = false;
+            AMS_LOG_ERROR("[GPS] UART reception back (%lu restarts since boot)\r\n",
+                          (unsigned long)s_ui32_rx_restarts);
+        }
+    }
+
+    const bool b_stopped = !b_AMS_GPS_IsReceiving();
+    const bool b_silent  = (ui32_now_ms - s_ui32_rx_last_burst_ms) >= GPS_RX_SILENCE_RESTART_MS;
+    if (!b_stopped && !b_silent) {
+        return;
+    }
+
+    if (!s_b_rx_lost) {
+        s_b_rx_lost = true;
+        AMS_LOG_ERROR("[GPS] WARNING: UART reception %s, restarting it\r\n",
+                      b_stopped ? "not armed" : "silent for 2 s");
+    }
+    s_ui32_rx_restarts++;
+    (void)b_AMS_GPS_RestartReceive();
+    /* Next silence check GPS_RX_SILENCE_RESTART_MS from now, not every pass. */
+    s_ui32_rx_last_burst_ms = ui32_now_ms;
 }
 
 /**
@@ -217,6 +275,7 @@ void vd_GPS_Manager_TaskProcess(void)
     for (;;) {
         /* Block until a burst arrives or timeout after 500 ms */
         osStatus_t status = osMessageQueueGet(s_gps_rx_queue, &packet, NULL, 500u);
+        prv_check_reception();
 
         if (status != osOK) {
             prv_update_idle_timeout(&gps_snapshot);

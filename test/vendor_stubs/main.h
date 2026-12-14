@@ -64,15 +64,23 @@ extern USART_TypeDef stub_USART3, stub_USART6;
 #define USART3 (&stub_USART3)
 #define USART6 (&stub_USART6)
 
+/* Same values as stm32f4xx_hal_uart.h (only the two the GPS driver reads) */
+typedef enum {
+    HAL_UART_STATE_READY   = 0x20U,
+    HAL_UART_STATE_BUSY_RX = 0x22U
+} HAL_UART_StateTypeDef;
+
 typedef struct {
-    USART_TypeDef      *Instance;
-    DMA_HandleTypeDef  *hdmarx; /* NULL when no DMA stream is wired for this UART */
+    USART_TypeDef         *Instance;
+    DMA_HandleTypeDef     *hdmarx; /* NULL when no DMA stream is wired for this UART */
+    HAL_UART_StateTypeDef  RxState; /* AMS_gps_driver.c's error callback reads it */
 } UART_HandleTypeDef;
 
 /* Same values as stm32f469xx.h */
 typedef enum { USART3_IRQn = 39, USART6_IRQn = 71 } IRQn_Type;
 void HAL_NVIC_SetPriority(IRQn_Type IRQn, uint32_t PreemptPriority, uint32_t SubPriority);
 void HAL_NVIC_EnableIRQ(IRQn_Type IRQn);
+void HAL_NVIC_DisableIRQ(IRQn_Type IRQn);
 
 #define GPIO_PIN_0  ((uint16_t)0x0001)
 #define GPIO_PIN_1  ((uint16_t)0x0002)
@@ -153,6 +161,7 @@ typedef struct {
 
 HAL_StatusTypeDef HAL_UARTEx_ReceiveToIdle_DMA(UART_HandleTypeDef *huart, uint8_t *pData, uint16_t Size);
 HAL_StatusTypeDef HAL_UARTEx_ReceiveToIdle_IT(UART_HandleTypeDef *huart, uint8_t *pData, uint16_t Size);
+HAL_StatusTypeDef HAL_UART_AbortReceive(UART_HandleTypeDef *huart);
 /* UART TX (AMS_uart_tx.c) */
 HAL_StatusTypeDef HAL_UART_Transmit_IT(UART_HandleTypeDef *huart, const uint8_t *pData, uint16_t Size);
 HAL_StatusTypeDef HAL_UART_Transmit(UART_HandleTypeDef *huart, const uint8_t *pData, uint16_t Size, uint32_t Timeout);
