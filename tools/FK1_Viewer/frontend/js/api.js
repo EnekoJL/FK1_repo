@@ -24,6 +24,7 @@ export const api = {
   at: (id, t, signal) => json(`${base(id)}/at?t=${t}`, { signal }),
   laps: (id) => json(`${base(id)}/laps`),
   pulls: (id) => json(`${base(id)}/pulls`),
+  lapCompare: (id, ref) => json(`${base(id)}/lapcompare` + (ref === null || ref === undefined ? "" : `?ref=${ref}`)),
   setups: () => json("/api/setups"),
   setSetup: (id, body) => json(`${base(id)}/setup`, {
     method: "PUT", headers: { "Content-Type": "application/json" }, body: JSON.stringify(body),

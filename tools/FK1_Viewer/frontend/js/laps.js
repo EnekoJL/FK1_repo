@@ -7,8 +7,9 @@ import { state } from "./state.js";
 const PACK_AH = 75;   // = stats.py PACK_CAPACITY_AH
 
 export class LapTower {
-  constructor(el, { onSelect, onPickGate, onAutoGate }) {
+  constructor(el, { onSelect, onPickGate, onAutoGate, onCompare }) {
     this.el = el;
+    this.onCompare = onCompare;
     this.onSelect = onSelect;
     this.onPickGate = onPickGate;
     this.onAutoGate = onAutoGate;
@@ -34,6 +35,7 @@ export class LapTower {
     }
     const gateText = !gate ? "Sin meta" : gate.source === "manual" ? "Meta marcada a mano" : "Meta propuesta automáticamente";
     const foot = `<div class="tower-foot"><span class="grow">${gateText}</span>
+      ${timed.length >= 2 ? `<button class="small" data-act="compare" title="Vueltas superpuestas contra los metros desde la meta (V)">Comparar</button>` : ""}
       ${gate && gate.source === "manual" ? `<button class="small ghost" data-act="auto">Volver a automática</button>` : ""}
       <button class="small" data-act="pick" ${state.meta?.has_track ? "" : "disabled"}>Mover meta</button></div>`;
     this.el.innerHTML = head + body + foot;
@@ -42,6 +44,7 @@ export class LapTower {
       const lap = laps.find((l) => l.kind + l.n === li.dataset.key);
       this.onSelect(state.selectedLap && state.selectedLap === lap ? null : lap);
     }));
+    this.el.querySelector('[data-act="compare"]')?.addEventListener("click", () => this.onCompare?.());
     this.el.querySelector('[data-act="pick"]')?.addEventListener("click", () => this.onPickGate());
     this.el.querySelector('[data-act="auto"]')?.addEventListener("click", () => this.onAutoGate());
   }

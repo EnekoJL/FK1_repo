@@ -360,6 +360,26 @@ kbd { font: 500 11.5px var(--font); border: 1px solid var(--line); border-radius
 .rpm-chip { display: inline-flex; align-items: center; gap: 6px; color: var(--ink-2); }
 .rpm-chip b { color: var(--ink); font-weight: 600; font-variant-numeric: tabular-nums; }
 
+/* ---- Comparar vueltas view (lap_view.js): the rpm-view layout plus the lap list and mini map ---- */
+#btn-laps[aria-pressed="true"] { background: var(--hv-soft); border-color: var(--hv); color: var(--ink); }
+.lap-row { display: flex; align-items: flex-start; gap: 4px; }
+.lap-row .rpm-pull { flex: 1; min-width: 0; }
+.lap-row.ref .rpm-pull { background: var(--raised); }
+.lap-row button { margin-top: 3px; }
+.tag-ref, .tag-best { font-size: 11px; color: var(--ink-2); border: 1px solid var(--line); border-radius: 4px; padding: 0 5px; }
+.tag-ref { margin-top: 5px; }
+.tag-best { color: var(--lap-best); border-color: var(--lap-best); }
+.lap-map { margin-top: 10px; }
+.lap-map svg { width: 100%; height: auto; display: block; background: var(--raised); border-radius: 6px; }
+.lap-map .trace { fill: none; stroke: var(--ink-3); stroke-width: 2.5; stroke-linejoin: round; }
+.lap-map .tick { fill: var(--ink-2); }
+.lap-map text { fill: var(--ink-3); font-size: 9px; font-family: inherit; }
+.lap-map .finish { fill: var(--ink); }
+.lap-map .dot { fill: var(--hv); stroke: var(--page); stroke-width: 2; }
+.lap-map .dim { margin-top: 4px; }
+.rpm-table td.lose { color: #ff6b6b; }
+.rpm-table td.gain { color: var(--lap-pb); }
+
 /* ---- sessions page (sessions.js) and bike setup form (setup.js) ---- */
 .drawer.drawer-wide { width: min(1180px, 96vw); }
 .drawer-wide > header { gap: 14px; }
