@@ -6,6 +6,10 @@ number (`Core/Inc/AMS_Version.h`, 0.3.1) and does not change with these.
 
 ## [Unreleased]
 
+## [1.2.0] — 2026-12-15
+
+Viewer 1.2.0; firmware 0.3.1 in the same release (its own number).
+
 ### Firmware (STM32F469I-DISCO) 0.3.0 → 0.3.1 (= AMS_GitHub v0.3.1, same GPS fixes)
 - GPS: the USART6 RX DMA is now `DMA_NORMAL` (was `DMA_CIRCULAR`, `.ioc` and
   `stm32f4xx_hal_msp.c`). In circular mode every burst re-sent the 1-2
@@ -19,6 +23,15 @@ number (`Core/Inc/AMS_Version.h`, 0.3.1) and does not change with these.
   reception.
 
 ### Tools
+- `tools/FK1_Viewer`: new view «Comparar vueltas» (button, key `V`,
+  «Comparar» in the lap tower, `#s=<id>&v=laps`): the laps of one session
+  overlaid against the metres from the finish line, each scaled to the
+  reference lap's length so corners line up (±15 m on the 12-12 sessions).
+  First chart: time difference with the reference (climbs = loses time
+  there); then speed, throttle, torque, rpm, battery current, Id and Vbat.
+  Reference = fastest lap of normal length (cut laps flagged), changeable;
+  up to 7 laps; drag to zoom a stretch; mini map follows the cursor. API
+  `GET …/lapcompare?ref=&laps=`.
 - `tools/FK1_Viewer`: GPS on the same time as the CAN data. Each GPS epoch is
   kept once (its first arrival; repeated and older epochs dropped) and placed
   at the time it was measured: its UTC on the board clock minus the
