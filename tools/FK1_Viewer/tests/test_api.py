@@ -116,6 +116,19 @@ def test_gps_only_recording(client, tmp_path):
     assert listed["energy"] == {"ah": None, "kwh": None}     # opened, but no battery current
     assert client.get(f"/api/sessions/{sid}/at", params={"t": 10}).status_code == 200
     assert client.get(f"/api/sessions/{sid}/series", params={"ch": "gps.speed_kmh"}).status_code == 200
+    # Comparar vueltas: the laps against the metres from the line
+    lc = client.get(f"/api/sessions/{sid}/lapcompare").json()
+    timed = [l for l in laps["laps"] if l["kind"] == "lap"]
+    assert lc["ref_n"] in {l["n"] for l in timed} and len(lc["laps"]) == len(timed)
+    assert len(lc["d"]) == len(lc["lat"]) == len(lc["laps"][0]["delta_s"])
+    assert lc["laps"][0]["series"]["inverter.rpm"][0] is None          # no Sevcon here: gaps, not zeros
+    assert client.get(f"/api/sessions/{sid}/lapcompare", params={"ref": 99}).status_code == 400
+    assert client.get(f"/api/sessions/{sid}/lapcompare", params={"laps": "a"}).status_code == 400
+
+
+def test_lapcompare_without_laps(client, session_id):
+    r = client.get(f"/api/sessions/{session_id}/lapcompare")
+    assert r.status_code == 400 and "vueltas" in r.json()["detail"]
 
 
 def test_pulls_endpoint(client, session_id):

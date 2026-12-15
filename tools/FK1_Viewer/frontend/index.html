@@ -26,6 +26,7 @@
         <button id="btn-map" aria-pressed="true" title="Mapa (M)">Mapa</button>
         <button id="btn-hud" aria-pressed="true" title="Valores en el cursor (H)">Valores</button>
       </div>
+      <button id="btn-laps" class="ghost" aria-pressed="false" title="Vueltas superpuestas contra los metros desde la meta (V)">Comparar vueltas</button>
       <button id="btn-rpm" class="ghost" aria-pressed="false" title="Pasadas a fondo contra rpm, para comparar Ls / mapas (P)">Contra rpm</button>
       <button id="btn-panels" class="ghost" title="Elegir y ordenar gráficas">Gráficas</button>
       <button id="btn-reset" class="ghost" title="Ver toda la sesión (0 o doble clic)">Ver todo</button>
@@ -85,6 +86,24 @@
         <div id="rpm-charts" class="panels"></div>
       </div>
     </section>
+    <section id="lap-view" class="rpm-view lap-view" hidden>
+      <aside class="rpm-side">
+        <div class="rpm-side-head"><h3>Vueltas</h3>
+          <button id="lap-fold" class="small ghost" title="Plegar / desplegar esta columna">◀</button></div>
+        <div class="rpm-side-body">
+          <div id="lap-list"></div>
+          <div id="lap-map" class="lap-map"></div>
+          <p class="rpm-help">Cada color es una vuelta; la gruesa es la referencia (botón <b>ref.</b> para cambiarla).
+            Arrastra en una gráfica para ampliar un tramo, doble clic para ver la vuelta entera.
+            En la primera gráfica: si la línea sube, esa vuelta pierde tiempo en ese tramo; si baja, gana.</p>
+        </div>
+      </aside>
+      <div class="rpm-main">
+        <div id="lap-table" class="rpm-table"></div>
+        <div id="lap-hint" class="rpm-hint"></div>
+        <div id="lap-charts" class="panels"></div>
+      </div>
+    </section>
     <div id="welcome" class="welcome">
       <h1>FK1 <span>Telemetría</span></h1>
       <p>Arrastra aquí una grabación <b>.bin</b> de la SD o pulsa <b>Subir grabación</b>.
@@ -126,6 +145,7 @@
         <tr><td><kbd>F</kbd></td><td>gráfica bajo el ratón a pantalla completa</td></tr>
         <tr><td><kbd>Esc</kbd></td><td>volver o cerrar</td></tr>
         <tr><td><kbd>R</kbd> <kbd>M</kbd> <kbd>H</kbd></td><td>resumen, mapa, valores</td></tr>
+        <tr><td><kbd>V</kbd></td><td>comparar vueltas superpuestas (Esc para volver)</td></tr>
         <tr><td><kbd>P</kbd></td><td>pasadas a fondo contra rpm (Esc para volver)</td></tr>
         <tr><td><kbd>T</kbd></td><td>modo tele: todo más grande, 150 / 175 / 200 % / normal</td></tr>
         <tr><td>Clic en la trazada</td><td>lleva el cursor a ese punto</td></tr>

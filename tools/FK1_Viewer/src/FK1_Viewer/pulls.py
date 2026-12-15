@@ -39,9 +39,9 @@ SIGNALS = (
 NM_PER_A = "nm_per_A"
 
 
-def on_grid(c: Optional[Channel], t: np.ndarray) -> np.ndarray:
+def on_grid(c: Optional[Channel], t: np.ndarray, max_hold_s: float = MAX_HOLD_S) -> np.ndarray:
     """Channel values at times t (linear interpolation), NaN where the nearest
-    real sample is farther than MAX_HOLD_S or the channel is missing."""
+    real sample is farther than max_hold_s or the channel is missing."""
     out = np.full(len(t), np.nan)
     if c is None or not len(c.t):
         return out
@@ -55,7 +55,7 @@ def on_grid(c: Optional[Channel], t: np.ndarray) -> np.ndarray:
     before = ct[np.clip(i - 1, 0, last)]
     after = ct[np.clip(i, 0, last)]
     nearest = np.minimum(np.abs(t - before), np.abs(after - t))
-    out[nearest > MAX_HOLD_S] = np.nan
+    out[nearest > max_hold_s] = np.nan
     return out
 
 

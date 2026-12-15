@@ -19,6 +19,7 @@ from FK1_Parser.log_format import BMS_FAULT_BITS
 from FK1_Viewer import channels as ch
 from FK1_Viewer.data import SessionCache, SessionData
 from FK1_Viewer.decimate import minmax, value_at
+from FK1_Viewer.lapcompare import MAX_LAPS, lap_traces
 from FK1_Viewer.laps import Gate, Track, auto_gate, manual_gate
 from FK1_Viewer.limits import LIMITS
 from FK1_Viewer import pulls as pulls_mod
@@ -208,6 +209,44 @@ def create_app(logs_root: Path, max_upload_B: int = 512 << 20) -> FastAPI:
     @app.get("/api/sessions/{session_id}/laps")
     def laps(session_id: str):
         return report(session_id)
+
+    def default_ref(timed):
+        """Fastest lap of normal length (a cut lap, e.g. through the pits, is not a reference)."""
+        km = sorted(l["distance_km"] or 0.0 for l in timed)
+        median = km[len(km) // 2]
+        normal = [l for l in timed if abs((l["distance_km"] or 0.0) - median) <= 0.1 * median] or timed
+        return min(normal, key=lambda l: l["time_s"])["n"]
+
+    @app.get("/api/sessions/{session_id}/lapcompare")
+    def lapcompare(session_id: str, laps_q: str = Query("", alias="laps"), ref: Optional[int] = None):
+        """Timed laps against the metres from the line, scaled to the reference
+        lap (default: the best one); all timed laps when `laps` is empty."""
+        data = session_data(session_id)
+        rep = report(session_id)
+        timed = [l for l in rep["laps"] if l["kind"] == "lap"]
+        if not timed:
+            raise StoreError(400, "Esta sesión no tiene vueltas completas para comparar")
+        try:
+            wanted = {int(x) for x in laps_q.split(",") if x.strip()}
+        except ValueError:
+            raise StoreError(400, "Vueltas mal escritas: usa números separados por comas")
+        ref_n = ref if ref is not None else default_ref(timed)
+        if ref_n not in {l["n"] for l in timed}:
+            raise StoreError(400, f"La vuelta {ref_n} no existe en esta sesión")
+        chosen = [l for l in timed if not wanted or l["n"] in wanted or l["n"] == ref_n]
+        if len(chosen) > MAX_LAPS + 1:
+            raise StoreError(400, f"Como mucho {MAX_LAPS} vueltas a la vez")
+        res = lap_traces(data, track_of(data), chosen, ref_n)
+        if res is None:
+            raise StoreError(400, "La vuelta de referencia no tiene trazada GPS suficiente")
+        return {
+            "ref_n": res["ref_n"], "step_m": res["step_m"], "length_m": round(res["length_m"], 1),
+            "d": _clean(res["d"], 1), "lat": _clean(res["lat"], 7), "lon": _clean(res["lon"], 7),
+            "laps": [{"n": l["n"], "t0": round(l["t0"], 3), "time_s": round(l["time_s"], 3),
+                      "length_m": round(l["length_m"], 1), "t": _clean(l["t"], 3),
+                      "delta_s": _clean(l["delta_s"], 3),
+                      "series": {k: _clean(v, 3) for k, v in l["series"].items()}} for l in res["laps"]],
+        }
 
     @app.put("/api/sessions/{session_id}/gate")
     def set_gate(session_id: str, req: GateRequest):

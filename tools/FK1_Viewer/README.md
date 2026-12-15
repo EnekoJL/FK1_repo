@@ -154,6 +154,28 @@ Iq (real / consigna) too. Every chart has ↑ ↓ ▾ ⤢ like the main ones
 - To pick the Ls: compare at similar Vbat; the one with most Nm/A without
   oscillating wins (test plan doc, section 5.2).
 
+**Comparar vueltas** (button in the top bar, *Comparar* in the lap tower,
+key `V`, `Esc` to go back; link `#s=<session>&v=laps`). The timed laps of
+the open session overlaid **against the metres from the finish line**, to
+see where one lap gains or loses against another.
+
+- Each lap is scaled to the length of the reference lap, so the same corner
+  falls at the same metre even with a wider line. On the 12-12 sessions the
+  speed minimums of a corner line up within about ±15 m (GPS at 20 Hz).
+- First chart: **time difference** with the reference (climbs = that lap
+  loses time there, drops = it gains). At the end of the lap it equals the
+  lap time difference of the tower. Then speed, throttle, par (real /
+  pedido), rpm, battery current, Id (real / consigna) and Vbat.
+- Reference = the fastest lap of normal length (a cut lap, e.g. through the
+  pits, is ±10 % off the median length and is flagged, not used); `ref.`
+  on any lap changes it. The reference and the two fastest laps after it
+  are ticked at the start; up to 7 at a time, one colour each.
+- Drag on a chart to zoom a stretch on all of them, double click for the
+  whole lap. The table at the top and a mini map of the reference lap
+  (marks every 250 m) follow the cursor.
+- Same chart buttons and keys as Contra rpm (↑ ↓ ▾ ⤢, `F`, list folds).
+- Where the GPS dropped out the lines break: no value is made up.
+
 **Modo tele** (key `T`; link `?tv=150`). The same viewer scaled up to be read
 on a TV in the box: `T` cycles 150 / 175 / 200 % / normal and reloads the page
 (the session stays). The scale is in the URL, so a second window on the TV
@@ -241,6 +263,7 @@ they drift apart.
   | `channels.py` | labels, units, domains |
   | `derived.py` | computed channels (power, Is, \|U\|, U máx, modulation index, Lq) |
   | `pulls.py` | full-throttle pulls and their signals per 50 rpm (Contra rpm view) |
+  | `lapcompare.py` | laps on a grid every 5 m from the line, scaled to the reference lap (Comparar vueltas) |
   | `decimate.py` | min/max per bucket, so peaks are never lost |
   | `limits.py` | the limits above |
   | `app.py` | the API |
@@ -248,12 +271,12 @@ they drift apart.
 - **API:** `GET /api/sessions`, `POST /api/sessions` (upload),
   `POST /api/sessions/import`, `GET /api/sessions/{id}` (catalog),
   `PUT …/setup` (bike setup, validated), `GET /api/setups` (setups used),
-  `…/series?ch=&t0=&t1=&n=`, `…/at?t=`, `…/track`, `…/pulls`, `…/files`, `…/zip`.
+  `…/series?ch=&t0=&t1=&n=`, `…/at?t=`, `…/track`, `…/pulls`, `…/lapcompare?ref=&laps=`, `…/files`, `…/zip`.
 - **Frontend** (`frontend/`, plain ES modules, no build):
   - uPlot 1.6.30 for the charts, Leaflet 1.9.4 for the map (`vendor/LICENSES.md`);
   - `charts.js` for zoom, cursor and layout;
   - `chart_panel.js` for one panel;
-  - `rpm_view.js` for the Contra rpm view;
+  - `rpm_view.js` for the Contra rpm view, `lap_view.js` for Comparar vueltas;
   - `tv_boot.js` for the modo tele scale;
   - `sessions.js` for the sessions page, `setup.js` for the bike setup form and labels;
   - `map.js`, `hud.js`, `app.js`.
@@ -287,7 +310,7 @@ they drift apart.
 ## Tests
 
 ```bash
-python3 -m pytest -q      # 69 tests: store, setups, data, pulls, decimation, laps / energy, API, limits,
+python3 -m pytest -q      # 75 tests: store, setups, data, pulls, decimation, laps / energy, lap compare, API, limits,
                           # frontend served, frontend labels (tests/js, run with Node when installed)
 ```
 
