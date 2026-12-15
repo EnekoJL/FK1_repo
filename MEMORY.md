@@ -78,6 +78,37 @@ after every change (state, learnings, next steps). Project overview:
   14-59-21) deleted, their .bin kept in `logs/`. 12-10 sessions: < 3600 rpm, map not provable.
   New setup field `torque_cmd_Nm` («Par pedido a gas 100 %», user asked 2026-12-13):
   filled 80 / 100 / 120 on 12-12 and 100 on the two 12-10 sessions with a setup.
+* **Ls test explained with the Sevcon PMAC helper (2026-12-13):** Ls (4641subA) has no visible
+  role in our setup: FW is the mod-index voltage loop (4641sub19/1A), not an Ls formula; gain
+  scheduling (4650sub1 bit 5) off; Im min is set by hand (4641sub3). Proof: with Ls 100 the
+  helper's Id min = -Ke/(√3·Ls) would be -166 A, yet the target reached -249 (Im min -250); Id
+  target vs rpm·101/Vbat equal within ±10 A for Ls 20/60/100. Helper numbers: psi = Ke/√3 =
+  0.01656 Wb, T_max = √3·Ke·Npp·Is max = 161.5 Nm, Id min 20/60/100 µH = -828/-276/-166 A;
+  real motor Lq ≈ 22 µH, Ld ≈ 14 µH (-psi/Ld ≈ -1180 A > Is max). Encoder: the active offset
+  is 4630sub10 = -7.69° (4630sub4 = 0 in every DCF). Freewheel voltage angle atan(Ud/Uq) goes
+  -4° (900 rpm) → +7.5° (4500 rpm), same in all sessions: fit -6.4° static error + 98 µs
+  uncompensated latency (4630sub12/13 = 0). Open: read back 4641subA; Sevcon on latency.
+  Summary for professor Alain: Claude Doc «FK1 – Prueba de inductancia Ls (rodada 12-12-2026)»
+  (https://claude.ai/artifact/XBwvi4hYpj2R2H9BgAi1v8); Google Doc copy in Drive «Rodada Diciembre» /
+  «Análisis rodada 12-12-2026» (`1fVtK6gUsbT1jF7Pj67QqDqO6lkQmkR_bxwe4c4WpLb4`), .docx in `logs/analisis_2026-12-12/`.
+* **MotorLand estimate v2 (2026-12-13, agent; v1 withdrawn: its rider model capped upright
+  accel at 3 m/s², data show 4.3–4.5):** FIM layout 5.077,65 m (user-confirmed, MotoStudent).
+  Team plans (user): crowns 44 / 48 / 51; qualifying map 40–45 kW max, race map 30–35 kW max.
+  Top speed is power-limited (CdA 0.57: 35 kW 166, 40 kW 174, 45 kW 181 km/h; 200 km/h needs
+  ~60 kW). Results: crown 51 best (44 worst everywhere; 58/64 only ~2 s faster in qualifying).
+  Quali 51 / 45 kW 156.9 s, ~19 Ah with out-lap, battery peak ~500 A (check fuse/contactor).
+  Play-off 6 laps: 51 / 35 kW / lift 150 m → 16:16, 69.7 Ah, worst cell 2.84 V. Final 7 laps:
+  full pace never finishes; 51 / 30 kW / lift 300 m → 19:54, 70.2 Ah, 2.86 V (BMS trips above
+  ~73–74 Ah total). Model over-predicts Ah ~7 %. 12-12 day: 53.1 km, ~77.9 Ah out (66 net),
+  146 Wh/km. Report `logs/analisis_2026-12-12/F_motorland/INFORME_MotorLand_v2.md` (+ docx,
+  plots, simulator; v1 in `v1_sustituida/`). Google Doc of v2 in «Análisis rodada 12-12-2026»:
+  `1JQ2ceARh4rm4nKvjgH2Y9jiP_eXEf_TTzSdfEBHQpgY` (v1 doc trashed). Unverified: 2023 winner pace.
+* **Log backup in Drive (user, 2026-12-13):** `logs/` stays out of git (user decision: Drive
+  only). Drive «Rodada Diciembre» / «Logs FK1 (SD)» (`1fTlpYFxCqiBwWNGytbu7dN2mlKdxZOqw`) holds
+  one folder per session (10-12 and 12-12 rides + the 2 Gekko battery logs) with the SD `.bin`,
+  `session.json` (bike setup) and `summary.txt`; CSVs are rebuilt from the `.bin`. The Drive
+  connector refuses uploads over ~7 MB: the Gekko `.bin` (12 / 40 MB) are uploaded as `.bin.zip`.
+  After a setup change in the viewer, re-upload that session's `session.json`.
 * **GPS receiver setup (user, 2026-12-13):** NEO-M9N at **20 Hz, RMC only** (set on the
   receiver; the firmware drops any other sentence and logs every RMC, `LOG_GPS_EVERY_N_RMC` 1).
   Older docs saying "GPS 10 Hz" are wrong (the SIM task and test fixtures do use 10 Hz).
@@ -111,6 +142,25 @@ after every change (state, learnings, next steps). Project overview:
   (from `dev`), merged `--no-ff` into AMS `dev` + `release: v0.3.1` + tag `v0.3.1` on `dev`
   (user OK 2026-12-14; **not pushed**). FK1 FW_VERSION → 0.3.1 too. Optional, not done: force DMA_NORMAL at runtime if a CubeMX
   regeneration brings back CIRCULAR.
+* **Viewer v1.2.0 «Comparar vueltas» (user, 2026-12-15):** laps of one session overlaid against
+  metres from the line (`lapcompare.py`, `GET …/lapcompare?ref=&laps=`, `lap_view.js`, key `V`,
+  `#s=<id>&v=laps`). Each lap scaled to the reference length (5 m grid); first chart = time
+  difference with the reference; default ref = fastest lap within ±10 % of the median length
+  (cut laps flagged: 15-21-13 lap 1 is 1057 m and the tower still calls it best). Checked on
+  12-12: end delta = tower delta ±0.01 s, corners line up ±15 m. Released as v1.2.0 on `main`
+  (with firmware 0.3.1 in the same CHANGELOG section), tag pushed. Development and releases go
+  on **`main`** (user: no `dev` branch here). Branch `feat/viewer-comparar-vueltas` left on
+  GitHub (merged; may be deleted).
+* **Remote (user confusion 2026-12-15):** this folder pushes to `github.com/EnekoJL/FK1_repo`.
+  `EnekoJL/Testing_FK1` is the old repo, a separate GitHub repo (not a redirect), frozen at
+  2026-12-07, 22 commits behind, no tags. Point people to FK1_repo; never push to Testing_FK1.
+* **MotorLand with 2025 RaceBox data (2026-12-13/14):** real FK1 lap 148–150 s at 30 kW, Id
+  −250, crown 48; CdA ≈ 0.45 with 243 kg (bike 173 + rider 70); ~9 Ah/lap race, 10–11 Ah
+  qualifying lap; 10 km on the FK1 circuit ≈ 8.3 km at MotorLand. Torque: 140 Nm needs ~560 A
+  (> motor 500 A peak), 120 Nm is the realistic max; gain vs 100 Nm ≤ 0.7 s/lap at 30 kW, up to
+  ~2.7 s at 45 kW. Power curve: Id losses are tiny (2–7 Wh/lap); tapering power at high rpm
+  (34–36 kW to 3800 rpm → 24–26 kW at 5000) gains only 0.2–0.4 s at equal Ah but eases the
+  battery at the end of the straights. Summary in the Google Doc v2 «Resumen rápido» section.
 
 ## 0b. Handoff 2026-12-11 (moving to another computer)
 
